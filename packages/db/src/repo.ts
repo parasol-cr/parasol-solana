@@ -1,0 +1,415 @@
+// Repository functions over the D26 schema. They speak the SPEC §3 shapes: money as bigint,
+// rates and measured values as integer numbers, instants as unix seconds.
+//
+// Bids, shares, clearing results and outcomes are write-once (locked capacity, determinism and
+// evidence; SPEC §1), so they have create and read functions but no update.
+import { createHash } from 'node:crypto';
+import { asc, eq } from 'drizzle-orm';
+import type { PgDatabase } from 'drizzle-orm/pg-core';
+import * as schema from './schema';
+import { bids, clearingResults, escrows, outcomes, protections, requests, shares } from './schema';
+
+// Any Drizzle Postgres database built with this schema (PGlite in tests, hosted Postgres later).
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export type Db = PgDatabase<any, typeof schema>;
+
+export type RequestStatus = (typeof schema.requestStatus.enumValues)[number];
+export type ExposureKind = (typeof schema.exposureKind.enumValues)[number];
+export type ProtectionStatus = (typeof schema.protectionStatus.enumValues)[number];
+export type EscrowKind = (typeof schema.escrowKind.enumValues)[number];
+export type EscrowStatus = (typeof schema.escrowStatus.enumValues)[number];
+
+export type Attestation = { verifier: string; level: 1; capValue: bigint; expiresAt: number; sig: string };
+
+export type NewProtectionRequest = {
+  buyer: string;
+  templateId: string;
+  templateVersion: number;
+  latMicro: number; // int32 micro-degrees, as on chain
+  lonMicro: number;
+  params: Record<string, number>;
+  threshold?: number;
+  limit: bigint;
+  minFill: bigint;
+  maxRateBps: number;
+  termStart: number;
+  termEnd: number;
+  auctionEnd: number;
+  depositEscrowId: string;
+  exposure: { kind: ExposureKind; declaredValue: bigint; attestation?: Attestation };
+};
+
+export type ProtectionRequestRecord = NewProtectionRequest & { id: bigint; status: RequestStatus };
+
+export type NewBid = { requestId: bigint; backer: string; capacity: bigint; rateBps: number; placedAt: number };
+export type BidRecord = NewBid & { id: bigint };
+
+export type ShareRecord = { backer: string; bidId: bigint; amount: bigint };
+
+export type Outcome = {
+  triggered: boolean;
+  observedValue?: number;
+  windowStartUtc?: string;
+  windowEndUtc?: string;
+  evidenceRef: string;
+  dataVersion: string;
+  dataSha256: string;
+  retrievedAtUtc: string;
+  postedAt: number;
+};
+
+export type NewProtection = {
+  requestId: bigint;
+  filledLimit: bigint;
+  clearingRateBps: number;
+  price: bigint;
+  shares: ShareRecord[];
+};
+
+export type ProtectionRecord = NewProtection & { status: ProtectionStatus; outcome?: Outcome };
+
+export type NewEscrow = {
+  contractId: string;
+  kind: EscrowKind;
+  requestId: bigint;
+  bidId?: bigint;
+  funder: string;
+  buyer: string;
+  resolver: string;
+  platform: string;
+  amount: bigint;
+};
+
+export type EscrowRecord = NewEscrow & { funded: bigint; status: EscrowStatus; evidenceRef?: string };
+
+export type ClearingRecord = { requestId: bigint; inputs: unknown; result: unknown; sha256: string };
+
+// ---------- helpers ----------
+
+const toDate = (unixSeconds: number): Date => {
+  assertInt(unixSeconds, 'timestamp');
+  return new Date(unixSeconds * 1000);
+};
+const toUnix = (d: Date): number => Math.floor(d.getTime() / 1000);
+
+function assertInt(v: number | undefined, field: string): void {
+  if (v !== undefined && !Number.isSafeInteger(v)) throw new Error(`${field} must be an integer, got ${v}`);
+}
+
+const opt = <T>(v: T | null): T | undefined => (v === null ? undefined : v);
+
+/** Canonical JSON: object keys sorted, bigint written as a decimal string, undefined fields dropped. */
+export function canonicalJson(value: unknown): string {
+  return JSON.stringify(normalize(value));
+}
+
+function normalize(value: unknown): unknown {
+  if (typeof value === 'bigint') return value.toString();
+  if (Array.isArray(value)) return value.map((v) => (v === undefined ? null : normalize(v)));
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const k of Object.keys(value).sort()) {
+      const v = (value as Record<string, unknown>)[k];
+      if (v !== undefined) out[k] = normalize(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+export const sha256Hex = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex');
+
+function one<T>(rows: T[], what: string): T {
+  const row = rows[0];
+  if (!row) throw new Error(`${what} not found`);
+  return row;
+}
+
+// ---------- requests ----------
+
+type RequestRow = typeof requests.$inferSelect;
+
+function requestFromRow(r: RequestRow): ProtectionRequestRecord {
+  const exposure: ProtectionRequestRecord['exposure'] = { kind: r.exposureKind, declaredValue: r.exposureDeclaredValue };
+  if (r.attestationVerifier !== null) {
+    exposure.attestation = {
+      verifier: r.attestationVerifier,
+      level: 1,
+      capValue: r.attestationCapValue!,
+      expiresAt: toUnix(r.attestationExpiresAt!),
+      sig: r.attestationSig!,
+    };
+  }
+  const rec: ProtectionRequestRecord = {
+    id: r.id,
+    buyer: r.buyer,
+    templateId: r.templateId,
+    templateVersion: r.templateVersion,
+    latMicro: r.latMicro,
+    lonMicro: r.lonMicro,
+    params: r.params,
+    limit: r.limit,
+    minFill: r.minFill,
+    maxRateBps: r.maxRateBps,
+    termStart: toUnix(r.termStart),
+    termEnd: toUnix(r.termEnd),
+    auctionEnd: toUnix(r.auctionEnd),
+    depositEscrowId: r.depositEscrowId,
+    exposure,
+    status: r.status,
+  };
+  if (r.threshold !== null) rec.threshold = r.threshold;
+  return rec;
+}
+
+export async function createRequest(db: Db, req: NewProtectionRequest): Promise<ProtectionRequestRecord> {
+  assertInt(req.templateVersion, 'templateVersion');
+  assertInt(req.latMicro, 'latMicro');
+  assertInt(req.lonMicro, 'lonMicro');
+  assertInt(req.threshold, 'threshold');
+  assertInt(req.maxRateBps, 'maxRateBps');
+  for (const [k, v] of Object.entries(req.params)) assertInt(v, `params.${k}`);
+  const a = req.exposure.attestation;
+  const rows = await db
+    .insert(requests)
+    .values({
+      buyer: req.buyer,
+      templateId: req.templateId,
+      templateVersion: req.templateVersion,
+      latMicro: req.latMicro,
+      lonMicro: req.lonMicro,
+      params: req.params,
+      threshold: req.threshold ?? null,
+      limit: req.limit,
+      minFill: req.minFill,
+      maxRateBps: req.maxRateBps,
+      termStart: toDate(req.termStart),
+      termEnd: toDate(req.termEnd),
+      auctionEnd: toDate(req.auctionEnd),
+      depositEscrowId: req.depositEscrowId,
+      exposureKind: req.exposure.kind,
+      exposureDeclaredValue: req.exposure.declaredValue,
+      attestationVerifier: a?.verifier ?? null,
+      attestationLevel: a?.level ?? null,
+      attestationCapValue: a?.capValue ?? null,
+      attestationExpiresAt: a ? toDate(a.expiresAt) : null,
+      attestationSig: a?.sig ?? null,
+    })
+    .returning();
+  return requestFromRow(one(rows, 'inserted request'));
+}
+
+export async function getRequest(db: Db, id: bigint): Promise<ProtectionRequestRecord | undefined> {
+  const rows = await db.select().from(requests).where(eq(requests.id, id));
+  return rows[0] ? requestFromRow(rows[0]) : undefined;
+}
+
+export async function listRequestsByStatus(db: Db, status: RequestStatus): Promise<ProtectionRequestRecord[]> {
+  const rows = await db.select().from(requests).where(eq(requests.status, status)).orderBy(asc(requests.id));
+  return rows.map(requestFromRow);
+}
+
+export async function updateRequestStatus(db: Db, id: bigint, status: RequestStatus): Promise<ProtectionRequestRecord> {
+  const rows = await db.update(requests).set({ status }).where(eq(requests.id, id)).returning();
+  return requestFromRow(one(rows, `request ${id}`));
+}
+
+// ---------- bids ----------
+
+type BidRow = typeof bids.$inferSelect;
+
+const bidFromRow = (b: BidRow): BidRecord => ({
+  id: b.id,
+  requestId: b.requestId,
+  backer: b.backer,
+  capacity: b.capacity,
+  rateBps: b.rateBps,
+  placedAt: toUnix(b.placedAt),
+});
+
+export async function createBid(db: Db, bid: NewBid): Promise<BidRecord> {
+  assertInt(bid.rateBps, 'rateBps');
+  const rows = await db
+    .insert(bids)
+    .values({ ...bid, placedAt: toDate(bid.placedAt) })
+    .returning();
+  return bidFromRow(one(rows, 'inserted bid'));
+}
+
+export async function getBid(db: Db, id: bigint): Promise<BidRecord | undefined> {
+  const rows = await db.select().from(bids).where(eq(bids.id, id));
+  return rows[0] ? bidFromRow(rows[0]) : undefined;
+}
+
+export async function listBids(db: Db, requestId: bigint): Promise<BidRecord[]> {
+  const rows = await db.select().from(bids).where(eq(bids.requestId, requestId)).orderBy(asc(bids.id));
+  return rows.map(bidFromRow);
+}
+
+// ---------- protections, shares, outcomes ----------
+
+/** Records a cleared protection and its shares in one transaction. */
+export async function createProtection(db: Db, p: NewProtection): Promise<ProtectionRecord> {
+  assertInt(p.clearingRateBps, 'clearingRateBps');
+  await db.transaction(async (tx) => {
+    await tx.insert(protections).values({
+      requestId: p.requestId,
+      filledLimit: p.filledLimit,
+      clearingRateBps: p.clearingRateBps,
+      price: p.price,
+    });
+    if (p.shares.length > 0) {
+      await tx.insert(shares).values(p.shares.map((s) => ({ requestId: p.requestId, ...s })));
+    }
+  });
+  return (await getProtection(db, p.requestId))!;
+}
+
+export async function getProtection(db: Db, requestId: bigint): Promise<ProtectionRecord | undefined> {
+  const rows = await db.select().from(protections).where(eq(protections.requestId, requestId));
+  const p = rows[0];
+  if (!p) return undefined;
+  const rec: ProtectionRecord = {
+    requestId: p.requestId,
+    filledLimit: p.filledLimit,
+    clearingRateBps: p.clearingRateBps,
+    price: p.price,
+    shares: await listShares(db, requestId),
+    status: p.status,
+  };
+  const outcome = await getOutcome(db, requestId);
+  if (outcome) rec.outcome = outcome;
+  return rec;
+}
+
+export async function updateProtectionStatus(db: Db, requestId: bigint, status: ProtectionStatus): Promise<ProtectionRecord> {
+  const rows = await db.update(protections).set({ status }).where(eq(protections.requestId, requestId)).returning();
+  one(rows, `protection ${requestId}`);
+  return (await getProtection(db, requestId))!;
+}
+
+export async function listShares(db: Db, requestId: bigint): Promise<ShareRecord[]> {
+  const rows = await db
+    .select({ backer: shares.backer, bidId: shares.bidId, amount: shares.amount })
+    .from(shares)
+    .where(eq(shares.requestId, requestId))
+    .orderBy(asc(shares.id));
+  return rows;
+}
+
+type OutcomeRow = typeof outcomes.$inferSelect;
+
+function outcomeFromRow(o: OutcomeRow): Outcome {
+  const rec: Outcome = {
+    triggered: o.triggered,
+    evidenceRef: o.evidenceRef,
+    dataVersion: o.dataVersion,
+    dataSha256: o.dataSha256,
+    retrievedAtUtc: o.retrievedAtUtc,
+    postedAt: toUnix(o.postedAt),
+  };
+  const observedValue = opt(o.observedValue);
+  const windowStartUtc = opt(o.windowStartUtc);
+  const windowEndUtc = opt(o.windowEndUtc);
+  if (observedValue !== undefined) rec.observedValue = observedValue;
+  if (windowStartUtc !== undefined) rec.windowStartUtc = windowStartUtc;
+  if (windowEndUtc !== undefined) rec.windowEndUtc = windowEndUtc;
+  return rec;
+}
+
+export async function postOutcome(db: Db, requestId: bigint, o: Outcome): Promise<Outcome> {
+  assertInt(o.observedValue, 'observedValue');
+  const rows = await db
+    .insert(outcomes)
+    .values({
+      requestId,
+      triggered: o.triggered,
+      observedValue: o.observedValue ?? null,
+      windowStartUtc: o.windowStartUtc ?? null,
+      windowEndUtc: o.windowEndUtc ?? null,
+      evidenceRef: o.evidenceRef,
+      dataVersion: o.dataVersion,
+      dataSha256: o.dataSha256,
+      retrievedAtUtc: o.retrievedAtUtc,
+      postedAt: toDate(o.postedAt),
+    })
+    .returning();
+  return outcomeFromRow(one(rows, 'inserted outcome'));
+}
+
+export async function getOutcome(db: Db, requestId: bigint): Promise<Outcome | undefined> {
+  const rows = await db.select().from(outcomes).where(eq(outcomes.requestId, requestId));
+  return rows[0] ? outcomeFromRow(rows[0]) : undefined;
+}
+
+// ---------- escrows ----------
+
+type EscrowRow = typeof escrows.$inferSelect;
+
+function escrowFromRow(e: EscrowRow): EscrowRecord {
+  const rec: EscrowRecord = {
+    contractId: e.contractId,
+    kind: e.kind,
+    requestId: e.requestId,
+    funder: e.funder,
+    buyer: e.buyer,
+    resolver: e.resolver,
+    platform: e.platform,
+    amount: e.amount,
+    funded: e.funded,
+    status: e.status,
+  };
+  if (e.bidId !== null) rec.bidId = e.bidId;
+  if (e.evidenceRef !== null) rec.evidenceRef = e.evidenceRef;
+  return rec;
+}
+
+export async function createEscrow(db: Db, e: NewEscrow): Promise<EscrowRecord> {
+  if ((e.kind === 'bid') !== (e.bidId !== undefined)) throw new Error('a bid escrow needs bidId; a deposit escrow has none');
+  const rows = await db
+    .insert(escrows)
+    .values({ ...e, bidId: e.bidId ?? null })
+    .returning();
+  return escrowFromRow(one(rows, 'inserted escrow'));
+}
+
+export async function getEscrow(db: Db, contractId: string): Promise<EscrowRecord | undefined> {
+  const rows = await db.select().from(escrows).where(eq(escrows.contractId, contractId));
+  return rows[0] ? escrowFromRow(rows[0]) : undefined;
+}
+
+export async function listEscrows(db: Db, requestId: bigint): Promise<EscrowRecord[]> {
+  const rows = await db.select().from(escrows).where(eq(escrows.requestId, requestId)).orderBy(asc(escrows.createdAt), asc(escrows.contractId));
+  return rows.map(escrowFromRow);
+}
+
+/** Mirrors what the chain reports for an escrow (funding, release, payout). */
+export async function updateEscrow(
+  db: Db,
+  contractId: string,
+  patch: { funded?: bigint; status?: EscrowStatus; evidenceRef?: string },
+): Promise<EscrowRecord> {
+  const rows = await db.update(escrows).set(patch).where(eq(escrows.contractId, contractId)).returning();
+  return escrowFromRow(one(rows, `escrow ${contractId}`));
+}
+
+// ---------- clearing results ----------
+
+/**
+ * Stores clearing inputs and result as canonical JSON (bigint as decimal strings) with the
+ * SHA-256 of `canonicalJson({ inputs, result })`, so anyone can recompute it.
+ */
+export async function saveClearingResult(db: Db, requestId: bigint, inputs: unknown, result: unknown): Promise<ClearingRecord> {
+  const inputsJson = normalize(inputs);
+  const resultJson = normalize(result);
+  const sha256 = sha256Hex(canonicalJson({ inputs: inputsJson, result: resultJson }));
+  const rows = await db.insert(clearingResults).values({ requestId, inputs: inputsJson, result: resultJson, sha256 }).returning();
+  const r = one(rows, 'inserted clearing result');
+  return { requestId: r.requestId, inputs: r.inputs, result: r.result, sha256: r.sha256 };
+}
+
+export async function getClearingResult(db: Db, requestId: bigint): Promise<ClearingRecord | undefined> {
+  const rows = await db.select().from(clearingResults).where(eq(clearingResults.requestId, requestId));
+  const r = rows[0];
+  return r ? { requestId: r.requestId, inputs: r.inputs, result: r.result, sha256: r.sha256 } : undefined;
+}

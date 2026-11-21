@@ -1,2 +1,3 @@
-// Application state: Postgres via Drizzle (D26). Built in E0-T2.
-export {};
+// Application state: Postgres via Drizzle (D26).
+export * as schema from './schema';
+export * from './repo';
