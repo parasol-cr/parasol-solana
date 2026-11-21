@@ -1,0 +1,53 @@
+{
+  "id": "07-wildfire-west",
+  "description": "Grid point in the west of the queried area",
+  "facts": {
+    "templateId": "wildfire.perimeter",
+    "location": {
+      "lat": 34,
+      "lon": -118.7
+    },
+    "dataPeriod": {
+      "start": "2024-07-01",
+      "end": "2025-07-01"
+    },
+    "source": "WFIGS Interagency Fire Perimeters (NIFC)",
+    "nearbyClearing": {
+      "radiusKm": 5,
+      "count": 2,
+      "ratesBps": [
+        250,
+        275
+      ],
+      "ratesDisplay": [
+        "2.50%",
+        "2.75%"
+      ]
+    },
+    "perimetersInData": 5,
+    "nearestPerimeter": {
+      "fireName": "BROAD",
+      "distanceM": 3406,
+      "distanceDisplay": "3.4 km",
+      "acres": 37,
+      "discovered": "2024-11-06"
+    },
+    "firesWithin": {
+      "radiusKm": 5,
+      "count": 2,
+      "fires": [
+        {
+          "fireName": "BROAD",
+          "distanceM": 3406,
+          "acres": 37
+        },
+        {
+          "fireName": "Franklin",
+          "distanceM": 3480,
+          "acres": 4089
+        }
+      ]
+    },
+    "perimetersWithoutGeometry": 0
+  }
+}

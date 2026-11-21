@@ -4,3 +4,4 @@ export * from './quake';
 export * from './wfigs-query';
 export * from './wildfire';
 export * from './hash';
+export * from './facts';

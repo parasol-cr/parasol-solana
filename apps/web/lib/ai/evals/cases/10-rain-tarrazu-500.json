@@ -1,0 +1,60 @@
+{
+  "id": "10-rain-tarrazu-500",
+  "description": "Tarrazú, 72 h, 500.0 mm (above the largest value)",
+  "facts": {
+    "templateId": "rain.rolling_max",
+    "location": {
+      "lat": 9.66,
+      "lon": -84.02
+    },
+    "dataPeriod": {
+      "start": "2024-07-01",
+      "end": "2025-07-01"
+    },
+    "source": "ERA5 hourly precipitation via Open-Meteo",
+    "nearbyClearing": {
+      "radiusKm": 25,
+      "count": 1,
+      "ratesBps": [
+        350
+      ],
+      "ratesDisplay": [
+        "3.50%"
+      ]
+    },
+    "gridCell": {
+      "lat": 9.75,
+      "lon": -84
+    },
+    "windowHours": 72,
+    "threshold": {
+      "tenthsMm": 5000,
+      "display": "500.0 mm"
+    },
+    "years": [
+      {
+        "year": 2024,
+        "fullYear": false,
+        "maxTenthsMm": 4624,
+        "maxDisplay": "462.4 mm",
+        "reachedThreshold": false
+      },
+      {
+        "year": 2025,
+        "fullYear": false,
+        "maxTenthsMm": 1097,
+        "maxDisplay": "109.7 mm",
+        "reachedThreshold": false
+      }
+    ],
+    "yearsWithData": 2,
+    "yearsReachedThreshold": 0,
+    "largest": {
+      "tenthsMm": 4624,
+      "display": "462.4 mm",
+      "windowStart": "2024-11-09T19:00:00.000Z",
+      "windowEnd": "2024-11-12T19:00:00.000Z"
+    },
+    "missingHours": 0
+  }
+}
