@@ -19,7 +19,7 @@ Parasol is not an insurer; it is an open risk market: no policies, no adjusters,
 ## 2. Architecture
 
 ```text
-Web app (Next.js + MapLibre + Freighter wallet)
+Web app (Next.js + MapLibre + Varial wallet, formerly Freighter; D16)
   ├─ Map: requests and clearing rates by template, trigger evidence
   ├─ Request form (pick a template, set location, threshold, limit, term)
   ├─ Bid form · Protection page (status, evidence, payout)
@@ -59,7 +59,7 @@ Risk brief service (AI, server side) → validated text per request
 - **Bid escrow, one per bid (D19).** Receiver = the backer. Not accepted, withdrawn before `auctionEnd`, or not triggered at term end → the resolver marks the milestone done, approves and releases it to the backer. Triggered → after the dispute window the resolver opens a dispute with the evidence hash as its reason and the arbiter resolves it with `distributions = [{ buyer, share }]`. Partially filled at clearing → the arbiter resolves with the unused part to the backer (whether the accepted share can stay in the same escrow is confirmed in the escrow spike; otherwise it moves to a new escrow for that share).
 - **Deposit escrow, one per request (D21).** Receiver = the buyer. Unfilled or cancelled → released in full to the buyer. Cleared → the resolver opens a dispute and the arbiter resolves it in one split: `[{ platform, fee }, { backer_i, priceShare_i }…, { buyer, excess }]`.
 - **Trustless Work fee:** its fee on each release or resolution (0.30 % per its docs) is borne by the receiving party and shown before signing (D23).
-- **To confirm on testnet:** whether `distributions` accepts any G… address, whether its sum is gross or net of fees, whether a role may be a C… contract address, and whether a resolution can leave a remaining balance.
+- **Confirmed on testnet** (docs/spikes/trustless-work.md): `distributions` accepts any G… address and its sum is gross (must equal the escrow balance; each recipient then pays the Trustless Work fee); roles must be G… accounts, never C… contract addresses; a resolution empties the escrow; unsigned transactions expire within minutes, so every signing screen builds the transaction at the moment of signing.
 
 ## 3. Domain model
 
@@ -244,7 +244,7 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 
 ## 13. Security
 
-- Escrows are non-custodial (Trustless Work on Stellar): users sign every transaction in their own wallet; Parasol holds no keys to user funds. The resolver key only releases an escrow to its own receiver; routing to a buyer or splitting an escrow needs the separate arbiter key (D22), and every routing carries public evidence. Before preparing any resolution, the service checks that every recipient is that escrow's buyer, backer, platform address or (deposit escrow) an accepted backer.
+- Escrows are non-custodial (Trustless Work on Stellar): users sign every transaction in their own wallet; Parasol holds no keys to user funds. The resolver key only releases an escrow to its own receiver; routing to a buyer or splitting an escrow needs the separate arbiter key (D22), and every routing carries public evidence. Before preparing any resolution, the service checks that every recipient is that escrow's buyer, backer, platform address or (deposit escrow) an accepted backer. Trustless Work does not restrict resolution recipients on chain (spike E0-S1), so this check and the arbiter's review are what enforce the rule.
 - The Trustless Work API key and the resolver key live on the server only; the arbiter key lives in a person's wallet in v1 (D22).
 - Server keys (LLM, RPC) on the server only.
 

@@ -64,7 +64,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Decision:** collateral sits in Trustless Work escrows on Stellar, in USDC.
 - **Why:** non-custodial (users sign in their own wallet; Parasol never holds funds), no smart contracts of our own to write and audit, Stellar fees are fractions of a cent with finality in seconds, USDC is issued natively on Stellar, and Trustless Work ships React hooks. Chosen by the founders on 20 Nov 2026.
 - **Alternatives rejected:** our own Solidity contracts on Base (more work and audit risk); a custodial account (contradicts D1).
-- **Trade-off:** we depend on Trustless Work's roles and API; to confirm on testnet: contract addresses as roles, and the split format when resolving.
+- **Trade-off:** we depend on Trustless Work's roles and API. Confirmed on testnet (docs/spikes/trustless-work.md): every role must be a `G…` account, not a contract address; a resolution pays a gross `distributions` list that must equal the escrow balance and may name any address, so recipient checks are ours (SPEC §13); unsigned transactions expire within minutes.
 - **Revisit when:** we need an on-chain auction or pooled positions that Trustless Work cannot model.
 
 ### D9. One escrow per backer share; price paid at clearing
@@ -124,9 +124,9 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Trade-off:** values must be converted for display.
 - **Revisit when:** never for money; a template may need a finer unit.
 
-### D16. Web app: Next.js, MapLibre, Freighter
-- **Decision:** Next.js (React) for the app, MapLibre for maps, Freighter as the Stellar wallet.
-- **Why:** Next.js gives a fast, polished web experience and shares TypeScript with the core; MapLibre is open with no licence fees; Freighter is the standard Stellar wallet recommended by Trustless Work.
+### D16. Web app: Next.js, MapLibre, Varial (formerly Freighter)
+- **Decision:** Next.js (React) for the app, MapLibre for maps, Varial as the Stellar wallet, through `@stellar/varial-sdk`. Varial is Freighter renamed (same extension, published by the Stellar Development Foundation).
+- **Why:** Next.js gives a fast, polished web experience and shares TypeScript with the core; MapLibre is open with no licence fees; Varial (as Freighter) is the standard Stellar wallet recommended by Trustless Work, and spike E0-S2 signed a Trustless Work resolution with it.
 - **Trade-off:** buyers new to crypto must install a wallet; to reduce later with embedded wallets.
 - **Revisit when:** onboarding tests show drop-off at the wallet step.
 
@@ -155,7 +155,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Decision:** a backer funds one Trustless Work escrow with the bid's full capacity at the moment of bidding. At clearing, escrows of bids not accepted are released to their backers, the unused part of a partially filled bid goes back to its backer, and each accepted escrow holds that backer's share of the limit until settlement. Supersedes the funding-at-clearing part of D9.
 - **Why:** D5 promises that every bid is real money, not a promise; funding at clearing would leave bids unfunded during the auction and let a backer walk away after winning. Locking at bid time keeps "fully funded" true at every moment.
 - **Alternatives rejected:** funding only at clearing (bids are promises until then; a winner who does not fund leaves the protection short); a pooled escrow per request (Trustless Work lacks per-depositor accounting, D9).
-- **Trade-off:** backers' capital is locked during the auction even if their bid loses, and returning the unused part of a partial fill needs a split resolution (to confirm on testnet).
+- **Trade-off:** backers' capital is locked during the auction even if their bid loses, and returning the unused part of a partial fill needs a split resolution (confirmed on testnet: one resolution can pay several addresses).
 - **Revisit when:** Trustless Work supports partial releases or multi-depositor escrows, or auctions get long enough that locked losing bids hurt participation.
 
 ---
@@ -184,18 +184,18 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Decision:** at request time the buyer funds one Trustless Work escrow with the deposit (`limit × maxRateBps × termFraction`). At clearing it is resolved in one split: protocol fee to the platform address, price shares to the accepted backers pro rata, excess back to the buyer. If the request is unfilled or cancelled, the whole deposit goes back to the buyer.
 - **Why:** D1 and SPEC §13 say Parasol never holds funds; a deposit with no escrow would be custody. One escrow per request keeps the buyer's side as verifiable as the backers' side (D19).
 - **Alternatives rejected:** no deposit, the buyer signs the price at clearing (a buyer who walks away after clearing leaves backers' capital locked for nothing); deposit to a Parasol address (custody, contradicts D1).
-- **Trade-off:** one more escrow per request, and the clearing split pays several receivers in one resolution (to confirm on testnet, E0-S1). Fallback if it cannot: the deposit returns to the buyer at clearing and the buyer signs the price transfer within 24 h; if unpaid, the request is cancelled and all bid escrows are released.
-- **Revisit when:** the Trustless Work spike confirms or rules out multi-receiver resolution.
+- **Trade-off:** one more escrow per request, and the clearing split pays several receivers in one resolution (confirmed on testnet: a three-way resolution succeeded; distributions are gross and each recipient pays the Trustless Work fee; docs/spikes/trustless-work.md).
+- **Revisit when:** Trustless Work changes how resolutions pay out.
 
 ### D22. A separate arbiter key resolves disputes; a person holds it in v1
 - **Decision:** the Trustless Work `disputeResolvers` role goes to an arbiter key distinct from every other role. The resolver service posts outcomes, opens disputes with the evidence hash and releases escrows to their backers; only the arbiter routes an escrow to a buyer, splits it, or resolves a challenge. Stage 1 (test network and demo): a founder signs in their own wallet at `/ops/arbiter`. Stage 2 (pilot): an automated arbiter, on a key and service separate from the resolver, signs uncontested cases once the dispute window closes; a panel of people signs contested ones. Stage 3 (scale): a decentralized resolution layer with bonded challenges (VISION §10, SPEC §15.2).
 - **Why:** Trustless Work V2 forbids the dispute resolver from holding any other role or opening a dispute, so one resolver key cannot do both. Splitting the keys means no single key can both announce an outcome and move the money.
 - **Alternatives rejected:** one resolver key for everything (rejected by Trustless Work); an automated arbiter from day one on the same server (separation only on paper); a decentralized layer now (time and cost for v1).
-- **Trade-off:** in stage 1 every payout, clearing split and partial refund waits for a person's signature (minutes in the demo; up to 24 h after the 72 h window in production); stage 2's automated arbiter can technically sign any case, so "uncontested only" is enforced by our code, not the contract.
+- **Trade-off:** in stage 1 every payout, clearing split and partial refund waits for a person's signature (minutes in the demo; up to 24 h after the 72 h window in production); stage 2's automated arbiter can technically sign any case, so "uncontested only" is enforced by our code, not the contract. Confirmed on testnet (docs/spikes/trustless-work.md): the five distinct keys work and the arbiter signs in their own wallet; every role must be a `G…` account, so stage 3 cannot put a contract in the `disputeResolvers` role and must control a `G…` account (for example a multisig) instead.
 - **Revisit when:** the pilot starts (move to stage 2), or the decentralized resolution layer is chosen (stage 3).
 
 ### D23. The receiving party bears the Trustless Work fee, shown before signing
-- **Decision:** Trustless Work's fee on each release or resolution (0.30 % per its docs, to confirm in E0-S1) comes out of the amount the receiver gets. The UI shows the net amount before every signature; the reconcile job checks amounts net of this fee.
+- **Decision:** Trustless Work's fee on each release or resolution (0.30 %, confirmed on testnet on releases and on every recipient of a resolution) comes out of the amount the receiver gets. The UI shows the net amount before every signature; the reconcile job checks amounts net of this fee.
 - **Why:** the protocol fee cannot absorb it: at a 4.2 % price and a 5 % protocol fee, Parasol earns 0.21 % of the limit, less than the 0.30 % Trustless Work charges. Hiding the fee would break "evidence in plain sight".
 - **Alternatives rejected:** Parasol pays the fee from the protocol fee (loses money on every protection); grossing up deposits so receivers get exact amounts (more math for every party, same cost).
 - **Trade-off:** a backer whose escrow returns gets back slightly less than they locked; the core's "sums match to the unit" holds before this fee (SPEC test 13).

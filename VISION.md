@@ -44,7 +44,7 @@ Someone exposed to a risk posts a **protection request** built on a **trigger te
 4. **The price of the risk.** The clearing rate is published on a public map. For a full payout, a rate of 4% means the market prices the chance of that event this year at no more than about 4%, the same way a Polymarket price reads as a probability.
 5. **Settlement.** The contract pays the full limit if the template's public data shows the event during the term (e.g. the official fire perimeter touches the property). No adjuster, no claim form, no one to approve it. If not, at expiry the backers get their capital back; they already received the price when the auction cleared.
 
-**Trust promise:** the rule, the data source and the evidence of every payout are public and on chain. Same data + same rule = same result. No key can send funds anywhere except to the protection's own buyer or backer.
+**Trust promise:** the rule, the data source and the evidence of every payout are public and on chain. Same data + same rule = same result. Escrows route only to the protection's own buyer or backer: the arbiter and the service check every recipient before funds move, and every routing is public and verifiable.
 
 ### Three risks at launch
 

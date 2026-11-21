@@ -54,19 +54,19 @@
 **Test plan:** manual script against testnet; results table in `docs/spikes/trustless-work.md`.
 **Agent notes:** needs funded testnet accounts and a Trustless Work API key (human). Script in `scripts/spikes/tw.ts`; never commit keys. Answer format: one row per question → yes / no / value, with tx hashes.
 
-### [E0] E0-S2: Prove wallet signing with Freighter on testnet
+### [E0] E0-S2: Prove wallet signing with Varial (formerly Freighter) on testnet
 `Type: spike   ·   Priority: P0   ·   Estimate: S (time-box 4 h)`
 `Labels: area/web, milestone/M1`
 `Depends on: none`
 **User story:** As a buyer, I want to connect my wallet and sign once so that I never hand my keys to Parasol.
 **Context:** D8, D16, SPEC §13. Trustless Work returns unsigned XDR to be signed "exactly as returned".
 **Acceptance criteria (Given / When / Then):**
-- Given Freighter on testnet, When a page calls connect, Then it reads the public key and network.
-- Given an unsigned XDR from Trustless Work (from E0-S1), When Freighter signs it and the app submits it, Then the tx hash is confirmed on testnet.
-- Given a wallet without a USDC trustline, When connecting, Then we know the exact steps and which faucet provides test USDC.
+- Given Varial on testnet, When a page calls connect, Then it reads the public key and network.
+- Given an unsigned XDR from Trustless Work (from E0-S1), When Varial signs it and the app submits it, Then the tx hash is confirmed on testnet.
+- Given a wallet without a USDC trustline, When connecting, Then we know the exact steps and how to get test USDC (Circle's faucet no longer lists Stellar; swap test XLM for USDC on the testnet DEX, as `scripts/spikes/testnet-keys.ts` does).
 **Out of scope:** styling; embedded wallets.
 **Test plan:** manual; findings in `docs/spikes/freighter.md`.
-**Agent notes:** throwaway page under `apps/web/app/spike/`; delete after E1. Human installs Freighter.
+**Agent notes:** throwaway page under `apps/web/app/spike/`; delete after E1. Human installs Varial (Chrome extension id bcacfldlkkdogcmkkibnjlakofdplcbk); SDK `@stellar/varial-sdk`.
 
 ### [E0] E0-S3: Confirm the WFIGS data we need for the Palisades scenario
 `Type: spike   ·   Priority: P0   ·   Estimate: S (time-box 3 h)`
@@ -161,7 +161,7 @@
 **Context:** SPEC §5, §9 screen 3; D5, D19; PRD journey 5.2 step 4.
 **Acceptance criteria (Given / When / Then):**
 - Given an open request, When the backer enters capacity and rate, Then `validateBid` runs and `POST /api/requests/:id/bids` returns unsigned XDR to create and fund one escrow for the full capacity.
-- Given the backer signs in Freighter, When the tx is confirmed, Then the bid is stored as funded with its escrow contract id and appears in the bid book.
+- Given the backer signs in Varial, When the tx is confirmed, Then the bid is stored as funded with its escrow contract id and appears in the bid book.
 - Given a rate above `maxRateBps` or a time after `auctionEnd`, When submitted, Then 400 and no XDR is returned.
 **Out of scope:** withdrawal (E3-S1).
 **Test plan:** integration with `InMemoryEscrow`; one manual testnet run; SPEC test 5.
@@ -648,7 +648,7 @@
 graph LR
   S1[E0-S1 TW spike] --> D1[E0-D1 log D21-D23]
   S1 --> E2S1[E2-S1 create/fund]
-  S2[E0-S2 Freighter spike] --> E2S1
+  S2[E0-S2 Varial spike] --> E2S1
   S2 --> E1S1
   S3[E0-S3 WFIGS spike] --> E4S1[E4-S1 WFIGS adapter]
   T1[E0-T1 monorepo] --> T2[E0-T2 database]
@@ -677,4 +677,4 @@ graph LR
 
 | Safe for an AI coding agent as written | Needs a human |
 |---|---|
-| E0-T1, E0-T2, E1-T1, E1-S1, E1-S3, E1-S4, E1-S6, E2-S1–S3 (code; testnet runs need keys), E3-*, E4-*, E5-*, E6-S2, E6-S3, E7-*, E8-*, E9-T1, E9-S1, E9-S2, E9-T2 | **Keys and accounts:** E0-S1, E0-S2, E6-S1 (testnet wallets, Trustless Work API key, Freighter). **Decisions:** E0-D1 and any change to D21–D27 (founders). **Signing:** the arbiter step in E1-S5 (a person's wallet). **Demo and legal copy:** E6-T1, any "not an insurer" or basis-risk wording. **Repo admin:** branch protection after E9-T1. |
+| E0-T1, E0-T2, E1-T1, E1-S1, E1-S3, E1-S4, E1-S6, E2-S1–S3 (code; testnet runs need keys), E3-*, E4-*, E5-*, E6-S2, E6-S3, E7-*, E8-*, E9-T1, E9-S1, E9-S2, E9-T2 | **Keys and accounts:** E0-S1, E0-S2, E6-S1 (testnet wallets, Trustless Work API key, Varial). **Decisions:** E0-D1 and any change to D21–D27 (founders). **Signing:** the arbiter step in E1-S5 (a person's wallet). **Demo and legal copy:** E6-T1, any "not an insurer" or basis-risk wording. **Repo admin:** branch protection after E9-T1. |

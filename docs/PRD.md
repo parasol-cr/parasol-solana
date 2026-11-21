@@ -69,7 +69,7 @@ Screens follow SPEC §9 (Map, Request, Request detail / bid, Protection, Templat
 | # | Screen | System action | Escrow state |
 |---|---|---|---|
 | 1 | Map `/` | Shows open requests and cleared protections coloured by clearing rate; "Parasol is not an insurer…" | — |
-| 2 | Connect wallet | Freighter connects; checks test network and USDC trustline; guides the buyer if either is missing (D16) | — |
+| 2 | Connect wallet | Varial (formerly Freighter) connects; checks test network and USDC trustline; guides the buyer if either is missing (D16) | — |
 | 3 | Request `/request/new` · template | Buyer picks one of the three templates; shows its question, data source and basis-risk note (SPEC §4, §9) | — |
 | 4 | Request · location and terms | Buyer clicks the location, sets threshold, limit, term, max rate; for wildfire, the term must start ≥ 14 days after the auction ends (D7) | — |
 | 5 | Request · exposure | Buyer declares what is exposed and its value, ticks "I am exposed to this asset"; `limit ≤ declaredValue` and the per-wallet cap within 100 m are enforced (D24, SPEC §5) | — |
