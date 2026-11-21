@@ -10,7 +10,7 @@ export type UsgsQuery = {
   latitude: number;
   longitude: number;
   maxRadiusKm: number;
-  minMagnitude: number;
+  minMagnitude: number; // the catalog's decimal unit, as sent in the URL; the adapter compares it in tenths
 };
 
 export function usgsQueryUrl(q: UsgsQuery): string {

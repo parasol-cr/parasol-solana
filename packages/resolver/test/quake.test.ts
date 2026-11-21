@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import type { LonLat } from '@parasol/core';
-import { loadUsgsFixture, parseUsgsGeoJson, resolveQuake, sha256Hex, usgsQueryUrl, type UsgsFixture } from '../src/index';
+import { loadUsgsFixture, magnitudeToTenths, parseUsgsGeoJson, resolveQuake, sha256Hex, usgsQueryUrl, type UsgsFixture } from '../src/index';
 
 const FIXTURE = JSON.parse(readFileSync(new URL('../../../data/usgs/nicoya-2012.json', import.meta.url), 'utf8')) as UsgsFixture;
 const catalog = loadUsgsFixture(FIXTURE);
@@ -20,7 +20,7 @@ describe('USGS fixture (data/usgs/nicoya-2012.json)', () => {
   });
 
   it('holds the 5 September 2012 Nicoya earthquake with id, time, magnitude and epicentre', () => {
-    expect(catalog.quakes).toContainEqual({ id: 'usp000jrsw', timeUtc: '2012-09-05T14:42:07.800Z', magnitude: 7.6, epicenter: [-85.315, 10.085] });
+    expect(catalog.quakes).toContainEqual({ id: 'usp000jrsw', timeUtc: '2012-09-05T14:42:07.800Z', magnitudeTenths: 76, epicenter: [-85.315, 10.085] });
   });
 
   it('rejects a tampered body', () => {
@@ -29,36 +29,49 @@ describe('USGS fixture (data/usgs/nicoya-2012.json)', () => {
 });
 
 describe('quake.magnitude_radius against the USGS catalog (SPEC §11)', () => {
-  it('10. Nicoya shop, magnitude ≥ 7.0 within 50 km, term 2012 → triggered by usp000jrsw', () => {
-    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 7.0, 50, catalog)).toEqual({ status: 'triggered', observedValue: 7.6, evidenceRef: 'usp000jrsw' });
+  it('10. Nicoya shop, magnitude ≥ 7.0 (70 tenths) within 50 km, term 2012 → triggered by usp000jrsw', () => {
+    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 70, 50, catalog)).toEqual({ status: 'triggered', observedValue: 76, evidenceRef: 'usp000jrsw' });
   });
 
   it('outside the radius → not triggered', () => {
     // A 4 km circle ~45 km west of the epicentre, ~30 km from the query centre: covered by the 50 km query, no event in it.
     const west: LonLat = [-85.72, 10.15];
-    expect(resolveQuake(west, TERM_START, TERM_END, 7.0, 4, catalog)).toMatchObject({ status: 'not_triggered' });
+    expect(resolveQuake(west, TERM_START, TERM_END, 70, 4, catalog)).toMatchObject({ status: 'not_triggered' });
   });
 
   it('below the magnitude → not triggered', () => {
-    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 8.0, 50, catalog)).toEqual({ status: 'not_triggered', evidenceRef: FIXTURE.sourceUrl });
+    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 80, 50, catalog)).toEqual({ status: 'not_triggered', evidenceRef: FIXTURE.sourceUrl });
   });
 
   it('a term the catalog was not searched for → insufficient data, never "no event"', () => {
-    expect(resolveQuake(NICOYA_SHOP, '2013-01-01T00:00:00Z', '2014-01-01T00:00:00Z', 7.0, 50, catalog)).toMatchObject({ status: 'insufficient_data' });
+    expect(resolveQuake(NICOYA_SHOP, '2013-01-01T00:00:00Z', '2014-01-01T00:00:00Z', 70, 50, catalog)).toMatchObject({ status: 'insufficient_data' });
   });
 
   it('a circle the query did not cover → insufficient data', () => {
-    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 8.0, 80, catalog)).toMatchObject({ status: 'insufficient_data' });
-    expect(resolveQuake([-84.08, 9.93], TERM_START, TERM_END, 7.0, 50, catalog)).toMatchObject({ status: 'insufficient_data' });
+    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 80, 80, catalog)).toMatchObject({ status: 'insufficient_data' });
+    expect(resolveQuake([-84.08, 9.93], TERM_START, TERM_END, 70, 50, catalog)).toMatchObject({ status: 'insufficient_data' });
   });
 
   it('a threshold below the query minimum magnitude → insufficient data', () => {
-    expect(resolveQuake(NICOYA_SHOP, '2012-01-01T00:00:00Z', '2012-09-01T00:00:00Z', 5.0, 50, catalog)).toMatchObject({ status: 'insufficient_data' });
+    expect(resolveQuake(NICOYA_SHOP, '2012-01-01T00:00:00Z', '2012-09-01T00:00:00Z', 50, 50, catalog)).toMatchObject({ status: 'insufficient_data' });
   });
 
   it('an empty answer read before the term ended → insufficient data', () => {
     const early = { ...catalog, quakes: [], retrievedAtUtc: '2012-06-01T00:00:00Z' };
-    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 7.0, 50, early)).toMatchObject({ status: 'insufficient_data' });
+    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 70, 50, early)).toMatchObject({ status: 'insufficient_data' });
+  });
+});
+
+describe('magnitudes in integer tenths (SPEC §1, C3)', () => {
+  it('rounds catalog magnitudes down to tenths, without float drift', () => {
+    expect([7.6, 6.9, 0.3, 6.45, 6.0, -0.55].map(magnitudeToTenths)).toEqual([76, 69, 3, 64, 60, -6]);
+  });
+  it('a 6.95 quake does not meet a 7.0 threshold', () => {
+    const q = [{ id: 'q', timeUtc: '2012-06-01T00:00:00Z', magnitudeTenths: magnitudeToTenths(6.95), epicenter: NICOYA_SHOP }];
+    expect(resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 70, 50, { ...catalog, quakes: q })).toMatchObject({ status: 'not_triggered' });
+  });
+  it('rejects a decimal threshold', () => {
+    expect(() => resolveQuake(NICOYA_SHOP, TERM_START, TERM_END, 7.5, 50, catalog)).toThrow(/integer tenths/);
   });
 });
 
