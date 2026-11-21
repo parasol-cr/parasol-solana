@@ -1,0 +1,1 @@
+ALTER TABLE "requests" ALTER COLUMN "deposit_escrow_id" DROP NOT NULL;

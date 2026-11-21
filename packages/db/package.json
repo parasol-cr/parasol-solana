@@ -3,17 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts",
+    "./pglite": "./src/pglite.ts"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
-    "drizzle-orm": "0.45.4"
+    "drizzle-orm": "0.45.4",
+    "@electric-sql/pglite": "0.5.15"
   },
   "devDependencies": {
-    "@electric-sql/pglite": "0.5.15",
     "drizzle-kit": "0.31.11"
   }
 }
