@@ -16,6 +16,7 @@ import {
   getOutcome,
   getProtection,
   getRequest,
+  listActiveLimitsByBuyer,
   listBids,
   listEscrows,
   listRequestsByStatus,
@@ -352,5 +353,31 @@ describe('bigint money', () => {
     const e = await updateEscrow(db, 'CHUGE', { funded: HUGE - 3n });
     expect(e.amount).toBe(HUGE);
     expect(e.funded).toBe(HUGE - 3n);
+  });
+});
+
+describe('active limits by buyer (D24)', () => {
+  it('lists open requests at their limit and active protections at their filled limit, for that wallet only', async () => {
+    const { req, b1 } = await seedRequestWithBids(); // GBUYER, will clear
+    await createProtection(db, { requestId: req.id, filledLimit: 600_000_000n, clearingRateBps: 800, price: 1n, shares: [{ backer: 'GBACKER1', bidId: b1.id, amount: 600_000_000n }] });
+    await updateRequestStatus(db, req.id, 'cleared');
+    const open = await createRequest(db, baseRequest({ limit: 300_000_000n }));
+    const cancelled = await createRequest(db, baseRequest());
+    await updateRequestStatus(db, cancelled.id, 'cancelled');
+    await createRequest(db, baseRequest({ buyer: 'GOTHER' }));
+
+    const limits = await listActiveLimitsByBuyer(db, 'GBUYER');
+    expect(limits).toEqual([
+      { requestId: open.id, templateId: 'rain.rolling_max', latMicro: 4_123_456, lonMicro: -74_654_321, limit: 300_000_000n },
+      { requestId: req.id, templateId: 'rain.rolling_max', latMicro: 4_123_456, lonMicro: -74_654_321, limit: 600_000_000n },
+    ]);
+
+    await updateProtectionStatus(db, req.id, 'expired');
+    expect((await listActiveLimitsByBuyer(db, 'GBUYER')).map((l) => l.requestId)).toEqual([open.id]);
+  });
+
+  it('stores a request without a deposit escrow yet as null', async () => {
+    const r = await createRequest(db, baseRequest({ depositEscrowId: null }));
+    expect((await getRequest(db, r.id))?.depositEscrowId).toBeNull();
   });
 });

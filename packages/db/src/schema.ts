@@ -56,7 +56,8 @@ export const requests = pgTable(
     termStart: instant('term_start').notNull(),
     termEnd: instant('term_end').notNull(),
     auctionEnd: instant('auction_end').notNull(),
-    depositEscrowId: text('deposit_escrow_id').notNull(), // Trustless Work contract id (D21)
+    // Trustless Work contract id (D21). Null until the deposit escrow flow lands (E1-S3); SPEC §3 types it as a string.
+    depositEscrowId: text('deposit_escrow_id'),
     exposureKind: exposureKind('exposure_kind').notNull(),
     exposureDeclaredValue: money('exposure_declared_value').notNull(), // limit ≤ declaredValue (D24)
     // Optional L1 attestation (SPEC §14); all set or all null.

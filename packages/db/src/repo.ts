@@ -4,7 +4,7 @@
 // Bids, shares, clearing results and outcomes are write-once (locked capacity, determinism and
 // evidence; SPEC §1), so they have create and read functions but no update.
 import { createHash } from 'node:crypto';
-import { asc, eq } from 'drizzle-orm';
+import { and, asc, eq } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 import { bids, clearingResults, escrows, outcomes, protections, requests, shares } from './schema';
@@ -35,7 +35,7 @@ export type NewProtectionRequest = {
   termStart: number;
   termEnd: number;
   auctionEnd: number;
-  depositEscrowId: string;
+  depositEscrowId: string | null; // null until the deposit escrow exists (D21, E1-S3)
   exposure: { kind: ExposureKind; declaredValue: bigint; attestation?: Attestation };
 };
 
@@ -207,6 +207,28 @@ export async function getRequest(db: Db, id: bigint): Promise<ProtectionRequestR
 export async function listRequestsByStatus(db: Db, status: RequestStatus): Promise<ProtectionRequestRecord[]> {
   const rows = await db.select().from(requests).where(eq(requests.status, status)).orderBy(asc(requests.id));
   return rows.map(requestFromRow);
+}
+
+/** One of a wallet's active limits: an open request (its full limit) or an active protection (its filled limit). */
+export type ActiveLimitRecord = { requestId: bigint; templateId: string; latMicro: number; lonMicro: number; limit: bigint };
+
+/**
+ * The wallet's open requests and active protections, as the D24 exposure check needs them.
+ * `buyer` is compared exactly (Stellar G… addresses are upper case).
+ */
+export async function listActiveLimitsByBuyer(db: Db, buyer: string): Promise<ActiveLimitRecord[]> {
+  const open = await db
+    .select({ requestId: requests.id, templateId: requests.templateId, latMicro: requests.latMicro, lonMicro: requests.lonMicro, limit: requests.limit })
+    .from(requests)
+    .where(and(eq(requests.buyer, buyer), eq(requests.status, 'open')))
+    .orderBy(asc(requests.id));
+  const active = await db
+    .select({ requestId: requests.id, templateId: requests.templateId, latMicro: requests.latMicro, lonMicro: requests.lonMicro, limit: protections.filledLimit })
+    .from(protections)
+    .innerJoin(requests, eq(protections.requestId, requests.id))
+    .where(and(eq(requests.buyer, buyer), eq(protections.status, 'active')))
+    .orderBy(asc(requests.id));
+  return [...open, ...active];
 }
 
 export async function updateRequestStatus(db: Db, id: bigint, status: RequestStatus): Promise<ProtectionRequestRecord> {

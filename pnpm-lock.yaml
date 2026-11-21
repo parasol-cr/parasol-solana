@@ -20,9 +20,15 @@ importers:
 
   apps/web:
     dependencies:
+      '@electric-sql/pglite':
+        specifier: 0.5.15
+        version: 0.5.15
       '@parasol/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@parasol/db':
+        specifier: workspace:*
+        version: link:../../packages/db
       next:
         specifier: 16.4.5
         version: 16.4.5(@types/node@22.10.2)(react-dom@19.2.9(react@19.2.9))(react@19.2.9)
@@ -32,6 +38,9 @@ importers:
       react-dom:
         specifier: 19.2.9
         version: 19.2.9(react@19.2.9)
+      zod:
+        specifier: 4.6.7
+        version: 4.6.7
     devDependencies:
       '@types/react':
         specifier: 19.2.18
@@ -44,13 +53,13 @@ importers:
 
   packages/db:
     dependencies:
+      '@electric-sql/pglite':
+        specifier: 0.5.15
+        version: 0.5.15
       drizzle-orm:
         specifier: 0.45.4
         version: 0.45.4(@electric-sql/pglite@0.5.15)
     devDependencies:
-      '@electric-sql/pglite':
-        specifier: 0.5.15
-        version: 0.5.15
       drizzle-kit:
         specifier: 0.31.11
         version: 0.31.11
@@ -1487,6 +1496,9 @@ packages:
     engines: {node: '>=8'}
     hasBin: true
 
+  zod@4.6.7:
+    resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
+
 snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
@@ -2483,3 +2495,5 @@ snapshots:
     dependencies:
       siginfo: 2.0.0
       stackback: 0.0.2
+
+  zod@4.6.7: {}

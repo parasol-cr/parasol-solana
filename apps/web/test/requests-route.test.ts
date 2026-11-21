@@ -1,0 +1,128 @@
+// Integration tests for /api/requests on an in-memory PGlite database (E1-S1, SPEC §11 test 5).
+import type { PGlite } from '@electric-sql/pglite';
+import { getRequest, type Db } from '@parasol/db';
+import { openPgliteDb } from '@parasol/db/pglite';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { GET, POST } from '../app/api/requests/route';
+import { setDbForTests } from '../lib/db';
+
+const DAY = 86_400;
+const USDC = 1_000_000n;
+const BUYER = `G${'A'.repeat(55)}`;
+
+let db: Db;
+let client: PGlite;
+
+beforeAll(async () => {
+  ({ db, client } = await openPgliteDb());
+  setDbForTests(db);
+}, 60_000);
+
+afterAll(async () => {
+  setDbForTests(undefined);
+  await client.close();
+});
+
+beforeEach(async () => {
+  await client.exec('truncate table outcomes, shares, clearing_results, escrows, protections, bids, requests restart identity cascade');
+});
+
+const now = () => Math.floor(Date.now() / 1000);
+
+function validBody(over: Record<string, unknown> = {}) {
+  const auctionEnd = now() + 3 * DAY;
+  return {
+    buyer: BUYER,
+    templateId: 'wildfire.perimeter',
+    lat: '34.052235',
+    lon: '-118.5',
+    limit: (100_000n * USDC).toString(),
+    maxRateBps: 500,
+    auctionEnd,
+    termStart: auctionEnd + 14 * DAY,
+    termEnd: auctionEnd + 14 * DAY + 365 * DAY,
+    exposure: { kind: 'home', declaredValue: (450_000n * USDC).toString() },
+    exposed: true,
+    ...over,
+  };
+}
+
+const post = (body: unknown) =>
+  POST(new Request('http://localhost/api/requests', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+
+describe('POST /api/requests', () => {
+  it('stores a valid wildfire request as open and returns it with money as decimal strings', async () => {
+    const body = validBody();
+    const res = await post(body);
+    expect(res.status).toBe(201);
+    const { request } = await res.json();
+    expect(request).toMatchObject({
+      id: '1',
+      status: 'open',
+      buyer: BUYER,
+      templateId: 'wildfire.perimeter',
+      templateVersion: 1,
+      latMicro: 34_052_235,
+      lonMicro: -118_500_000,
+      lat: '34.052235',
+      lon: '-118.5',
+      params: { radiusM: 100, minAcres: 100, minIgnitionDistanceM: 2000 },
+      limit: '100000000000',
+      minFill: '100000000000',
+      maxRateBps: 500,
+      auctionEnd: body.auctionEnd,
+      termStart: body.termStart,
+      depositEscrowId: null,
+      exposure: { kind: 'home', declaredValue: '450000000000' },
+    });
+
+    const stored = await getRequest(db, 1n);
+    expect(stored?.limit).toBe(100_000n * USDC);
+    expect(stored?.status).toBe('open');
+
+    const list = await (await GET()).json();
+    expect(list.requests.map((r: { id: string }) => r.id)).toEqual(['1']);
+  });
+
+  it('rejects a limit above the declared value with 400', async () => {
+    const res = await post(validBody({ exposure: { kind: 'home', declaredValue: (50_000n * USDC).toString() } }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/limit cannot be higher than the declared value/);
+    expect(await (await GET()).json()).toEqual({ requests: [] });
+  });
+
+  it('rejects a wildfire term that starts less than 14 days after the auction ends, in plain words', async () => {
+    const auctionEnd = now() + 3 * DAY;
+    const res = await post(validBody({ auctionEnd, termStart: auctionEnd + 13 * DAY, termEnd: auctionEnd + 400 * DAY }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/must start at least 14 days after the auction ends/);
+  });
+
+  it('rejects an unknown template with 400', async () => {
+    const res = await post(validBody({ templateId: 'hail.size' }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('Unknown template "hail.size".');
+  });
+
+  it("rejects stacking past the declared value with the same wallet's open requests within 100 m", async () => {
+    expect((await post(validBody({ limit: (300_000n * USDC).toString() }))).status).toBe(201);
+    // ~11 m away, same template and wallet: 300k + 200k > 450k declared.
+    const res = await post(validBody({ lat: '34.052335', limit: (200_000n * USDC).toString() }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/would exceed the declared value/);
+    // Another wallet is not affected.
+    expect((await post(validBody({ buyer: `G${'B'.repeat(55)}`, limit: (200_000n * USDC).toString() }))).status).toBe(201);
+  });
+
+  it('rejects malformed input before touching the rules', async () => {
+    const res = await post(validBody({ limit: 100.5, exposed: false }));
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.issues.map((i: { path: string }) => i.path).sort()).toEqual(['exposed', 'limit']);
+  });
+
+  it('rejects a body that is not JSON', async () => {
+    const res = await POST(new Request('http://localhost/api/requests', { method: 'POST', body: 'nope' }));
+    expect(res.status).toBe(400);
+  });
+});

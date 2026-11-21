@@ -1,0 +1,166 @@
+// Protection requests over HTTP (E1-S1, SPEC §5 "Create request", D7, D24).
+// JSON carries money as decimal strings of USDC base units; inside, money is bigint.
+import { validateExposure, validateRequestTerms, type ActiveLimit } from '@parasol/core';
+import {
+  createRequest,
+  listActiveLimitsByBuyer,
+  listRequestsByStatus,
+  type Db,
+  type ProtectionRequestRecord,
+} from '@parasol/db';
+import { z } from 'zod';
+import { REQUEST_TEMPLATES } from './request-templates';
+import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
+
+export type ApiResult = { status: number; body: unknown };
+
+const MICRO = 1_000_000n;
+
+const baseUnits = z
+  .string()
+  .regex(/^\d+$/, 'must be a whole number of USDC base units written as a decimal string')
+  .transform((s) => BigInt(s));
+
+const degrees = (max: number) =>
+  z
+    .string()
+    .regex(/^-?\d+(\.\d{1,6})?$/, 'must be a decimal number of degrees with at most 6 decimals')
+    .transform((s) => Number(parseScaled(s, MICRO_DEGREE_DECIMALS, { allowNegative: true })))
+    .refine((micro) => Math.abs(micro) <= max * Number(MICRO), `must be between -${max} and ${max} degrees`);
+
+const unixSeconds = z.number().int('must be whole unix seconds').positive('must be a unix time in seconds');
+
+export const createRequestBody = z
+  .object({
+    // TODO(E0-S2): the buyer comes from the connected Varial wallet and the request is signed by it.
+    buyer: z.string().regex(/^G[A-Z2-7]{55}$/, 'must be a Stellar account address (G…, 56 characters)'),
+    templateId: z.string().min(1, 'is required'),
+    lat: degrees(90),
+    lon: degrees(180),
+    limit: baseUnits,
+    minFill: baseUnits.optional(),
+    maxRateBps: z.number().int('must be a whole number of basis points').min(1, 'must be at least 1 bps').max(10_000, 'must be at most 10,000 bps (100 % a year)'),
+    termStart: unixSeconds,
+    termEnd: unixSeconds,
+    auctionEnd: unixSeconds,
+    exposure: z.object({
+      kind: z.enum(['home', 'farm', 'business'], 'must be home, farm or business'),
+      declaredValue: baseUnits,
+    }),
+    exposed: z.literal(true, 'confirm that you are exposed to this asset'),
+  })
+  .strict();
+
+export type CreateRequestBody = z.input<typeof createRequestBody>;
+
+const badRequest = (error: string, issues?: { path: string; message: string }[]): ApiResult => ({
+  status: 400,
+  body: issues ? { error, issues } : { error },
+});
+
+// Core rule messages, said in plain words for the buyer.
+function plainRule(templateId: string, message: string): string {
+  if (message.startsWith('unknown template')) return `Unknown template "${templateId}".`;
+  if (message === 'term must be positive') return 'The term must end after it starts.';
+  const wait = /^term must start at least (\d+) days after the auction ends$/.exec(message);
+  if (wait) {
+    return (
+      `For ${templateId}, the protection term must start at least ${wait[1]} days after the auction ends. ` +
+      'This waiting period stops anyone from buying protection against a fire that is already burning.'
+    );
+  }
+  if (message === 'limit above the declared value of the exposed asset') {
+    return 'The limit cannot be higher than the declared value of the asset you are exposed to.';
+  }
+  if (message === "this wallet's protections on this asset would exceed its declared value") {
+    return 'Your open requests and active protections on this template within 100 m of this point, plus this limit, would exceed the declared value of the asset.';
+  }
+  if (message === 'declared value must be positive') return 'The declared value must be more than zero.';
+  if (message === 'limit must be positive') return 'The limit must be more than zero.';
+  return message;
+}
+
+/** `POST /api/requests`: validates, checks exposure against the wallet's active limits and stores an open request. */
+export async function createRequestApi(db: Db, json: unknown, nowSeconds: number): Promise<ApiResult> {
+  const parsed = createRequestBody.safeParse(json);
+  if (!parsed.success) {
+    const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+    return badRequest(issues.map((i) => (i.path ? `${i.path} ${i.message}` : i.message)).join('; '), issues);
+  }
+  const b = parsed.data;
+
+  try {
+    validateRequestTerms(b.templateId, b.auctionEnd, b.termStart, b.termEnd);
+  } catch (e) {
+    return badRequest(plainRule(b.templateId, (e as Error).message));
+  }
+  const template = REQUEST_TEMPLATES[b.templateId];
+  if (!template) return badRequest(`Template "${b.templateId}" is not open for requests yet; only wildfire.perimeter is.`);
+  if (b.auctionEnd <= nowSeconds) return badRequest('The auction must end in the future.');
+
+  const minFill = b.minFill ?? b.limit;
+  if (minFill <= 0n || minFill > b.limit) return badRequest('The minimum fill must be more than zero and no higher than the limit.');
+
+  const point: [number, number] = [b.lon / Number(MICRO), b.lat / Number(MICRO)];
+  const active: ActiveLimit[] = (await listActiveLimitsByBuyer(db, b.buyer)).map((a) => ({
+    templateId: a.templateId,
+    point: [a.lonMicro / Number(MICRO), a.latMicro / Number(MICRO)],
+    limit: a.limit,
+  }));
+  try {
+    validateExposure({ templateId: b.templateId, point, limit: b.limit, exposure: b.exposure }, active);
+  } catch (e) {
+    return badRequest(plainRule(b.templateId, (e as Error).message));
+  }
+
+  const record = await createRequest(db, {
+    buyer: b.buyer,
+    templateId: template.id,
+    templateVersion: template.version,
+    latMicro: b.lat,
+    lonMicro: b.lon,
+    params: template.params,
+    limit: b.limit,
+    minFill,
+    maxRateBps: b.maxRateBps,
+    termStart: b.termStart,
+    termEnd: b.termEnd,
+    auctionEnd: b.auctionEnd,
+    // TODO(D21, E1-S3): create and fund the buyer's deposit escrow (limit × maxRateBps × termFraction)
+    // through the EscrowPort, and store its contract id here before the request is shown as open.
+    depositEscrowId: null,
+    exposure: b.exposure,
+  });
+  return { status: 201, body: { request: toJson(record) } };
+}
+
+/** `GET /api/requests`: every open request. */
+export async function listOpenRequestsApi(db: Db): Promise<ApiResult> {
+  const open = await listRequestsByStatus(db, 'open');
+  return { status: 200, body: { requests: open.map(toJson) } };
+}
+
+/** JSON shape of a request: bigint as decimal strings, coordinates also as decimal degrees. */
+export function toJson(r: ProtectionRequestRecord) {
+  return {
+    id: r.id.toString(),
+    status: r.status,
+    buyer: r.buyer,
+    templateId: r.templateId,
+    templateVersion: r.templateVersion,
+    lat: formatScaled(BigInt(r.latMicro), MICRO_DEGREE_DECIMALS),
+    lon: formatScaled(BigInt(r.lonMicro), MICRO_DEGREE_DECIMALS),
+    latMicro: r.latMicro,
+    lonMicro: r.lonMicro,
+    params: r.params,
+    ...(r.threshold !== undefined ? { threshold: r.threshold } : {}),
+    limit: r.limit.toString(),
+    minFill: r.minFill.toString(),
+    maxRateBps: r.maxRateBps,
+    termStart: r.termStart,
+    termEnd: r.termEnd,
+    auctionEnd: r.auctionEnd,
+    depositEscrowId: r.depositEscrowId,
+    exposure: { kind: r.exposure.kind, declaredValue: r.exposure.declaredValue.toString() },
+  };
+}

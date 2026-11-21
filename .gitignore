@@ -5,3 +5,4 @@ dist/
 *.tsbuildinfo
 .vercel/
 next-env.d.ts
+.data/
