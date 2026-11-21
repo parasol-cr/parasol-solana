@@ -227,8 +227,8 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 12. During the dispute window nothing is paid; after it, the buyer receives exactly `filledLimit`.
 13. Not triggered at `termEnd` → each backer receives their share back; the price, minus the fee, was already paid pro rata at clearing; sums match to the unit (before the Trustless Work fee on release, D23).
 14. No outcome → nothing can be withdrawn.
-15. Fuzz: across random bids and outcomes, escrow balance always equals what remains owed. *(not yet implemented)*
-16. Two resolver runs on the same data produce the same `dataSha256` and outcome. *(not yet implemented)*
+15. Fuzz: across random bids and outcomes, escrow balance always equals what remains owed.
+16. Two resolver runs on the same data produce the same `dataSha256` and outcome.
 17. The validator rejects a brief containing a number not in the JSON. *(not yet implemented)*
 
 **Exposure (D24)**
