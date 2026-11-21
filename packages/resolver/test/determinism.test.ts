@@ -31,7 +31,7 @@ const CASES: Record<string, Case> = {
   })(),
   'usgs/nicoya-2012.json': (() => {
     const shop: LonLat = [-85.45, 10.15];
-    const asks: [number, number][] = [[7.0, 50], [8.0, 50], [8.0, 80]]; // [minMagnitude, radiusKm]
+    const asks: [number, number][] = [[70, 50], [80, 50], [80, 80]]; // [minMagnitudeTenths, radiusKm] (C3, PR #9)
     return {
       storedSha256: (raw) => (JSON.parse(raw) as UsgsFixture).sha256,
       run: (raw) => {
