@@ -214,7 +214,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 
 ### D26. Postgres with Drizzle for application state
 - **Decision:** requests, bids, clearing results, escrow references and outcomes are stored in hosted Postgres (Neon via the Vercel Marketplace) through Drizzle ORM; tests and local development use PGlite. Money, rates and measured values are integer columns (`bigint`), never floating point. Money itself lives on chain, not in the database.
-- **Why:** the hackathon entry needs a public link that keeps state between requests; serverless file storage does not persist. Drizzle keeps the schema in TypeScript next to the core types.
+- **Why:** the public testnet app needs a link that keeps state between requests; serverless file storage does not persist. Drizzle keeps the schema in TypeScript next to the core types.
 - **Alternatives rejected:** SQLite in a file (does not persist on serverless hosting); no database, rebuilt from the chain (requests and outcomes are not on chain; an indexer is too much for v1); Supabase (extras we do not need).
 - **Trade-off:** one more hosted account and a `DATABASE_URL` secret.
 - **Revisit when:** we move clearing or request storage on chain (D10).

@@ -1,7 +1,7 @@
 # Parasol by Avantus — Work breakdown
 
 **Version:** 0.1 draft (21 Nov 2026) · **Builds on:** `SPEC.md` v5.1, `docs/DECISIONS.md` D1–D20 and D24, the existing `packages/core` (20 passing tests). Do not re-ticket what exists: `clear`, `protectionPrice`, `maxPriceDeposit`, `validateBid`, `distributePrice`, `settleShare`, `evaluateWildfire`, `evaluateRainRollingMax`, `evaluateQuake`, geo helpers, `validateRequestTerms`, `EscrowPort` and `InMemoryEscrow`.
-**Hackathon deadline:** Sun 22 Nov 2026, 23:59 (UTC−6). M1 is the hackathon target; M2 if time allows; M3–M4 become the roadmap.
+**Milestones:** M1 is the first public testnet release; M2 follows; M3–M4 form the roadmap.
 **Vocabulary:** protection, price, backer, buyer, trigger, payout. Test network and test USDC only (D18). Parasol never holds funds or user keys.
 
 ---
@@ -637,7 +637,7 @@
 
 | Milestone | Scope | Demo criteria |
 |---|---|---|
-| **M1 Walking skeleton** (hackathon) | E0, E1, E2, E4-S1, E6-T1 | One wildfire protection goes request → bids from 2+ wallets → clearing → testnet escrows funded → Palisades outcome posted → dispute window (minutes) → payout to the buyer, every step with a tx hash or evidence hash. Ugly is fine. |
+| **M1 Walking skeleton** | E0, E1, E2, E4-S1, E6-T1 | One wildfire protection goes request → bids from 2+ wallets → clearing → testnet escrows funded → Palisades outcome posted → dispute window (minutes) → payout to the buyer, every step with a tx hash or evidence hash. Ugly is fine. |
 | **M2 Three templates + reference scenarios** | E3, E4, E5, E6 | The three SPEC §10 scenarios run on testnet from a seed: one partial fill, one unfilled, rainfall and earthquake payouts, reconcile script clean. |
 | **M3 Polished UX and risk brief** | E7, E8 | Map, trust panel on every screen, validated risk brief with fallback, WCAG 2.2 AA on core flows. |
 | **M4 Access controls and hardening** | E9 | CI on every PR, region and threshold flags, L1 attestation path, structured logs. |

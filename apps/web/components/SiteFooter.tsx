@@ -58,7 +58,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="ps-container ps-footer__legal">
-        <span>Hackathon demo · Stellar test network · test USDC only</span>
+        <span>Stellar test network · test USDC only</span>
       </div>
     </footer>
   );

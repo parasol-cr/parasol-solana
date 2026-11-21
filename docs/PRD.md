@@ -37,7 +37,7 @@ No baselines exist yet. Every target below is a placeholder until we have data, 
 
 | Type | Metric | Definition | How measured | Target |
 |---|---|---|---|---|
-| **North star** | Settled protections | Protections that cleared, had all accepted escrows funded on testnet and settled (payout or collateral return) with a posted outcome and evidence hash | Count of protections in `triggered` or `expired` with `outcome.dataSha256` set and every escrow closed | Hackathon: ≥ 1 per template (G4). After: _placeholder_ |
+| **North star** | Settled protections | Protections that cleared, had all accepted escrows funded on testnet and settled (payout or collateral return) with a posted outcome and evidence hash | Count of protections in `triggered` or `expired` with `outcome.dataSha256` set and every escrow closed | First release: ≥ 1 per template (G4). After: _placeholder_ |
 | Input | Fill ratio | `filledLimit ÷ limit` per auction | `clear()` output | _placeholder_ (sample after 20 auctions) |
 | Input | Bid coverage | Total bid capacity at `auctionEnd ÷ limit` | Bid book at close | _placeholder_ |
 | Input | Time to protected | Request created → all accepted escrows funded | Event timestamps | _placeholder_ |
@@ -114,4 +114,4 @@ Screens follow SPEC §9 (Map, Request, Request detail / bid, Protection, Templat
 | Q3 | Who bears the Trustless Work fee? | **Decided (D23):** the receiving party, shown before signing; confirm the fee on testnet (E0-S1) | Founders ✓ |
 | Q4 | Confirm G1–G5, the north star and guardrails. | As written | Founders |
 | Q5 | Which template leads the demo? | Wildfire (Palisades) first, as in the brief; rainfall and earthquake follow in the same walkthrough (SPEC §10) | Founders |
-| Q6 | Hackathon scope: delivery closes Sun 22 Nov 23:59 (UTC−6). | Ship M1 (walking skeleton on wildfire) and as much of the three scenarios as fits; the rest becomes the roadmap | Founders |
+| Q6 | First release scope. | Ship M1 (walking skeleton on wildfire) and as much of the three scenarios as fits; the rest becomes the roadmap | Founders |
