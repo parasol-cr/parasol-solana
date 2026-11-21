@@ -9,7 +9,7 @@ Anyone exposed to a measurable risk lists it on Parasol; anyone with capital bid
 - Decisions and their reasons: [docs/DECISIONS.md](docs/DECISIONS.md)
 - Core engine: `packages/core`. Setup (pnpm via Corepack, D25): `corepack pnpm install`, then `corepack pnpm test`, `corepack pnpm typecheck` and `corepack pnpm dev` for the web app.
 
-**Status:** the core engine (uniform-price auction, trigger templates, settlement rules and the escrow port) is built and tested in `packages/core`. The web app, the Trustless Work escrow adapter and the resolver are next. Parasol will run on a test network with test money until a legal opinion and a regulatory sandbox are in place in each jurisdiction (see VISION §11).
+**Status:** the core engine (uniform-price auction, trigger templates, settlement rules and the escrow port) is built and tested in `packages/core`. Application state (requests, bids, protections, escrow references, clearing results and outcomes) is stored in Postgres through Drizzle in `packages/db` (D26), tested with PGlite. The resolver adapters for the three templates are in `packages/resolver`. The web app is in progress and the Trustless Work escrow adapter is next. Parasol will run on a test network with test money until a legal opinion and a regulatory sandbox are in place in each jurisdiction (see VISION §11).
 
 ## Data credits
 
