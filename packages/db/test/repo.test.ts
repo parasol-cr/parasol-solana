@@ -381,3 +381,20 @@ describe('active limits by buyer (D24)', () => {
     expect((await getRequest(db, r.id))?.depositEscrowId).toBeNull();
   });
 });
+
+describe('openPgliteDb', () => {
+  it('creates missing parent folders for a persisted database', async () => {
+    const { mkdtempSync, rmSync } = await import('node:fs');
+    const { tmpdir } = await import('node:os');
+    const { join } = await import('node:path');
+    const { openPgliteDb } = await import('../src/pglite');
+    const root = mkdtempSync(join(tmpdir(), 'parasol-pglite-'));
+    const opened = await openPgliteDb({ dataDir: join(root, 'missing', 'pglite') });
+    try {
+      expect(await listRequestsByStatus(opened.db, 'open')).toEqual([]);
+    } finally {
+      await opened.client.close();
+      rmSync(root, { recursive: true, force: true });
+    }
+  }, 60_000);
+});

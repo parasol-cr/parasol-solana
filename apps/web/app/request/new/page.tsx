@@ -63,10 +63,11 @@ export default function NewRequestPage() {
         lon: lon.trim(),
         limit: usdc(limit, 'Limit'),
         maxRateBps: Number(maxRateBps),
-        // Dates are taken as UTC midnight; the auction end is local time from the picker.
+        // Every time on this form is UTC, so the 14-day waiting rule reads the same for everyone:
+        // term dates are UTC midnight, the auction end is a UTC date and time.
         termStart: toUnix(`${termStart}T00:00:00Z`, 'Term start'),
         termEnd: toUnix(`${termEnd}T00:00:00Z`, 'Term end'),
-        auctionEnd: toUnix(auctionEnd, 'Auction end'),
+        auctionEnd: toUnix(`${auctionEnd}:00Z`, 'Auction end'),
         exposure: { kind, declaredValue: usdc(declaredValue, 'Declared value') },
         exposed,
       };
@@ -81,9 +82,9 @@ export default function NewRequestPage() {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
       });
-      const json = await res.json();
-      if (!res.ok) setError(json.error ?? `Request failed (${res.status})`);
-      else setCreated(json.request as Created);
+      const json = (await res.json().catch(() => null)) as { error?: string; request?: Created } | null;
+      if (!res.ok || !json?.request) setError(json?.error ?? `The server answered ${res.status} without details. Please try again.`);
+      else setCreated(json.request);
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -131,7 +132,7 @@ export default function NewRequestPage() {
           <input style={input} type="number" min={1} max={10000} step={1} value={maxRateBps} onChange={(e) => setMaxRateBps(e.target.value)} required />
         </label>
         <label style={label}>
-          Auction ends
+          Auction ends (UTC)
           <input style={input} type="datetime-local" value={auctionEnd} onChange={(e) => setAuctionEnd(e.target.value)} required />
         </label>
         <label style={label}>

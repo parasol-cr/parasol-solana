@@ -19,6 +19,12 @@ export function getDb(): Promise<Db> {
   holder.pending ??= openPgliteDb({
     dataDir: process.env.PGLITE_DATA_DIR ?? path.join(process.cwd(), '.data', 'pglite'),
     migrationsFolder: process.env.PARASOL_MIGRATIONS_DIR ?? path.resolve(process.cwd(), '../../packages/db/drizzle'),
-  }).then((r) => r.db);
+  }).then(
+    (r) => r.db,
+    (e: unknown) => {
+      holder.pending = undefined; // let the next request try again instead of caching the failure
+      throw e;
+    },
+  );
   return holder.pending;
 }

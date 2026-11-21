@@ -5,6 +5,7 @@ import {
   createRequest,
   listActiveLimitsByBuyer,
   listRequestsByStatus,
+  withBuyerLock,
   type Db,
   type ProtectionRequestRecord,
 } from '@parasol/db';
@@ -13,6 +14,9 @@ import { REQUEST_TEMPLATES } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
 
 export type ApiResult = { status: number; body: unknown };
+
+/** A broken market rule, already said in plain words; becomes a 400. */
+class RuleError extends Error {}
 
 const MICRO = 1_000_000n;
 
@@ -102,35 +106,44 @@ export async function createRequestApi(db: Db, json: unknown, nowSeconds: number
   if (minFill <= 0n || minFill > b.limit) return badRequest('The minimum fill must be more than zero and no higher than the limit.');
 
   const point: [number, number] = [b.lon / Number(MICRO), b.lat / Number(MICRO)];
-  const active: ActiveLimit[] = (await listActiveLimitsByBuyer(db, b.buyer)).map((a) => ({
-    templateId: a.templateId,
-    point: [a.lonMicro / Number(MICRO), a.latMicro / Number(MICRO)],
-    limit: a.limit,
-  }));
+  // The exposure check reads this wallet's active limits; the lock keeps a concurrent request from
+  // the same wallet from passing the same check before this one is stored (D24).
+  let record: ProtectionRequestRecord;
   try {
-    validateExposure({ templateId: b.templateId, point, limit: b.limit, exposure: b.exposure }, active);
+    record = await withBuyerLock(db, b.buyer, async (tx) => {
+      const active: ActiveLimit[] = (await listActiveLimitsByBuyer(tx, b.buyer)).map((a) => ({
+        templateId: a.templateId,
+        point: [a.lonMicro / Number(MICRO), a.latMicro / Number(MICRO)],
+        limit: a.limit,
+      }));
+      try {
+        validateExposure({ templateId: b.templateId, point, limit: b.limit, exposure: b.exposure }, active);
+      } catch (e) {
+        throw new RuleError(plainRule(b.templateId, (e as Error).message));
+      }
+      return createRequest(tx, {
+        buyer: b.buyer,
+        templateId: template.id,
+        templateVersion: template.version,
+        latMicro: b.lat,
+        lonMicro: b.lon,
+        params: template.params,
+        limit: b.limit,
+        minFill,
+        maxRateBps: b.maxRateBps,
+        termStart: b.termStart,
+        termEnd: b.termEnd,
+        auctionEnd: b.auctionEnd,
+        // TODO(D21, E1-S3): create and fund the buyer's deposit escrow (limit × maxRateBps × termFraction)
+        // through the EscrowPort, and store its contract id here before the request is shown as open.
+        depositEscrowId: null,
+        exposure: b.exposure,
+      });
+    });
   } catch (e) {
-    return badRequest(plainRule(b.templateId, (e as Error).message));
+    if (e instanceof RuleError) return badRequest(e.message);
+    throw e;
   }
-
-  const record = await createRequest(db, {
-    buyer: b.buyer,
-    templateId: template.id,
-    templateVersion: template.version,
-    latMicro: b.lat,
-    lonMicro: b.lon,
-    params: template.params,
-    limit: b.limit,
-    minFill,
-    maxRateBps: b.maxRateBps,
-    termStart: b.termStart,
-    termEnd: b.termEnd,
-    auctionEnd: b.auctionEnd,
-    // TODO(D21, E1-S3): create and fund the buyer's deposit escrow (limit × maxRateBps × termFraction)
-    // through the EscrowPort, and store its contract id here before the request is shown as open.
-    depositEscrowId: null,
-    exposure: b.exposure,
-  });
   return { status: 201, body: { request: toJson(record) } };
 }
 

@@ -4,7 +4,7 @@
 // Bids, shares, clearing results and outcomes are write-once (locked capacity, determinism and
 // evidence; SPEC §1), so they have create and read functions but no update.
 import { createHash } from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
 import { bids, clearingResults, escrows, outcomes, protections, requests, shares } from './schema';
@@ -229,6 +229,18 @@ export async function listActiveLimitsByBuyer(db: Db, buyer: string): Promise<Ac
     .where(and(eq(requests.buyer, buyer), eq(protections.status, 'active')))
     .orderBy(asc(requests.id));
   return [...open, ...active];
+}
+
+/**
+ * Runs `fn` in a transaction holding a lock on this buyer, so the D24 exposure check and the insert
+ * that depends on it cannot interleave with another request from the same wallet.
+ * The lock is released at commit or rollback; an error thrown by `fn` rolls the transaction back.
+ */
+export async function withBuyerLock<T>(db: Db, buyer: string, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${buyer}))`);
+    return fn(tx);
+  });
 }
 
 export async function updateRequestStatus(db: Db, id: bigint, status: RequestStatus): Promise<ProtectionRequestRecord> {
