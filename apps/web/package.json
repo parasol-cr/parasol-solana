@@ -13,6 +13,8 @@
     "@electric-sql/pglite": "0.5.15",
     "@parasol/core": "workspace:*",
     "@parasol/db": "workspace:*",
+    "@stellar/stellar-sdk": "17.4.0",
+    "@stellar/varial-sdk": "7.0.0",
     "next": "16.4.5",
     "react": "19.2.9",
     "react-dom": "19.2.9",

@@ -1,0 +1,49 @@
+{
+  "release": {
+    "contractId": "CDUL6UT3BQIMJ4CUALW4S76B63Z5J2RPLBOFXNY3ZCVM5RJ75EGI5GJT",
+    "backerUsdc": {
+      "before": "211.8569296",
+      "afterFund": "201.8569296",
+      "afterRelease": "211.8269296"
+    },
+    "returned": "9.9700000"
+  },
+  "cRole": {
+    "cAddress": "CBIELTK6YBZJU5UP2WWQEUCYKLPU6AUNZ2BQ4WWFEIE3USCIHMXQDAMA",
+    "accepted": false,
+    "error": "Error: /escrow/single-release/v2/deploy → 400 {\"type\":\"https://docs.trustlesswork.com/trustless-work/v2-en/api-rest/errors/bad-request\",\"title\":\"Bad Request\",\"status\":400,\"code\":\"BAD_REQUEST\",\"detail\":\"roles.releaseSigners must be a valid Stellar address (G... 56 chars)\",\"instance\":\"/escrow/single-release/v2/deploy\",\"traceId\":\"caf55b34-d557-410a-91e1-350db6a7ad44\",\"extensions\":{\"errors\":[\"roles.re"
+  },
+  "dispute": {
+    "contractId": "CCGZI5SCWDPWJQRWBQUU6PNN5SP5U64I7NWOMN6Y7I7RHLBRZ6YVTY6N",
+    "distributions": [
+      {
+        "address": "GC7R4PDXL3EZBSXJWTXFFBE2B76L4TZTYFCVKAFYT26TUD2AZFGALVYU",
+        "amount": 5
+      },
+      {
+        "address": "GALW5TJCZ3LY65DGAOL7BW6ZH7ZYTLKULH7M7R6DLRFRHMNFZBXU7THW",
+        "amount": 4
+      },
+      {
+        "address": "GC6VZG63C6NGIZQUABZ5KH6BPKY5LPAHFHU7TRV44ST2BVDJAQMYEQCM",
+        "amount": 1
+      }
+    ],
+    "balancesBefore": {
+      "buyer": "211.8988514",
+      "backer2": "201.8555775",
+      "backer1": "211.8269296"
+    },
+    "unsignedXdrFile": "scripts/spikes/arbiter-resolve.xdr.txt",
+    "balancesAfter": {
+      "buyer": "216.8838514",
+      "backer2": "205.8435775",
+      "backer1": "212.8239296"
+    },
+    "received": {
+      "buyer": "4.9850000",
+      "backer2": "3.9880000",
+      "backer1": "0.9970000"
+    }
+  }
+}
