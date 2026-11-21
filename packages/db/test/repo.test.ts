@@ -6,26 +6,34 @@ import { beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import * as schema from '../src/schema';
 import {
   canonicalJson,
+  createArbiterAction,
   createBid,
   createEscrow,
   createProtection,
   createRequest,
+  getArbiterAction,
   getBid,
+  getEscrowByBid,
   getClearingResult,
   getEscrow,
   getOutcome,
   getProtection,
   getRequest,
   listActiveLimitsByBuyer,
+  listActiveLimitsByTemplate,
+  listArbiterActions,
   listBids,
   listEscrows,
   listRequestsByStatus,
+  markArbiterActionSubmitted,
   postOutcome,
   saveClearingResult,
+  setDepositEscrowId,
   sha256Hex,
   updateEscrow,
   updateProtectionStatus,
   updateRequestStatus,
+  withLock,
   type Db,
   type NewProtectionRequest,
   type Outcome,
@@ -397,4 +405,60 @@ describe('openPgliteDb', () => {
       rmSync(root, { recursive: true, force: true });
     }
   }, 60_000);
+});
+
+describe('arbiter actions (D22)', () => {
+  async function seedDisputedDeposit() {
+    const req = await createRequest(db, baseRequest({ depositEscrowId: null }));
+    await createEscrow(db, { contractId: 'CDEP', kind: 'deposit', requestId: req.id, funder: 'GBUYER', buyer: 'GBUYER', resolver: 'R', platform: 'GPLATFORM', amount: 1000n });
+    await setDepositEscrowId(db, req.id, 'CDEP');
+    await updateEscrow(db, 'CDEP', { funded: 1000n, status: 'disputed' });
+    return req;
+  }
+
+  it('records a pending resolution once per escrow and purpose, with bigint amounts', async () => {
+    const req = await seedDisputedDeposit();
+    expect((await getRequest(db, req.id))?.depositEscrowId).toBe('CDEP');
+    const action = {
+      requestId: req.id,
+      escrowId: 'CDEP',
+      purpose: 'deposit_split',
+      distributions: [
+        { to: 'GPLATFORM', amount: 50n },
+        { to: 'GBACKER1', amount: HUGE },
+      ],
+      evidenceRef: 'clearing:1:abc',
+    };
+    const a1 = await createArbiterAction(db, action);
+    expect(a1).toMatchObject({ ...action, status: 'pending' });
+    const again = await createArbiterAction(db, { ...action, distributions: [{ to: 'GX', amount: 1n }] });
+    expect(again.id).toBe(a1.id);
+    expect(again.distributions).toEqual(action.distributions);
+    expect(await listArbiterActions(db, { status: 'pending' })).toHaveLength(1);
+    expect(await listArbiterActions(db, { requestId: req.id + 1n })).toHaveLength(0);
+
+    const done = await markArbiterActionSubmitted(db, a1.id, 'tx-1');
+    expect(done).toMatchObject({ status: 'submitted', txHash: 'tx-1' });
+    expect(await listArbiterActions(db, { status: 'pending' })).toHaveLength(0);
+    expect((await getArbiterAction(db, a1.id))?.status).toBe('submitted');
+  });
+
+  it('finds a bid escrow by bid and lists active limits by template across wallets', async () => {
+    const { req, b1 } = await seedRequestWithBids();
+    await createEscrow(db, { contractId: 'CB1', kind: 'bid', requestId: req.id, bidId: b1.id, funder: 'GBACKER1', buyer: 'GBUYER', resolver: 'R', platform: 'P', amount: 600_000_000n });
+    expect((await getEscrowByBid(db, b1.id))?.contractId).toBe('CB1');
+    await createRequest(db, baseRequest({ buyer: 'GOTHER' }));
+    const limits = await listActiveLimitsByTemplate(db, 'rain.rolling_max');
+    expect(limits).toHaveLength(2);
+    expect(await listActiveLimitsByTemplate(db, 'quake.magnitude_radius')).toHaveLength(0);
+  });
+
+  it('serialises work under the same lock key', async () => {
+    const order: string[] = [];
+    await Promise.all([
+      withLock(db, 'k', async () => { order.push('a1'); await new Promise((r) => setTimeout(r, 20)); order.push('a2'); }),
+      withLock(db, 'k', async () => { order.push('b1'); order.push('b2'); }),
+    ]);
+    expect(order.join(',')).toMatch(/^(a1,a2,b1,b2|b1,b2,a1,a2)$/);
+  });
 });
