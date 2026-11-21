@@ -3,11 +3,11 @@
 // Trustless Work built. Parasol never sees the arbiter's key (D8, D22).
 import { useState } from 'react';
 import { getAddress, getNetworkDetails, requestAccess, signTransaction } from '@stellar/varial-sdk';
-import { submitSigned } from './actions';
+import { buildResolution, submitSigned } from './actions';
 
 const TESTNET = 'Test SDF Network ; September 2015';
 
-export function SignPanel({ unsignedXdr, arbiter }: { unsignedXdr: string; arbiter: string }) {
+export function SignPanel({ arbiter }: { unsignedXdr: string; arbiter: string }) {
   const [address, setAddress] = useState('');
   const [status, setStatus] = useState('Not connected.');
   const [busy, setBusy] = useState(false);
@@ -33,7 +33,11 @@ export function SignPanel({ unsignedXdr, arbiter }: { unsignedXdr: string; arbit
   async function signAndSubmit() {
     setBusy(true);
     try {
-      const signed = await signTransaction(unsignedXdr, { networkPassphrase: TESTNET, address: arbiter });
+      setStatus('Building a fresh resolution (XDRs expire within minutes)…');
+      const fresh = await buildResolution();
+      if (!fresh.ok || !fresh.unsignedXdr) throw new Error(`could not build: ${fresh.message}`);
+      setStatus('Approve the transaction in Varial…');
+      const signed = await signTransaction(fresh.unsignedXdr, { networkPassphrase: TESTNET, address: arbiter });
       if (signed.error) throw new Error(String(signed.error.message ?? signed.error));
       setStatus('Signed in Varial. Submitting through Trustless Work…');
       const res = await submitSigned(signed.signedTxXdr);

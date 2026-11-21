@@ -16,6 +16,25 @@ function rootEnv(): Record<string, string> {
   return out;
 }
 
+/**
+ * Builds a fresh resolution right before signing: Trustless Work's unsigned XDR carries short
+ * time bounds, so an XDR built minutes earlier is rejected as expired (finding of this spike).
+ */
+export async function buildResolution(): Promise<{ ok: boolean; unsignedXdr?: string; message: string }> {
+  const env = rootEnv();
+  if (env.STELLAR_NETWORK !== 'testnet') return { ok: false, message: 'refusing: not testnet' };
+  const state = JSON.parse(readFileSync(join(ROOT, 'scripts/spikes/tw-state.json'), 'utf8'));
+  const d = state.dispute as { contractId: string; distributions: { address: string; amount: number }[] };
+  const res = await fetch(`${env.TW_BASE_URL}/escrow/single-release/v2/resolve-dispute`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'x-api-key': env.TW_API_KEY! },
+    body: JSON.stringify({ contractId: d.contractId, disputeResolver: env.ARBITER_ADDRESS, distributions: d.distributions }),
+  });
+  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (!res.ok) return { ok: false, message: `${res.status} ${String(json.detail ?? json.title ?? '')}` };
+  return { ok: true, unsignedXdr: String(json.unsignedXdr), message: 'built' };
+}
+
 export async function submitSigned(signedXdr: string): Promise<{ ok: boolean; message: string }> {
   const env = rootEnv();
   if (env.STELLAR_NETWORK !== 'testnet') return { ok: false, message: 'refusing: not testnet' };

@@ -34,6 +34,16 @@
       "backer2": "201.8555775",
       "backer1": "211.8269296"
     },
-    "unsignedXdrFile": "scripts/spikes/arbiter-resolve.xdr.txt"
+    "unsignedXdrFile": "scripts/spikes/arbiter-resolve.xdr.txt",
+    "balancesAfter": {
+      "buyer": "216.8838514",
+      "backer2": "205.8435775",
+      "backer1": "212.8239296"
+    },
+    "received": {
+      "buyer": "4.9850000",
+      "backer2": "3.9880000",
+      "backer1": "0.9970000"
+    }
   }
 }
