@@ -36,7 +36,17 @@ export const exposureKind = pgEnum('exposure_kind', ['home', 'farm', 'business']
 export const protectionStatus = pgEnum('protection_status', ['active', 'triggered', 'expired', 'disputed']);
 export const escrowKind = pgEnum('escrow_kind', ['bid', 'deposit']);
 // Same values as `EscrowState['status']` in @parasol/core.
-export const escrowStatus = pgEnum('escrow_status', ['created', 'funded', 'released_to_backer', 'paid_to_buyer']);
+// 'released_to_backer' and 'paid_to_buyer' come from the first schema and are no longer written.
+export const escrowStatus = pgEnum('escrow_status', [
+  'created',
+  'funded',
+  'released_to_backer',
+  'paid_to_buyer',
+  'disputed',
+  'released',
+  'resolved',
+]);
+export const arbiterActionStatus = pgEnum('arbiter_action_status', ['pending', 'submitted', 'cancelled']);
 
 /** `ProtectionRequest` (SPEC §3). */
 export const requests = pgTable(
@@ -171,3 +181,29 @@ export const outcomes = pgTable('outcomes', {
   postedAt: instant('posted_at').notNull(),
   createdAt: createdAt(),
 });
+
+/**
+ * A resolution waiting for the arbiter's signature in their own wallet (D22): the resolver has opened the
+ * dispute; the arbiter signs `distributions` on /ops/arbiter. One per escrow and purpose.
+ */
+export const arbiterActions = pgTable(
+  'arbiter_actions',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    requestId: bigint('request_id', { mode: 'bigint' })
+      .notNull()
+      .references(() => requests.id),
+    escrowId: text('escrow_id')
+      .notNull()
+      .references(() => escrows.contractId),
+    purpose: text('purpose').notNull(), // e.g. 'deposit_split' (D21), 'payout' (§7)
+    // Gross amounts, USDC base units as decimal strings: [{ to, amount }].
+    distributions: jsonb('distributions').$type<{ to: string; amount: string }[]>().notNull(),
+    evidenceRef: text('evidence_ref').notNull(),
+    status: arbiterActionStatus('status').notNull().default('pending'),
+    txHash: text('tx_hash'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex('arbiter_actions_escrow_purpose_uq').on(t.escrowId, t.purpose), index('arbiter_actions_status_idx').on(t.status)],
+);

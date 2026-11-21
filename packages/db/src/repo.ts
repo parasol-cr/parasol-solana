@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
-import { bids, clearingResults, escrows, outcomes, protections, requests, shares } from './schema';
+import { arbiterActions, bids, clearingResults, escrows, outcomes, protections, requests, shares } from './schema';
 
 // Any Drizzle Postgres database built with this schema (PGlite in tests, hosted Postgres later).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -18,6 +18,7 @@ export type ExposureKind = (typeof schema.exposureKind.enumValues)[number];
 export type ProtectionStatus = (typeof schema.protectionStatus.enumValues)[number];
 export type EscrowKind = (typeof schema.escrowKind.enumValues)[number];
 export type EscrowStatus = (typeof schema.escrowStatus.enumValues)[number];
+export type ArbiterActionStatus = (typeof schema.arbiterActionStatus.enumValues)[number];
 
 export type Attestation = { verifier: string; level: 1; capValue: bigint; expiresAt: number; sig: string };
 
@@ -243,6 +244,39 @@ export async function withBuyerLock<T>(db: Db, buyer: string, fn: (tx: Db) => Pr
   });
 }
 
+/**
+ * Runs `fn` in a transaction holding an advisory lock on `key` (e.g. `request:12`), so work on the same
+ * key from two calls cannot interleave. Released at commit or rollback.
+ */
+export async function withLock<T>(db: Db, key: string, fn: (tx: Db) => Promise<T>): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${key}))`);
+    return fn(tx);
+  });
+}
+
+/** Every wallet's open requests and active protections on one template (SPEC §9 screen 3: "Active protection within 100 m"). */
+export async function listActiveLimitsByTemplate(db: Db, templateId: string): Promise<ActiveLimitRecord[]> {
+  const open = await db
+    .select({ requestId: requests.id, templateId: requests.templateId, latMicro: requests.latMicro, lonMicro: requests.lonMicro, limit: requests.limit })
+    .from(requests)
+    .where(and(eq(requests.templateId, templateId), eq(requests.status, 'open')))
+    .orderBy(asc(requests.id));
+  const active = await db
+    .select({ requestId: requests.id, templateId: requests.templateId, latMicro: requests.latMicro, lonMicro: requests.lonMicro, limit: protections.filledLimit })
+    .from(protections)
+    .innerJoin(requests, eq(protections.requestId, requests.id))
+    .where(and(eq(requests.templateId, templateId), eq(protections.status, 'active')))
+    .orderBy(asc(requests.id));
+  return [...open, ...active];
+}
+
+/** Sets the buyer's deposit escrow (D21) once it is created. */
+export async function setDepositEscrowId(db: Db, id: bigint, depositEscrowId: string): Promise<ProtectionRequestRecord> {
+  const rows = await db.update(requests).set({ depositEscrowId }).where(eq(requests.id, id)).returning();
+  return requestFromRow(one(rows, `request ${id}`));
+}
+
 export async function updateRequestStatus(db: Db, id: bigint, status: RequestStatus): Promise<ProtectionRequestRecord> {
   const rows = await db.update(requests).set({ status }).where(eq(requests.id, id)).returning();
   return requestFromRow(one(rows, `request ${id}`));
@@ -446,4 +480,90 @@ export async function getClearingResult(db: Db, requestId: bigint): Promise<Clea
   const rows = await db.select().from(clearingResults).where(eq(clearingResults.requestId, requestId));
   const r = rows[0];
   return r ? { requestId: r.requestId, inputs: r.inputs, result: r.result, sha256: r.sha256 } : undefined;
+}
+
+/** The bid escrow of one bid (D19), if it was created. */
+export async function getEscrowByBid(db: Db, bidId: bigint): Promise<EscrowRecord | undefined> {
+  const rows = await db.select().from(escrows).where(eq(escrows.bidId, bidId));
+  return rows[0] ? escrowFromRow(rows[0]) : undefined;
+}
+
+// ---------- arbiter actions (D22) ----------
+
+export type ArbiterDistribution = { to: string; amount: bigint };
+
+export type NewArbiterAction = {
+  requestId: bigint;
+  escrowId: string;
+  purpose: string; // 'deposit_split' (D21), 'payout' (§7), …
+  distributions: ArbiterDistribution[];
+  evidenceRef: string;
+};
+
+export type ArbiterActionRecord = NewArbiterAction & { id: bigint; status: ArbiterActionStatus; txHash?: string; createdAt: number };
+
+type ArbiterActionRow = typeof arbiterActions.$inferSelect;
+
+function arbiterActionFromRow(r: ArbiterActionRow): ArbiterActionRecord {
+  const rec: ArbiterActionRecord = {
+    id: r.id,
+    requestId: r.requestId,
+    escrowId: r.escrowId,
+    purpose: r.purpose,
+    distributions: r.distributions.map((d) => ({ to: d.to, amount: BigInt(d.amount) })),
+    evidenceRef: r.evidenceRef,
+    status: r.status,
+    createdAt: toUnix(r.createdAt),
+  };
+  if (r.txHash !== null) rec.txHash = r.txHash;
+  return rec;
+}
+
+/**
+ * Records a resolution the arbiter must sign. Idempotent: a second call for the same escrow and purpose
+ * returns the existing action unchanged.
+ */
+export async function createArbiterAction(db: Db, a: NewArbiterAction): Promise<ArbiterActionRecord> {
+  const inserted = await db
+    .insert(arbiterActions)
+    .values({ ...a, distributions: a.distributions.map((d) => ({ to: d.to, amount: d.amount.toString() })) })
+    .onConflictDoNothing({ target: [arbiterActions.escrowId, arbiterActions.purpose] })
+    .returning();
+  if (inserted[0]) return arbiterActionFromRow(inserted[0]);
+  const rows = await db
+    .select()
+    .from(arbiterActions)
+    .where(and(eq(arbiterActions.escrowId, a.escrowId), eq(arbiterActions.purpose, a.purpose)));
+  return arbiterActionFromRow(one(rows, `arbiter action ${a.escrowId}/${a.purpose}`));
+}
+
+export async function getArbiterAction(db: Db, id: bigint): Promise<ArbiterActionRecord | undefined> {
+  const rows = await db.select().from(arbiterActions).where(eq(arbiterActions.id, id));
+  return rows[0] ? arbiterActionFromRow(rows[0]) : undefined;
+}
+
+/** Arbiter actions, oldest first, optionally filtered by status and request. */
+export async function listArbiterActions(
+  db: Db,
+  filter: { status?: ArbiterActionStatus; requestId?: bigint } = {},
+): Promise<ArbiterActionRecord[]> {
+  const conds = [];
+  if (filter.status) conds.push(eq(arbiterActions.status, filter.status));
+  if (filter.requestId !== undefined) conds.push(eq(arbiterActions.requestId, filter.requestId));
+  const rows = await db
+    .select()
+    .from(arbiterActions)
+    .where(conds.length ? and(...conds) : undefined)
+    .orderBy(asc(arbiterActions.id));
+  return rows.map(arbiterActionFromRow);
+}
+
+/** Marks an action as signed by the arbiter and submitted on chain. */
+export async function markArbiterActionSubmitted(db: Db, id: bigint, txHash: string): Promise<ArbiterActionRecord> {
+  const rows = await db
+    .update(arbiterActions)
+    .set({ status: 'submitted', txHash })
+    .where(eq(arbiterActions.id, id))
+    .returning();
+  return arbiterActionFromRow(one(rows, `arbiter action ${id}`));
 }

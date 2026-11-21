@@ -84,7 +84,7 @@ export default function NewRequestPage() {
       });
       const json = (await res.json().catch(() => null)) as { error?: string; request?: Created } | null;
       if (!res.ok || !json?.request) setError(json?.error ?? `The server answered ${res.status} without details. Please try again.`);
-      else setCreated(json.request);
+      else window.location.assign(`/requests/${json.request.id}`);
     } catch (err) {
       setError((err as Error).message);
     } finally {
