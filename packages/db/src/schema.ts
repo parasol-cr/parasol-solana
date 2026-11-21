@@ -35,8 +35,10 @@ export const requestStatus = pgEnum('request_status', ['open', 'cleared', 'unfil
 export const exposureKind = pgEnum('exposure_kind', ['home', 'farm', 'business']);
 export const protectionStatus = pgEnum('protection_status', ['active', 'triggered', 'expired', 'disputed']);
 export const escrowKind = pgEnum('escrow_kind', ['bid', 'deposit']);
-// Same values as `EscrowState['status']` in @parasol/core.
-export const escrowStatus = pgEnum('escrow_status', ['created', 'funded', 'released_to_backer', 'paid_to_buyer']);
+// What the chain reports for an escrow. 'disputed' = the resolver opened a dispute and the arbiter must
+// resolve it (D22); 'paid_to_buyer' = the arbiter routed it to the buyer; 'resolved' = the arbiter split it
+// among several parties (clearing split, partial refund).
+export const escrowStatus = pgEnum('escrow_status', ['created', 'funded', 'released_to_backer', 'paid_to_buyer', 'disputed', 'resolved']);
 
 /** `ProtectionRequest` (SPEC §3). */
 export const requests = pgTable(
@@ -169,5 +171,41 @@ export const outcomes = pgTable('outcomes', {
   dataSha256: text('data_sha256').notNull(),
   retrievedAtUtc: text('retrieved_at_utc').notNull(),
   postedAt: instant('posted_at').notNull(),
+  // End of the dispute window, fixed when the outcome is posted (DISPUTE_WINDOW_SECONDS at that time).
+  disputeWindowEndsAt: instant('dispute_window_ends_at'),
   createdAt: createdAt(),
 });
+
+/**
+ * Resolutions waiting for the arbiter's signature in their own wallet (D22, D27): payouts to a buyer,
+ * clearing splits of a deposit escrow, partial-fill refunds. Generic on purpose: `kind` is free text
+ * (e.g. 'payout', 'clearing_split', 'partial_refund') and `distributions` holds the gross amounts the
+ * service checked with `assertDistributions` when it queued the action. The XDR itself is built at the
+ * moment of signing (it expires within minutes), so it is never stored.
+ */
+export const arbiterActions = pgTable(
+  'arbiter_actions',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    kind: text('kind').notNull(),
+    requestId: bigint('request_id', { mode: 'bigint' })
+      .notNull()
+      .references(() => requests.id),
+    escrowId: text('escrow_id')
+      .notNull()
+      .references(() => escrows.contractId),
+    // [{ to: G…, amount: decimal string of USDC base units }]
+    distributions: jsonb('distributions').$type<{ to: string; amount: string }[]>().notNull(),
+    reason: text('reason').notNull(), // evidence ref shown to the arbiter (e.g. the outcome's data SHA-256)
+    status: text('status').$type<'pending' | 'submitted' | 'cancelled'>().notNull().default('pending'),
+    txHash: text('tx_hash'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    submittedAt: instant('submitted_at'),
+  },
+  (t) => [
+    index('arbiter_actions_status_idx').on(t.status),
+    // At most one pending action per escrow: a resolution empties the escrow.
+    uniqueIndex('arbiter_actions_pending_escrow_uq').on(t.escrowId).where(sql`${t.status} = 'pending'`),
+  ],
+);

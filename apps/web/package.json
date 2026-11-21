@@ -13,6 +13,7 @@
     "@electric-sql/pglite": "0.5.15",
     "@parasol/core": "workspace:*",
     "@parasol/db": "workspace:*",
+    "@parasol/resolver": "workspace:*",
     "@stellar/stellar-sdk": "17.4.0",
     "@stellar/varial-sdk": "7.0.0",
     "next": "16.4.5",
