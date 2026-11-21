@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { BPS, impliedAnnualPercent, protectionPrice } from '@parasol/core';
 
 const USDC = 1_000_000n; // base units per USDC
@@ -18,6 +19,14 @@ export default function Home() {
         Engine check: 100,000 USDC of protection clearing at {impliedAnnualPercent(420)}% a year costs{' '}
         {examplePrice.toLocaleString('en-US')} USDC (rates in basis points, {BPS.toString()} = 100%).
       </p>
+      <nav aria-label="Main">
+        <ul>
+          <li>
+            <Link href="/templates">The three trigger templates</Link>: what each one measures, its data source and
+            its basis risk.
+          </li>
+        </ul>
+      </nav>
     </main>
   );
 }
