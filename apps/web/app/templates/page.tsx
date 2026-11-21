@@ -1,6 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { TEMPLATE_INFO, type TemplateId } from '@parasol/core';
+import { Badge, type Glyph, type Tone } from '../../components/Badge';
+import { Callout } from '../../components/Callout';
+import './templates.css';
 
 export const metadata: Metadata = {
   title: 'Templates · Parasol by Avantus',
@@ -14,59 +17,77 @@ const PROTECTION_COUNTS: Readonly<Record<TemplateId, number>> = {
   'quake.magnitude_radius': 0,
 };
 
-const card = { border: '1px solid #ccc', borderRadius: 8, padding: '16px 20px', marginBottom: 24 } as const;
+const LOOK: Readonly<Record<TemplateId, { tone: Tone; glyph: Glyph }>> = {
+  'wildfire.perimeter': { tone: 'warn', glyph: 'bolt' },
+  'rain.rolling_max': { tone: 'info', glyph: 'info' },
+  'quake.magnitude_radius': { tone: 'accent', glyph: 'alert' },
+};
 
 export default function TemplatesPage() {
   return (
-    <main style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px' }}>
-      <p>
+    <main className="ps-container tpl">
+      <p className="tpl__back">
         <Link href="/">← Home</Link>
       </p>
-      <h1>Trigger templates</h1>
-      <p>
-        Every protection on Parasol uses one of these three templates. Each one answers a yes/no question from public
-        data. The payout depends on the measurement, not on your actual loss, so read the basis risk before you buy or
-        back a protection.
-      </p>
-      <ul role="list" style={{ listStyle: 'none', padding: 0 }} aria-label="Templates">
+      <header className="ps-page-head">
+        <span className="ps-eyebrow">Reference · SPEC §4</span>
+        <h1>Trigger templates</h1>
+        <p>
+          Every protection on Parasol uses one of these three templates. Each one answers a yes/no question from public
+          data. The payout depends on the measurement, not on your actual loss, so read the basis risk before you buy or
+          back a protection.
+        </p>
+      </header>
+      <ul role="list" className="tpl__list" aria-label="Templates">
         {TEMPLATE_INFO.map((t) => {
           const count = PROTECTION_COUNTS[t.id];
           const headingId = `template-${t.id.replace(/\./g, '-')}`;
+          const look = LOOK[t.id];
           return (
             <li key={t.id}>
-              <article aria-labelledby={headingId} style={card}>
-                <h2 id={headingId} style={{ marginTop: 0 }}>
-                  {t.title} <code style={{ fontSize: '0.7em', fontWeight: 400 }}>{t.id}</code>
-                </h2>
-                <p>
-                  <strong>Risk:</strong> {t.risk}
-                </p>
-                <h3>Question</h3>
-                <p>{t.question}</p>
-                <h3>Data source</h3>
-                <dl style={{ margin: 0 }}>
-                  <dt>Dataset</dt>
-                  <dd>
-                    <a href={t.source.url} rel="noreferrer">
-                      {t.source.name}
-                    </a>
-                  </dd>
-                  <dt>Publisher</dt>
-                  <dd>{t.source.publisher}</dd>
-                  <dt>Licence</dt>
-                  <dd>
-                    {t.source.licence}
-                    {t.source.licenceNote ? <>. {t.source.licenceNote}</> : null}
-                  </dd>
-                </dl>
-                <h3>Basis risk</h3>
-                <p>{t.basisRisk}</p>
-                <h3>Why the buyer cannot move the measurement</h3>
-                <p>{t.manipulation}</p>
-                <p>
-                  <strong>Protections using this template:</strong> {count}
-                  {count === 0 ? ' (none yet)' : null}
-                </p>
+              <article aria-labelledby={headingId} className="tpl__card">
+                <header className="tpl__head">
+                  <Badge tone={look.tone} glyph={look.glyph}>
+                    {t.risk}
+                  </Badge>
+                  <h2 id={headingId} className="tpl__title">
+                    {t.title} <code className="tpl__id">{t.id}</code>
+                  </h2>
+                </header>
+
+                <div className="tpl__body">
+                  <div className="tpl__main">
+                    <h3>Question</h3>
+                    <p className="tpl__question">{t.question}</p>
+                    <h3>Basis risk</h3>
+                    <Callout title="What this can get wrong.">{t.basisRisk}</Callout>
+                    <h3>Why the buyer cannot move the measurement</h3>
+                    <p>{t.manipulation}</p>
+                  </div>
+
+                  <aside className="tpl__side" aria-label={`${t.title} data source`}>
+                    <h3>Data source</h3>
+                    <dl className="tpl__dl">
+                      <dt>Dataset</dt>
+                      <dd>
+                        <a href={t.source.url} rel="noreferrer">
+                          {t.source.name}
+                        </a>
+                      </dd>
+                      <dt>Publisher</dt>
+                      <dd>{t.source.publisher}</dd>
+                      <dt>Licence</dt>
+                      <dd>
+                        {t.source.licence}
+                        {t.source.licenceNote ? <>. {t.source.licenceNote}</> : null}
+                      </dd>
+                    </dl>
+                    <p className="tpl__count">
+                      <strong>Protections using this template:</strong> <span className="tpl__count-n">{count}</span>
+                      {count === 0 ? ' (none yet)' : null}
+                    </p>
+                  </aside>
+                </div>
               </article>
             </li>
           );
