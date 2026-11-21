@@ -1,0 +1,27 @@
+// Shared plumbing for route handlers: every answer is JSON, including unexpected failures.
+import type { ApiResult } from './requests-api';
+
+export async function respond(tag: string, run: () => Promise<ApiResult>): Promise<Response> {
+  try {
+    const { status, body } = await run();
+    return Response.json(body, { status });
+  } catch (e) {
+    console.error(`[${tag}]`, e);
+    return Response.json({ error: 'Something went wrong on the server. Please try again.' }, { status: 500 });
+  }
+}
+
+/** Reads a JSON body; an empty body is `{}`. Returns a 400 Response when it is not JSON. */
+export async function readJson(req: Request): Promise<{ json: unknown } | { error: Response }> {
+  const text = await req.text();
+  if (text.trim() === '') return { json: {} };
+  try {
+    return { json: JSON.parse(text) };
+  } catch {
+    return { error: Response.json({ error: 'The request body must be JSON.' }, { status: 400 }) };
+  }
+}
+
+export const nowSeconds = (): number => Math.floor(Date.now() / 1000);
+
+export const notFound = (what: string): Response => Response.json({ error: `${what} not found.` }, { status: 404 });

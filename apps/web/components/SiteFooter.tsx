@@ -1,0 +1,65 @@
+import { ParasolMark } from './ParasolMark';
+
+/** Data credits (SPEC §12) and the custody promise, on every page. */
+export function SiteFooter() {
+  return (
+    <footer className="ps-footer">
+      <div className="ps-container ps-footer__inner">
+        <div className="ps-footer__brand">
+          <p className="ps-footer__name">
+            <ParasolMark size={20} /> Parasol by Avantus
+          </p>
+          <p className="ps-footer__promise">
+            Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows
+            on the Stellar test network, and public data decides every payout.
+          </p>
+        </div>
+        <div>
+          <h2 className="ps-footer__heading">Data credits</h2>
+          <ul className="ps-footer__credits">
+            <li>
+              <a href="https://open-meteo.com/" rel="noreferrer">
+                Open-Meteo
+              </a>{' '}
+              (CC BY 4.0) with{' '}
+              <a href="https://cds.climate.copernicus.eu/" rel="noreferrer">
+                Copernicus Climate Change Service (ERA5)
+              </a>
+              . Contains modified Copernicus Climate Change Service information.
+            </li>
+            <li>
+              <a href="https://data-nifc.opendata.arcgis.com/" rel="noreferrer">
+                NIFC WFIGS Interagency Fire Perimeters
+              </a>{' '}
+              (public domain).
+            </li>
+            <li>
+              <a href="https://earthquake.usgs.gov/" rel="noreferrer">
+                USGS earthquake catalog
+              </a>{' '}
+              (public domain).
+            </li>
+            <li>
+              Map tiles:{' '}
+              <a href="https://openfreemap.org/" rel="noreferrer">
+                OpenFreeMap
+              </a>
+              , ©{' '}
+              <a href="https://www.openmaptiles.org/" rel="noreferrer">
+                OpenMapTiles
+              </a>
+              , data ©{' '}
+              <a href="https://www.openstreetmap.org/copyright" rel="noreferrer">
+                OpenStreetMap contributors
+              </a>
+              .
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div className="ps-container ps-footer__legal">
+        <span>Hackathon demo · Stellar test network · test USDC only</span>
+      </div>
+    </footer>
+  );
+}
