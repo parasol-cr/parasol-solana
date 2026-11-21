@@ -1,0 +1,81 @@
+/* Request screen layout. Tokens only. */
+
+.req {
+  max-width: 50rem;
+}
+.req__form {
+  display: grid;
+  gap: var(--s-5);
+}
+.req__card .ps-card__head .ps-eyebrow,
+.req__card > .ps-card__head:only-child .ps-eyebrow {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  letter-spacing: 0;
+  margin: 0 0 var(--s-2);
+}
+.req__card > .ps-fieldset {
+  margin-bottom: 0;
+}
+.req__mono {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+}
+.req__location > .ps-field__label {
+  margin: 0;
+}
+.req__map {
+  height: 300px;
+  margin: var(--s-2) 0 var(--s-4);
+}
+.req__map .ps-map__canvas {
+  cursor: crosshair;
+}
+.req__affix {
+  position: relative;
+}
+.req__affix .ps-input {
+  padding-right: 4.25rem;
+}
+.req__affix > span {
+  position: absolute;
+  right: var(--s-3);
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+.req__question {
+  padding: var(--s-6);
+  border-radius: var(--radius-md);
+  border: 1.5px solid var(--accent);
+  background: var(--surface);
+}
+.req__q {
+  font-family: var(--font-serif);
+  font-size: var(--text-xl);
+  line-height: var(--leading-snug);
+}
+.req__source {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.req__submit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-4);
+}
+.req__submit .ps-field__hint {
+  margin: 0;
+}
+.req__result {
+  margin-top: var(--s-5);
+}
