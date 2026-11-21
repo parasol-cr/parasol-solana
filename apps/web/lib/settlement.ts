@@ -149,7 +149,10 @@ export async function settleProtection(db: Db, escrow: EscrowPort, requestId: bi
         row.result = 'awaiting_arbiter';
         continue;
       }
+      // A partially filled bid keeps its whole escrow until settlement (#14): the buyer gets the accepted
+      // share and the unused capacity goes back to the backer in the same resolution, which must empty it.
       const distributions: Distribution[] = [{ to: decision.transfer.to, amount: decision.transfer.amount }];
+      if (state.funded > decision.transfer.amount) distributions.push({ to: share.backer, amount: state.funded - decision.transfer.amount });
       assertDistributions(distributions, state.funded, allowedRecipients(esc, protection.shares.map((s) => s.backer)));
       await createArbiterAction(db, { purpose: 'payout', requestId, escrowId: esc.contractId, distributions, evidenceRef: evidence });
       row.result = 'queued_for_arbiter';
@@ -173,7 +176,8 @@ export function allowedRecipients(esc: EscrowRecord, acceptedBackers: string[]):
 
 /** The escrow row status after an arbiter resolution with these distributions. */
 export function statusAfterResolution(esc: EscrowRecord, distributions: Distribution[]): EscrowStatus {
-  if (distributions.every((d) => d.to === esc.buyer) && esc.kind === 'bid') return 'paid_to_buyer';
+  // A bid escrow that pays its buyer is a payout, even when the unused capacity of a partial fill goes back to the backer.
+  if (esc.kind === 'bid' && distributions.some((d) => d.to === esc.buyer)) return 'paid_to_buyer';
   if (distributions.every((d) => d.to === esc.funder) && esc.kind === 'bid') return 'released_to_backer';
   return 'resolved';
 }

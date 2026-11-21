@@ -17,6 +17,7 @@ import {
 } from '@parasol/db';
 import { distributionsJson, parseBody, signedBody } from './auction-api';
 import { marketConfig } from './market-config';
+import { refreshProtectionStatus, statusAfterResolution } from './settlement';
 import type { ApiResult } from './requests-api';
 
 const bad = (error: string): ApiResult => ({ status: 400, body: { error } });
@@ -82,6 +83,8 @@ export async function confirmArbiterActionApi(db: Db, escrow: EscrowPort, id: bi
     if (tx.escrowId !== a.escrowId || tx.action !== 'resolve' || tx.signer !== marketConfig().arbiter) {
       return bad('This transaction does not resolve this escrow from the arbiter wallet.');
     }
+    const record = await getEscrowRecord(dbx, a.escrowId);
+    if (!record) return bad(`Escrow ${a.escrowId} is unknown.`);
     let txHash: string;
     try {
       txHash = await escrow.submitSigned(tx, signedXdr);
@@ -89,8 +92,11 @@ export async function confirmArbiterActionApi(db: Db, escrow: EscrowPort, id: bi
       return bad(`The escrow did not accept the signed resolution: ${(e as Error).message}. Prepare a fresh one and sign again.`);
     }
     const state = await escrow.get(a.escrowId);
-    await updateEscrow(dbx, a.escrowId, { status: state.status, funded: state.funded });
+    // Same bookkeeping as the /ops/arbiter path: record what was paid, then let the protection move on.
+    const paid = state.payouts.length > 0 ? state.payouts : a.distributions;
+    await updateEscrow(dbx, a.escrowId, { status: record.kind === 'bid' ? statusAfterResolution(record, paid) : state.status, funded: state.funded });
     const done = await markArbiterActionSubmitted(dbx, id, txHash);
+    await refreshProtectionStatus(dbx, a.requestId);
     return { status: 200, body: { action: arbiterActionJson(done) } };
   });
 }
