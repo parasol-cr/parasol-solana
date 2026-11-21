@@ -1,3 +1,10 @@
 node_modules/
 dist/
 .env*
+!.env.example
+.next/
+*.tsbuildinfo
+.vercel/
+next-env.d.ts
+.data/
+apps/web/public/maplibre/

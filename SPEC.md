@@ -19,22 +19,23 @@ Parasol is not an insurer; it is an open risk market: no policies, no adjusters,
 ## 2. Architecture
 
 ```text
-Web app (Next.js + MapLibre + Freighter wallet)
+Web app (Next.js + MapLibre + Varial wallet, formerly Freighter; D16)
   ├─ Map: requests and clearing rates by template, trigger evidence
   ├─ Request form (pick a template, set location, threshold, limit, term)
   ├─ Bid form · Protection page (status, evidence, payout)
         │
-Parasol service (Node/TypeScript, packages/core)
-  ├─ Template registry and request book
-  ├─ Auction: uniform-price clearing (pure, deterministic)
-  ├─ Settlement rules: who receives each escrow, when (fail closed)
-  └─ EscrowPort → TrustlessWorkEscrow (production, to build) · InMemoryEscrow (tests)
+Parasol service (route handlers in apps/web, thin; D25)
+  ├─ Template registry and request book (packages/db: Postgres via Drizzle; D26)
+  ├─ Auction: uniform-price clearing (packages/core: pure, deterministic)
+  ├─ Settlement rules: who receives each escrow, when (packages/core: fail closed)
+  └─ EscrowPort (two-phase, D27) → TrustlessWorkEscrow (packages/escrow-tw, to build) · InMemoryEscrow (tests)
         │
 Trustless Work on Stellar (Soroban), USDC
-  └─ One single-release escrow per bid: funded by the backer when
-     bidding, released to the backer if the bid is not accepted or at term end, or routed to the buyer by the
-     resolver when the trigger fires. The API returns unsigned XDR; the
-     user's wallet signs; Parasol never holds keys to user funds.
+  ├─ One single-release escrow per bid: funded by the backer when
+  │  bidding, released to the backer if the bid is not accepted or at term end, or routed to the buyer by the
+  │  arbiter when the trigger fires (D19, D22).
+  └─ One deposit escrow per request: funded by the buyer, split at clearing (D21).
+     The API returns unsigned XDR; the user's wallet signs; Parasol never holds keys to user funds.
         │
 Resolver (Node) with one adapter per template
   ├─ wildfire.perimeter → WFIGS / NIFC perimeters
@@ -45,7 +46,20 @@ Resolver (Node) with one adapter per template
 Risk brief service (AI, server side) → validated text per request
 ```
 
-**Escrow mapping (Trustless Work roles).** For each bid escrow: depositor and default receiver = the backer; dispute resolver and release signer = the Parasol resolver address; platform address = Parasol, with the Trustless Work platform fee set to 0 (the protocol fee is taken from the price at clearing, §7, so it is never charged twice). Not triggered at term end → release to the backer. Triggered → the resolver opens a dispute with the evidence and resolves it with the full amount to the buyer. To confirm on testnet: whether a contract address can hold the resolver role, and the exact split format of a resolution (also used to return the unused part of a partially filled bid).
+**Escrow mapping (Trustless Work API V2, single-release).** Parasol uses five keys, kept distinct as Trustless Work requires:
+
+| Key | Holder | Roles in every Parasol escrow |
+|---|---|---|
+| Admin | Parasol operations (cold) | `admin` only (must be distinct from every other role) |
+| Resolver | Parasol resolver service (server) | `serviceProviders`, `approvers`, `releaseSigners` |
+| Arbiter | a person in v1 (D22) | `disputeResolvers` only (cannot hold any other role or open a dispute) |
+| Platform | Parasol fee address | `platform`, with the Trustless Work platform fee set to 0 (the protocol fee is taken from the price at clearing, §7, so it is never charged twice) |
+| Party | the backer (bid escrow) or the buyer (deposit escrow) | `receiver`; funds the escrow |
+
+- **Bid escrow, one per bid (D19).** Receiver = the backer. Not accepted, withdrawn before `auctionEnd`, or not triggered at term end → the resolver marks the milestone done, approves and releases it to the backer. Triggered → after the dispute window the resolver opens a dispute with the evidence hash as its reason and the arbiter resolves it with `distributions = [{ buyer, share }]`. Partially filled at clearing → the arbiter resolves with the unused part to the backer (whether the accepted share can stay in the same escrow is confirmed in the escrow spike; otherwise it moves to a new escrow for that share).
+- **Deposit escrow, one per request (D21).** Receiver = the buyer. Unfilled or cancelled → released in full to the buyer. Cleared → the resolver opens a dispute and the arbiter resolves it in one split: `[{ platform, fee }, { backer_i, priceShare_i }…, { buyer, excess }]`.
+- **Trustless Work fee:** its fee on each release or resolution (0.30 % per its docs) is borne by the receiving party and shown before signing (D23).
+- **Confirmed on testnet** (docs/spikes/trustless-work.md): `distributions` accepts any G… address and its sum is gross (must equal the escrow balance; each recipient then pays the Trustless Work fee); roles must be G… accounts, never C… contract addresses; a resolution empties the escrow; unsigned transactions expire within minutes, so every signing screen builds the transaction at the moment of signing.
 
 ## 3. Domain model
 
@@ -56,7 +70,7 @@ type TriggerTemplate = {
   version: number;
   description: string;               // the question in plain words
   source: { provider: string; dataset: string; version: string; license: string };
-  unit: string;                      // e.g. 'tenths_mm', 'boolean', 'cm_s2'
+  unit: string;                      // e.g. 'tenths_mm', 'boolean', 'magnitude_tenths'
   aggregation: 'intersects' | 'rolling_max' | 'max';   // more as new templates need them
   comparator: '>=' | '<=' | 'true';
   params: string[];                  // e.g. ['radiusM'] or ['windowHours']
@@ -76,6 +90,12 @@ type ProtectionRequest = {
   maxRateBps: number;                // highest annual rate the buyer accepts
   termStart: number; termEnd: number;
   auctionEnd: number;
+  depositEscrowId: string;           // the buyer's deposit escrow (D21)
+  exposure: {
+    kind: 'home' | 'farm' | 'business';
+    declaredValue: bigint;           // USDC units; limit ≤ declaredValue (D24)
+    attestation?: { verifier: Address; level: 1; capValue: bigint; expiresAt: number; sig: string }; // L1, §14
+  };
   status: 'open' | 'cleared' | 'unfilled' | 'cancelled';
 };
 
@@ -116,7 +136,7 @@ v1 has exactly these three templates (D20):
 |---|---|---|
 | `wildfire.perimeter` | Does an official fire perimeter, for a fire started in the term, of at least `minAcres` and ignited at least `minIgnitionDistanceM` from the point, intersect the circle of `radiusM` around the point? | WFIGS Interagency Fire Perimeters (NIFC, public domain) |
 | `rain.rolling_max` | Does the rainfall summed over any `windowHours` window in the term reach `threshold`? (floods, storms) | ERA5 hourly precipitation via Open-Meteo (CC BY 4.0) |
-| `quake.magnitude_radius` | Does an earthquake of magnitude ≥ `threshold` occur within `radiusKm` of the point? | USGS earthquake catalog (public domain) |
+| `quake.magnitude_radius` | Does an earthquake of magnitude ≥ `threshold` occur within `radiusKm` of the point? Magnitudes and `threshold` are integer tenths (70 = M7.0); catalog magnitudes are rounded down to tenths, which keeps the comparison exact. | USGS earthquake catalog (public domain) |
 
 **Expansion path:** a new risk type is added only as a new template with a public data source, an adapter, fixtures that prove it and its own acceptance tests; the auction, escrow and settlement do not change. Candidates, not designed yet: drought (`rain.rolling_min`), seasonal rain days, heat waves, air quality, hurricane wind, river level, ground shaking, flight delays.
 
@@ -128,7 +148,7 @@ v1 has exactly these three templates (D20):
 
 ## 5. Request and bids
 
-- **Create request:** the buyer picks a template, sets location, parameters, threshold, limit, term and maximum rate, and deposits `limit × maxRateBps × termFraction`. Requires a known template and `termStart ≥ auctionEnd + waitingDays` (14 days for `wildfire.perimeter`, 0 for the other v1 templates).
+- **Create request:** the buyer picks a template, sets location, parameters, threshold, limit, term and maximum rate, and funds a deposit escrow (D21) with `limit × maxRateBps × termFraction`. Requires a known template and `termStart ≥ auctionEnd + waitingDays` (14 days for `wildfire.perimeter`, 0 for the other v1 templates). The buyer also declares the exposure (`kind`, `declaredValue`). Requires `limit ≤ declaredValue`, and the sum of this wallet's active limits on the same template within 100 m of the location, plus `limit`, `≤ declaredValue` (D24).
 - **Place bid:** `0 < rateBps ≤ maxRateBps`, `capacity > 0`; the backer funds one escrow with the full `capacity` (D19). Bids can be withdrawn until `auctionEnd`; the escrow is then released back to the backer.
 - **Cancel request:** only before the first bid; refunds the buyer.
 
@@ -147,12 +167,13 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 
 ## 7. Settlement
 
-- **At clearing:** the buyer's price is paid out immediately: the protocol fee to the platform address and the rest to the backers pro rata (rounding remainder to the first share). Each accepted bid's escrow now holds that backer's share of the limit; unused capacity goes back to its backer (D19).
+- **At clearing:** the buyer's deposit escrow is resolved in one split (D21): the protocol fee to the platform address, the rest of the price to the backers pro rata (rounding remainder to the first share), and the excess back to the buyer. Each accepted bid's escrow now holds that backer's share of the limit; unused capacity goes back to its backer (D19).
 - **Outcome:** the resolver runs the template's adapter over the term and records an `Outcome` with its evidence.
 - **Dispute window:** 72 h after the outcome is posted. Anyone can challenge it with counter-evidence; nothing moves during the window. On the test network the window can be shortened to minutes.
 - **After the window**, for each accepted bid's escrow:
-  - `triggered` → the full share goes to the buyer.
-  - not triggered and `now ≥ termEnd` → the full share goes back to its backer.
+  - `triggered` → the full share goes to the buyer (routed by the arbiter, D22).
+  - not triggered and `now ≥ termEnd` → the full share goes back to its backer (released by the resolver).
+- **Trustless Work fee:** every release or resolution pays Trustless Work's fee out of the amount received (D23); amounts in this section are before that fee.
 - **Early trigger:** all three v1 templates can trigger before `termEnd`. A future template that tests for the absence of an event (e.g. drought) settles only after `termEnd`.
 - **No data:** without an outcome nothing is released (fail closed).
 - **Protocol fee:** `feeBps` of the price (default 500 = 5%), taken at clearing.
@@ -167,8 +188,8 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 ## 9. Screens
 
 1. **Map:** open requests (time left, best rate) and cleared protections coloured by clearing rate, filterable by template; trigger evidence (perimeters, rainfall windows).
-2. **Request:** pick a template, click a location, set threshold, limit, term and max rate. Shows the template's question and basis-risk note in plain words before signing.
-3. **Request detail / bid:** risk brief, bid book (rate and capacity, anonymised addresses), bid form, countdown, "Clear" when the auction is over.
+2. **Request:** pick a template, click a location, set threshold, limit, term and max rate. Shows the template's question and basis-risk note in plain words before signing. Asks "What is exposed" (home / farm / business), "Declared value" and the checkbox "I am exposed to this asset" (D24).
+3. **Request detail / bid:** risk brief, bid book (rate and capacity, anonymised addresses), bid form, countdown, "Clear" when the auction is over. Shows the badge "Exposure declared, not verified" (or "Verified" at L1) and "Active protection within 100 m: X USDC".
 4. **Protection:** status, filled limit, clearing rate, shares, outcome with evidence, payouts.
 5. **Templates:** the three templates, their sources, basis-risk notes and how many protections use each.
 
@@ -176,7 +197,7 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 
 - **Wildfire:** term 2024-07-01 to 2025-06-30; 6–8 synthetic points in and around Pacific Palisades (grid points, not real addresses), some inside the final perimeter of the 7 January 2025 Palisades Fire, some outside, one at the edge.
 - **Coffee in Costa Rica (same market, another risk):** a coffee farmer in Tarrazú (Los Santos) who was refused cover lists a `rain.rolling_max` protection, 72 h, threshold 400.0 mm, term 2024-07-01 to 2025-06-30, replayed against the November 2024 storms (ERA5 72 h maximum 462.4 mm). A second point in Liberia replays Hurricane Nate (October 2017).
-- **A shop in Nicoya (earthquake):** a shop owner lists `quake.magnitude_radius`, magnitude ≥ 7.0 within 50 km, term 2012-01-01 to 2012-12-31, replayed against the 5 September 2012 Nicoya earthquake (USGS catalog).
+- **A shop in Nicoya (earthquake):** a shop owner lists `quake.magnitude_radius`, magnitude ≥ 7.0 (threshold 70 tenths) within 50 km, term 2012-01-01 to 2012-12-31, replayed against the 5 September 2012 Nicoya earthquake (USGS catalog).
 - **Bids:** 4–5 test backer wallets with different rates; at least one request clears partially and one goes unfilled.
 - **Resolution:** the resolver runs the three adapters, posts outcomes, the dispute window is minutes long, payouts execute.
 - **Out of scope for v1:** real money, secondary market, templates beyond these three (D20), third-party template publishing, decentralized oracle network.
@@ -197,18 +218,22 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 **Templates**
 6. `wildfire.perimeter`: point inside the Palisades perimeter, radius 100 m → triggered; point 2 km outside → not triggered; point 50 m outside → triggered (buffer counts).
 7. `wildfire.perimeter`: a fire that started before `termStart` does not trigger.
-8. `rain.rolling_max`, Liberia (10.59, −85.54), 72 h, threshold 2,000 tenths, term covering October 2017 → triggered, observed 2,139 tenths (213.9 mm), window ending 2017-10-06T18:00Z. *(not yet implemented: needs the ERA5 fixture; the window rules are tested with synthetic data)*
-9. `rain.rolling_max`, Tarrazú (9.66, −84.02), 72 h, threshold 4,000 tenths, term 2024-07-01 to 2025-06-30 → triggered, observed 4,624 tenths (462.4 mm) in November 2024. *(not yet implemented: needs the ERA5 fixture)*
-10. `quake.magnitude_radius`, point (10.15, −85.45), magnitude ≥ 7.0, 50 km, term 2012 → triggered by the 5 September 2012 Nicoya earthquake (magnitude and epicentre read from the USGS catalog fixture). *(implemented with a synthetic event matching the catalog values; the catalog fixture is to add)*
+8. `rain.rolling_max`, Liberia (10.59, −85.54), 72 h, threshold 2,000 tenths, term covering October 2017 → triggered, observed 2,139 tenths (213.9 mm), window ending 2017-10-06T18:00Z.
+9. `rain.rolling_max`, Tarrazú (9.66, −84.02), 72 h, threshold 4,000 tenths, term 2024-07-01 to 2025-06-30 → triggered, observed 4,624 tenths (462.4 mm) in November 2024.
+10. `quake.magnitude_radius`, point (10.15, −85.45), magnitude ≥ 7.0 (threshold 70 tenths), 50 km, term 2012 → triggered by the 5 September 2012 Nicoya earthquake (magnitude and epicentre read from the USGS catalog fixture).
 11. `rain.rolling_max`: one missing hour invalidates every window that contains it; a term with no complete window → no outcome.
 
 **Settlement and invariants**
 12. During the dispute window nothing is paid; after it, the buyer receives exactly `filledLimit`.
-13. Not triggered at `termEnd` → each backer receives their share back; the price, minus the fee, was already paid pro rata at clearing; sums match to the unit.
+13. Not triggered at `termEnd` → each backer receives their share back; the price, minus the fee, was already paid pro rata at clearing; sums match to the unit (before the Trustless Work fee on release, D23).
 14. No outcome → nothing can be withdrawn.
-15. Fuzz: across random bids and outcomes, escrow balance always equals what remains owed. *(not yet implemented)*
-16. Two resolver runs on the same data produce the same `dataSha256` and outcome. *(not yet implemented)*
+15. Fuzz: across random bids and outcomes, escrow balance always equals what remains owed.
+16. Two resolver runs on the same data produce the same `dataSha256` and outcome.
 17. The validator rejects a brief containing a number not in the JSON. *(not yet implemented)*
+
+**Exposure (D24)**
+18. A request with `limit > declaredValue` reverts.
+19. A second request from the same wallet, on the same template, within 100 m of an active one, reverts if the combined limit exceeds `declaredValue`; the same request from another wallet is accepted.
 
 ## 12. Data and licensing
 
@@ -219,17 +244,17 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 
 ## 13. Security
 
-- Escrows are non-custodial (Trustless Work on Stellar): users sign every transaction in their own wallet; Parasol holds no keys to user funds. The resolver key only routes a bid escrow to its buyer or its backer, never elsewhere, and every routing carries public evidence.
-- The Trustless Work API key and the resolver key live on the server only.
+- Escrows are non-custodial (Trustless Work on Stellar): users sign every transaction in their own wallet; Parasol holds no keys to user funds. The resolver key only releases an escrow to its own receiver; routing to a buyer or splitting an escrow needs the separate arbiter key (D22), and every routing carries public evidence. Before preparing any resolution, the service checks that every recipient is that escrow's buyer, backer, platform address or (deposit escrow) an accepted backer. Trustless Work does not restrict resolution recipients on chain (spike E0-S1), so this check and the arbiter's review are what enforce the rule.
+- The Trustless Work API key and the resolver key live on the server only; the arbiter key lives in a person's wallet in v1 (D22).
 - Server keys (LLM, RPC) on the server only.
 
 ## 14. Access controls (path to real money)
 
-Disabled on the test network; required before real money (VISION §11).
+Disabled on the test network, except the L0 exposure rules (D24); required before real money (VISION §11).
 
 - **Tiered identity:** `kycThreshold` per jurisdiction; requests or bids above it require a verified identity attestation for the wallet.
 - **Geographic filter:** `allowedRegions` list; requests outside it are rejected and the UI hides those markets.
-- **Real exposure:** each request carries the buyer's declaration of exposure type (`home`, `farm`, `business`); above `kycThreshold`, proof of address for the location is attested before clearing.
+- **Real exposure (D24):** L0 (on from the test network): declared kind and value, limit capped at the declared value, per-wallet cap per location (§5). L1 (above `kycThreshold`, before real money): an approved verifier attests identity and exposure (deed or property-tax record for a home; lease plus business registration for a business; farm or cooperative registration for a farm), with a value cap and an expiry; payouts above `kycThreshold` require a valid attestation at settlement. Documents stay with the verifier; only the attestation and its hash are stored.
 - **No native token:** only the configured stablecoin is accepted; the protocol has no token of its own.
 
 ## 15. Open decisions

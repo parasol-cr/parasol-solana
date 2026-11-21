@@ -1,6 +1,6 @@
 // Settlement (SPEC §7), shaped for Trustless Work: each bid funds its own escrow when placed (D19);
 // after clearing, an accepted escrow holds only that backer's share. The price is paid out at clearing.
-import { BPS, type Share } from './auction.js';
+import { BPS, type Share } from './auction';
 
 export type Outcome = {
   triggered: boolean;

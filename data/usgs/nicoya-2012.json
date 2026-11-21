@@ -1,0 +1,19 @@
+{
+  "source": {
+    "provider": "USGS",
+    "dataset": "ComCat FDSN event web service",
+    "license": "public domain"
+  },
+  "sourceUrl": "https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&starttime=2012-01-01T00%3A00%3A00Z&endtime=2013-01-01T00%3A00%3A00Z&latitude=10.15&longitude=-85.45&maxradiuskm=50&minmagnitude=6&orderby=time-asc",
+  "retrievedAtUtc": "2026-11-21T15:32:42.428Z",
+  "sha256": "f4456ad5c1b0c4fcf053b13a8c606ac289979cd1b6fabe301b8389f214fc467b",
+  "query": {
+    "startUtc": "2012-01-01T00:00:00Z",
+    "endUtc": "2013-01-01T00:00:00Z",
+    "latitude": 10.15,
+    "longitude": -85.45,
+    "maxRadiusKm": 50,
+    "minMagnitude": 6
+  },
+  "body": "{\"type\":\"FeatureCollection\",\"metadata\":{\"generated\":1795275162000,\"url\":\"https://earthquake.usgs.gov/fdsnws/event/1/query?format=geojson&eventtype=earthquake&starttime=2012-01-01T00%3A00%3A00Z&endtime=2013-01-01T00%3A00%3A00Z&latitude=10.15&longitude=-85.45&maxradiuskm=50&minmagnitude=6&orderby=time-asc\",\"title\":\"USGS Earthquakes\",\"status\":200,\"api\":\"2.8.4\",\"count\":2},\"features\":[{\"type\":\"Feature\",\"properties\":{\"mag\":7.6,\"place\":\"11 km ENE of Hojancha, Costa Rica\",\"time\":1346856127800,\"updated\":1735890181170,\"tz\":null,\"url\":\"https://earthquake.usgs.gov/earthquakes/eventpage/usp000jrsw\",\"detail\":\"https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000jrsw&format=geojson\",\"felt\":769,\"cdi\":8.2,\"mmi\":7.172,\"alert\":null,\"status\":\"reviewed\",\"tsunami\":0,\"sig\":1519,\"net\":\"us\",\"code\":\"p000jrsw\",\"ids\":\",usp000jrsw,usc000cfsd,choy20120905144207,atlas20120905144207,iscgem601675877,\",\"sources\":\",us,us,choy,atlas,iscgem,\",\"types\":\",associate,dyfi,finite-fault,focal-mechanism,general-text,ground-failure,impact-text,moment-tensor,origin,phase-data,poster,shakemap,trump-shakemap,\",\"nst\":703,\"dmin\":null,\"rms\":1.2,\"gap\":34.3,\"magType\":\"mww\",\"type\":\"earthquake\",\"title\":\"M 7.6 - 11 km ENE of Hojancha, Costa Rica\"},\"geometry\":{\"type\":\"Point\",\"coordinates\":[-85.315,10.085,35]},\"id\":\"usp000jrsw\"},\n{\"type\":\"Feature\",\"properties\":{\"mag\":6.5,\"place\":\"Costa Rica\",\"time\":1351039532990,\"updated\":1651593196776,\"tz\":null,\"url\":\"https://earthquake.usgs.gov/earthquakes/eventpage/usp000jucg\",\"detail\":\"https://earthquake.usgs.gov/fdsnws/event/1/query?eventid=usp000jucg&format=geojson\",\"felt\":149,\"cdi\":6.4,\"mmi\":6.303,\"alert\":null,\"status\":\"reviewed\",\"tsunami\":0,\"sig\":745,\"net\":\"us\",\"code\":\"p000jucg\",\"ids\":\",usb000dc6x,choy20121024004533,usp000jucg,iscgem601844006,atlas20121024004532,\",\"sources\":\",us,choy,us,iscgem,atlas,\",\"types\":\",associate,dyfi,focal-mechanism,impact-text,moment-tensor,origin,phase-data,shakemap,\",\"nst\":691,\"dmin\":null,\"rms\":0.85,\"gap\":34.4,\"magType\":\"mww\",\"type\":\"earthquake\",\"title\":\"M 6.5 - Costa Rica\"},\"geometry\":{\"type\":\"Point\",\"coordinates\":[-85.298,10.086,17]},\"id\":\"usp000jucg\"}],\"bbox\":[-85.315,10.085,17,-85.298,10.086,35]}"
+}

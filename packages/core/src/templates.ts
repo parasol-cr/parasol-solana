@@ -1,5 +1,5 @@
 // Trigger templates (SPEC §4). Each evaluator is pure: same data + same rule = same result.
-import { distanceToPolygonsM, haversineM, type LonLat, type MultiPolygon } from './geo.js';
+import { distanceToPolygonsM, haversineM, type LonLat, type MultiPolygon } from './geo';
 
 export type Evaluation =
   | { status: 'triggered'; observedValue?: number; windowStartUtc?: string; windowEndUtc?: string; evidenceRef: string }
@@ -71,17 +71,20 @@ export function evaluateRainRollingMax(s: HourlySeries, windowHours: number, thr
 }
 
 // ---------- quake.magnitude_radius ----------
-export type Quake = { id: string; timeUtc: string; magnitude: number; epicenter: LonLat };
+// Magnitudes are integer tenths (7.6 → 76), like every measured value (SPEC §1). Non-integers throw (fail closed).
+export type Quake = { id: string; timeUtc: string; magnitudeTenths: number; epicenter: LonLat };
 
-export function evaluateQuake(point: LonLat, termStartUtc: string, termEndUtc: string, quakes: Quake[], minMagnitude: number, radiusKm: number): Evaluation {
+export function evaluateQuake(point: LonLat, termStartUtc: string, termEndUtc: string, quakes: Quake[], minMagnitudeTenths: number, radiusKm: number): Evaluation {
+  if (!Number.isSafeInteger(minMagnitudeTenths)) throw new Error(`magnitude threshold must be integer tenths, got ${minMagnitudeTenths}`);
+  for (const q of quakes) if (!Number.isSafeInteger(q.magnitudeTenths)) throw new Error(`quake ${q.id}: magnitude must be integer tenths`);
   const start = Date.parse(termStartUtc), end = Date.parse(termEndUtc);
   const hits = quakes
     .filter((q) => { const t = Date.parse(q.timeUtc); return t >= start && t < end; })
-    .filter((q) => q.magnitude >= minMagnitude && haversineM(point, q.epicenter) <= radiusKm * 1000)
-    .sort((a, b) => b.magnitude - a.magnitude);
+    .filter((q) => q.magnitudeTenths >= minMagnitudeTenths && haversineM(point, q.epicenter) <= radiusKm * 1000)
+    .sort((a, b) => b.magnitudeTenths - a.magnitudeTenths);
   const top = hits[0];
   return top
-    ? { status: 'triggered', observedValue: top.magnitude, evidenceRef: top.id }
+    ? { status: 'triggered', observedValue: top.magnitudeTenths, evidenceRef: top.id }
     : { status: 'not_triggered', evidenceRef: 'usgs-catalog' };
 }
 

@@ -3,13 +3,20 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.34.9",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/escrow-tw && tsc --noEmit -p packages/resolver && tsc --noEmit -p packages/db && tsc --noEmit -p apps/web",
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build"
   },
   "devDependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
+    "@types/node": "22.10.2",
     "typescript": "5.6.3",
-    "vitest": "2.1.8",
-    "@types/node": "22.10.2"
+    "vitest": "2.1.8"
   }
 }

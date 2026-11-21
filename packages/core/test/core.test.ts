@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   clear, protectionPrice, validateBid, distributePrice, settleShare, rollingSums,
-  evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, validateRequestTerms,
-  type Bid, type AuctionRequest, type FirePerimeter, type Outcome,
-} from '../src/index.js';
+  evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, assertDistributions, validateRequestTerms, validateExposure,
+  type Bid, type AuctionRequest, type FirePerimeter, type Outcome, type ExposureRequest,
+} from '../src/index';
 
 const U = 1_000_000n; // 1 USDC in base units
 const DAY = 86_400;
@@ -113,14 +113,18 @@ describe('rain.rolling_max (window rules; tests 8–9 need ERA5 fixtures; test 1
 });
 
 describe('quake.magnitude_radius (test 10, synthetic event with catalog values)', () => {
-  const Q = [{ id: 'test-q1', timeUtc: '2012-09-05T14:42:00Z', magnitude: 7.6, epicenter: [-85.31, 10.09] as [number, number] }];
+  const Q = [{ id: 'test-q1', timeUtc: '2012-09-05T14:42:00Z', magnitudeTenths: 76, epicenter: [-85.31, 10.09] as [number, number] }];
   it('10. magnitude ≥ 7 within 50 km during the term → triggered', () => {
-    const e = evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 7.0, 50);
-    expect(e).toMatchObject({ status: 'triggered', observedValue: 7.6 });
+    const e = evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 70, 50);
+    expect(e).toMatchObject({ status: 'triggered', observedValue: 76 });
   });
   it('outside the radius or below the magnitude → not triggered', () => {
-    expect(evaluateQuake([-84.08, 9.93], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 7.0, 50).status).toBe('not_triggered');
-    expect(evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 8.0, 50).status).toBe('not_triggered');
+    expect(evaluateQuake([-84.08, 9.93], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 70, 50).status).toBe('not_triggered');
+    expect(evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 80, 50).status).toBe('not_triggered');
+  });
+  it('magnitudes and thresholds must be integer tenths (SPEC §1)', () => {
+    expect(() => evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 7.5, 50)).toThrow(/integer tenths/);
+    expect(() => evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', [{ ...Q[0]!, magnitudeTenths: 7.6 }], 70, 50)).toThrow(/integer tenths/);
   });
 });
 
@@ -150,14 +154,82 @@ describe('settlement (tests 12–14)', () => {
   });
 });
 
-describe('in-memory escrow mirrors the Trustless Work lifecycle', () => {
-  it('fund → pay buyer; cannot release twice', async () => {
-    const e = new InMemoryEscrow();
-    const id = await e.create({ protectionId: 'p1', backer: 'b1', buyer: 'buyer', amount: 10n, resolver: 'r', platform: 'f' });
-    await expect(e.payBuyer(id, 'x')).rejects.toThrow();
-    await e.fund(id, 'b1', 10n);
-    await e.payBuyer(id, 'TEST-PERIM-1');
+describe('in-memory escrow mirrors the Trustless Work lifecycle (D27)', () => {
+  const spec = (receiver: string) => ({ engagementId: 'bid:1', kind: 'bid' as const, receiver, amount: 10n, title: 't' });
+  const fund = async (e: InMemoryEscrow, id: string, from: string, amount: bigint) => {
+    const tx = await e.prepareFund(id, from, amount);
+    return e.submitSigned(tx, InMemoryEscrow.sign(tx, from));
+  };
+
+  it('fund → dispute → arbiter routes to the buyer; cannot release afterwards', async () => {
+    const e = new InMemoryEscrow(0, 'arb');
+    const id = await e.create(spec('b1'));
+    await expect(e.openDispute(id, 'x')).rejects.toThrow();
+    await fund(e, id, 'b1', 10n);
+    await e.openDispute(id, 'TEST-PERIM-1');
+    const tx = await e.prepareResolve(id, [{ to: 'buyer', amount: 10n }]);
+    expect(tx.signer).toBe('arb');
+    await expect(e.submitSigned(tx, InMemoryEscrow.sign(tx, 'b1'))).rejects.toThrow(/expected signer/);
+    await e.submitSigned(tx, InMemoryEscrow.sign(tx, 'arb'));
     expect(e.balances.get('buyer')).toBe(10n);
-    await expect(e.releaseToBacker(id, 'x')).rejects.toThrow();
+    expect((await e.get(id)).status).toBe('resolved');
+    await expect(e.releaseToReceiver(id, 'x')).rejects.toThrow();
+  });
+
+  it('release pays the receiver; the simulated 0.30 % fee comes out of what it receives (D23)', async () => {
+    const e = new InMemoryEscrow(30);
+    const id = await e.create({ ...spec('b1'), amount: 10_000_000n });
+    await fund(e, id, 'b1', 10_000_000n);
+    await e.releaseToReceiver(id, 'no trigger');
+    expect(e.balances.get('b1')).toBe(9_970_000n);
+  });
+
+  it('funding must be the full amount, and a resolution must sum to the balance', async () => {
+    const e = new InMemoryEscrow();
+    const id = await e.create(spec('b1'));
+    await expect(e.prepareFund(id, 'b1', 5n)).rejects.toThrow(/full amount/);
+    await fund(e, id, 'b1', 10n);
+    await e.openDispute(id, 'e');
+    await expect(e.prepareResolve(id, [{ to: 'buyer', amount: 9n }])).rejects.toThrow(/DistributionsMustEqualEscrowBalance/);
+  });
+
+  it('assertDistributions rejects recipients that are not parties and bad sums (SPEC §13)', () => {
+    expect(() => assertDistributions([{ to: 'stranger', amount: 10n }], 10n, ['buyer', 'b1'])).toThrow(/not a party/);
+    expect(() => assertDistributions([{ to: 'buyer', amount: 9n }], 10n, ['buyer'])).toThrow(/must equal/);
+    expect(() => assertDistributions([{ to: 'buyer', amount: 6n }, { to: 'b1', amount: 4n }], 10n, ['buyer', 'b1'])).not.toThrow();
+  });
+});
+
+describe('buyer exposure (D24; tests 18–19)', () => {
+  const HOME: [number, number] = [-118.5265, 34.0459]; // synthetic point, not an address
+  const NEAR: [number, number] = [-118.5260, 34.0459]; // ~46 m east
+  const FAR: [number, number] = [-118.5150, 34.0459]; // ~1 km east
+  const ask = (limit: bigint, declared: bigint, point = HOME): ExposureRequest => ({
+    templateId: 'wildfire.perimeter', point, limit: limit * U, exposure: { kind: 'home', declaredValue: declared * U },
+  });
+
+  it('18. a request with limit above the declared value is rejected', () => {
+    expect(() => validateExposure(ask(500_001n, 500_000n), [])).toThrow(/declared value/);
+    expect(() => validateExposure(ask(500_000n, 500_000n), [])).not.toThrow();
+  });
+
+  it('19. the same wallet cannot stack beyond the declared value within 100 m; another wallet can', () => {
+    const mine = [{ templateId: 'wildfire.perimeter', point: NEAR, limit: 300_000n * U }];
+    expect(() => validateExposure(ask(250_000n, 500_000n), mine)).toThrow(/exceed/);
+    expect(() => validateExposure(ask(200_000n, 500_000n), mine)).not.toThrow(); // exactly at the cap
+    expect(() => validateExposure(ask(250_000n, 500_000n), [])).not.toThrow(); // another wallet: no active limits of its own
+  });
+
+  it('only the same template and location count toward the cap', () => {
+    const otherTemplate = [{ templateId: 'quake.magnitude_radius', point: HOME, limit: 500_000n * U }];
+    const elsewhere = [{ templateId: 'wildfire.perimeter', point: FAR, limit: 500_000n * U }];
+    expect(() => validateExposure(ask(500_000n, 500_000n), otherTemplate)).not.toThrow();
+    expect(() => validateExposure(ask(500_000n, 500_000n), elsewhere)).not.toThrow();
+  });
+
+  it('rejects unknown kinds and non-positive values', () => {
+    expect(() => validateExposure({ ...ask(1n, 1n), exposure: { kind: 'yacht' as never, declaredValue: U } }, [])).toThrow(/kind/);
+    expect(() => validateExposure(ask(0n, 1n), [])).toThrow(/limit/);
+    expect(() => validateExposure(ask(1n, 0n), [])).toThrow(/declared value must be positive/);
   });
 });
