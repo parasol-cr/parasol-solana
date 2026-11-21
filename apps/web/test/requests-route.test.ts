@@ -114,6 +114,13 @@ describe('POST /api/requests', () => {
     expect((await post(validBody({ buyer: `G${'B'.repeat(55)}`, limit: (200_000n * USDC).toString() }))).status).toBe(201);
   });
 
+  it('lets only one of two concurrent requests from the same wallet use the same declared value', async () => {
+    const limit = (300_000n * USDC).toString(); // 300k + 300k > 450k declared
+    const results = await Promise.all([post(validBody({ limit })), post(validBody({ limit }))]);
+    expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
+    expect((await (await GET()).json()).requests).toHaveLength(1);
+  });
+
   it('rejects malformed input before touching the rules', async () => {
     const res = await post(validBody({ limit: 100.5, exposed: false }));
     expect(res.status).toBe(400);
@@ -124,5 +131,19 @@ describe('POST /api/requests', () => {
   it('rejects a body that is not JSON', async () => {
     const res = await POST(new Request('http://localhost/api/requests', { method: 'POST', body: 'nope' }));
     expect(res.status).toBe(400);
+  });
+});
+
+describe('when the database fails', () => {
+  it('answers JSON 500 instead of an empty body', async () => {
+    const broken = new Proxy({} as Db, { get: () => () => { throw new Error('db down'); } });
+    setDbForTests(broken);
+    try {
+      const res = await GET();
+      expect(res.status).toBe(500);
+      expect((await res.json()).error).toMatch(/went wrong/);
+    } finally {
+      setDbForTests(db);
+    }
   });
 });

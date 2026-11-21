@@ -1,5 +1,6 @@
 // In-process Postgres (PGlite) for local development and tests: no hosted account needed (D26).
 // Imported as `@parasol/db/pglite` so the hosted-Postgres path never bundles the WASM build.
+import { mkdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { PGlite } from '@electric-sql/pglite';
@@ -22,6 +23,8 @@ export type PgliteDb = { db: Db; client: PGlite };
  * `dataDir` persists to disk; omit it for an in-memory database (tests).
  */
 export async function openPgliteDb(opts: { dataDir?: string; migrationsFolder?: string } = {}): Promise<PgliteDb> {
+  // PGlite creates its own folder but not missing parents (e.g. a fresh apps/web/.data).
+  if (opts.dataDir) mkdirSync(path.dirname(opts.dataDir), { recursive: true });
   const client = opts.dataDir ? new PGlite(opts.dataDir) : new PGlite();
   const db = drizzle(client, { schema });
   await migrate(db, { migrationsFolder: opts.migrationsFolder ?? defaultMigrationsFolder() });
