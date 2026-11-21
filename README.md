@@ -10,3 +10,7 @@ Anyone exposed to a measurable risk lists it on Parasol; anyone with capital bid
 - Core engine: `packages/core`. Setup (pnpm via Corepack, D25): `corepack pnpm install`, then `corepack pnpm test`, `corepack pnpm typecheck` and `corepack pnpm dev` for the web app.
 
 **Status:** the core engine (uniform-price auction, trigger templates, settlement rules and the escrow port) is built and tested in `packages/core`. The web app, the Trustless Work escrow adapter and the resolver are next. Parasol will run on a test network with test money until a legal opinion and a regulatory sandbox are in place in each jurisdiction (see VISION §11).
+
+## Data credits
+
+- Rainfall: weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), from the Copernicus Climate Change Service (ERA5) reanalysis. Fixtures in `data/era5/` are fetched with `node scripts/fetch-fixtures.ts rain` and store their source URL, retrieval time, resolved grid cell and SHA-256. The free Open-Meteo API is for non-commercial use.
