@@ -19,6 +19,15 @@ export type QuakeCatalog = {
 const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
+ * Catalog magnitude → integer tenths, rounded down (6.45 → 64). Rounding down keeps "magnitude ≥ threshold" exact for
+ * a threshold in tenths: M ≥ T/10 ⇔ floor(10·M) ≥ T. The 1e-9 absorbs binary float error that lands just below a whole tenth.
+ */
+export function magnitudeToTenths(mag: number): number {
+  if (!isNum(mag)) throw new Error(`usgs: invalid magnitude ${String(mag)}`);
+  return Math.floor(mag * 10 + 1e-9);
+}
+
+/**
  * Parse an FDSN event GeoJSON body. Throws on anything malformed or truncated: a feature we cannot read could be
  * the triggering event, so it is never silently dropped. Non-earthquake events (quarry blasts, explosions) are skipped.
  */
@@ -43,11 +52,11 @@ export function parseUsgsGeoJson(body: string): Quake[] {
     const g = feat.geometry;
     const c = g?.coordinates;
     if (g?.type !== 'Point' || !Array.isArray(c) || !isNum(c[0]) || !isNum(c[1])) throw new Error(`usgs: ${feat.id} has no epicentre`);
-    out.push({ id: feat.id, timeUtc: new Date(p.time).toISOString(), magnitude: p.mag, epicenter: [c[0], c[1]] });
+    out.push({ id: feat.id, timeUtc: new Date(p.time).toISOString(), magnitudeTenths: magnitudeToTenths(p.mag), epicenter: [c[0], c[1]] });
   }
   return out;
 }
-
+
 /** Load a stored fixture, checking that the body still matches its recorded SHA-256. */
 export function loadUsgsFixture(fx: UsgsFixture): QuakeCatalog {
   const actual = sha256Hex(fx.body);
@@ -56,7 +65,7 @@ export function loadUsgsFixture(fx: UsgsFixture): QuakeCatalog {
 }
 
 /** Why the catalog query cannot answer this question, or null if it covers it. */
-export function quakeCoverageGap(point: LonLat, termStartUtc: string, termEndUtc: string, minMagnitude: number, radiusKm: number, q: UsgsQuery): string | null {
+export function quakeCoverageGap(point: LonLat, termStartUtc: string, termEndUtc: string, minMagnitudeTenths: number, radiusKm: number, q: UsgsQuery): string | null {
   if (Date.parse(q.startUtc) > Date.parse(termStartUtc) || Date.parse(q.endUtc) < Date.parse(termEndUtc)) {
     return `query time ${q.startUtc}..${q.endUtc} does not cover term ${termStartUtc}..${termEndUtc}`;
   }
@@ -64,7 +73,8 @@ export function quakeCoverageGap(point: LonLat, termStartUtc: string, termEndUtc
   if (centreOffsetKm + radiusKm > q.maxRadiusKm) {
     return `query circle (${q.maxRadiusKm} km) does not cover ${radiusKm} km around the point`;
   }
-  if (q.minMagnitude > minMagnitude) return `query minimum magnitude ${q.minMagnitude} is above the threshold ${minMagnitude}`;
+  // The query keeps the catalog's decimal unit (it is a URL parameter); compare in tenths.
+  if (magnitudeToTenths(q.minMagnitude) > minMagnitudeTenths) return `query minimum magnitude ${q.minMagnitude} is above the threshold of ${minMagnitudeTenths} tenths`;
   return null;
 }
 
@@ -72,9 +82,9 @@ export function quakeCoverageGap(point: LonLat, termStartUtc: string, termEndUtc
  * Evaluate `quake.magnitude_radius` against a catalog answer. A trigger is a trigger whenever it was read; "not
  * triggered" needs a query that covers the question and was retrieved after the term ended.
  */
-export function resolveQuake(point: LonLat, termStartUtc: string, termEndUtc: string, minMagnitude: number, radiusKm: number, catalog: QuakeCatalog): Evaluation {
-  const gap = quakeCoverageGap(point, termStartUtc, termEndUtc, minMagnitude, radiusKm, catalog.query);
-  const e = evaluateQuake(point, termStartUtc, termEndUtc, catalog.quakes, minMagnitude, radiusKm);
+export function resolveQuake(point: LonLat, termStartUtc: string, termEndUtc: string, minMagnitudeTenths: number, radiusKm: number, catalog: QuakeCatalog): Evaluation {
+  const gap = quakeCoverageGap(point, termStartUtc, termEndUtc, minMagnitudeTenths, radiusKm, catalog.query);
+  const e = evaluateQuake(point, termStartUtc, termEndUtc, catalog.quakes, minMagnitudeTenths, radiusKm);
   if (e.status === 'triggered') return e;
   if (gap) return { status: 'insufficient_data', reason: gap };
   if (Date.parse(catalog.retrievedAtUtc) < Date.parse(termEndUtc)) {

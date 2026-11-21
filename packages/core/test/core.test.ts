@@ -113,14 +113,18 @@ describe('rain.rolling_max (window rules; tests 8–9 need ERA5 fixtures; test 1
 });
 
 describe('quake.magnitude_radius (test 10, synthetic event with catalog values)', () => {
-  const Q = [{ id: 'test-q1', timeUtc: '2012-09-05T14:42:00Z', magnitude: 7.6, epicenter: [-85.31, 10.09] as [number, number] }];
+  const Q = [{ id: 'test-q1', timeUtc: '2012-09-05T14:42:00Z', magnitudeTenths: 76, epicenter: [-85.31, 10.09] as [number, number] }];
   it('10. magnitude ≥ 7 within 50 km during the term → triggered', () => {
-    const e = evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 7.0, 50);
-    expect(e).toMatchObject({ status: 'triggered', observedValue: 7.6 });
+    const e = evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 70, 50);
+    expect(e).toMatchObject({ status: 'triggered', observedValue: 76 });
   });
   it('outside the radius or below the magnitude → not triggered', () => {
-    expect(evaluateQuake([-84.08, 9.93], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 7.0, 50).status).toBe('not_triggered');
-    expect(evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 8.0, 50).status).toBe('not_triggered');
+    expect(evaluateQuake([-84.08, 9.93], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 70, 50).status).toBe('not_triggered');
+    expect(evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 80, 50).status).toBe('not_triggered');
+  });
+  it('magnitudes and thresholds must be integer tenths (SPEC §1)', () => {
+    expect(() => evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', Q, 7.5, 50)).toThrow(/integer tenths/);
+    expect(() => evaluateQuake([-85.45, 10.15], '2012-01-01T00:00:00Z', '2013-01-01T00:00:00Z', [{ ...Q[0]!, magnitudeTenths: 7.6 }], 70, 50)).toThrow(/integer tenths/);
   });
 });
 
