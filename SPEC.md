@@ -218,9 +218,9 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 **Templates**
 6. `wildfire.perimeter`: point inside the Palisades perimeter, radius 100 m → triggered; point 2 km outside → not triggered; point 50 m outside → triggered (buffer counts).
 7. `wildfire.perimeter`: a fire that started before `termStart` does not trigger.
-8. `rain.rolling_max`, Liberia (10.59, −85.54), 72 h, threshold 2,000 tenths, term covering October 2017 → triggered, observed 2,139 tenths (213.9 mm), window ending 2017-10-06T18:00Z. *(not yet implemented: needs the ERA5 fixture; the window rules are tested with synthetic data)*
-9. `rain.rolling_max`, Tarrazú (9.66, −84.02), 72 h, threshold 4,000 tenths, term 2024-07-01 to 2025-06-30 → triggered, observed 4,624 tenths (462.4 mm) in November 2024. *(not yet implemented: needs the ERA5 fixture)*
-10. `quake.magnitude_radius`, point (10.15, −85.45), magnitude ≥ 7.0, 50 km, term 2012 → triggered by the 5 September 2012 Nicoya earthquake (magnitude and epicentre read from the USGS catalog fixture). *(implemented with a synthetic event matching the catalog values; the catalog fixture is to add)*
+8. `rain.rolling_max`, Liberia (10.59, −85.54), 72 h, threshold 2,000 tenths, term covering October 2017 → triggered, observed 2,139 tenths (213.9 mm), window ending 2017-10-06T18:00Z.
+9. `rain.rolling_max`, Tarrazú (9.66, −84.02), 72 h, threshold 4,000 tenths, term 2024-07-01 to 2025-06-30 → triggered, observed 4,624 tenths (462.4 mm) in November 2024.
+10. `quake.magnitude_radius`, point (10.15, −85.45), magnitude ≥ 7.0, 50 km, term 2012 → triggered by the 5 September 2012 Nicoya earthquake (magnitude and epicentre read from the USGS catalog fixture).
 11. `rain.rolling_max`: one missing hour invalidates every window that contains it; a term with no complete window → no outcome.
 
 **Settlement and invariants**
