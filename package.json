@@ -14,6 +14,7 @@
     "build": "pnpm --filter web build"
   },
   "devDependencies": {
+    "@stellar/stellar-sdk": "17.4.0",
     "@types/node": "22.10.2",
     "typescript": "5.6.3",
     "vitest": "2.1.8"
