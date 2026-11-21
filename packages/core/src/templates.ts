@@ -1,5 +1,5 @@
 // Trigger templates (SPEC §4). Each evaluator is pure: same data + same rule = same result.
-import { distanceToPolygonsM, haversineM, type LonLat, type MultiPolygon } from './geo.js';
+import { distanceToPolygonsM, haversineM, type LonLat, type MultiPolygon } from './geo';
 
 export type Evaluation =
   | { status: 'triggered'; observedValue?: number; windowStartUtc?: string; windowEndUtc?: string; evidenceRef: string }

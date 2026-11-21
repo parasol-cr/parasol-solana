@@ -3,7 +3,7 @@ import {
   clear, protectionPrice, validateBid, distributePrice, settleShare, rollingSums,
   evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, validateRequestTerms, validateExposure,
   type Bid, type AuctionRequest, type FirePerimeter, type Outcome, type ExposureRequest,
-} from '../src/index.js';
+} from '../src/index';
 
 const U = 1_000_000n; // 1 USDC in base units
 const DAY = 86_400;

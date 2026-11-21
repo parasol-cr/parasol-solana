@@ -7,7 +7,7 @@
     "noUncheckedIndexedAccess": true,
     "esModuleInterop": true,
     "skipLibCheck": true,
+    "isolatedModules": true,
     "types": ["node"]
-  },
-  "include": ["packages/**/*.ts"]
+  }
 }

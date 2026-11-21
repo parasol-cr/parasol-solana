@@ -1,7 +1,7 @@
 // Buyer exposure rules (D24, SPEC §5 and §14). L0 runs from the test network on:
 // the limit is capped at the declared value, and one wallet cannot stack protections
 // on the same template and location beyond that value. L1 attestation comes later (SPEC §14).
-import { haversineM, type LonLat } from './geo.js';
+import { haversineM, type LonLat } from './geo';
 
 export type ExposureKind = 'home' | 'farm' | 'business';
 export const EXPOSURE_KINDS: readonly ExposureKind[] = ['home', 'farm', 'business'];
