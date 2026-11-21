@@ -3,3 +3,4 @@ export * from './rain';
 export * from './quake';
 export * from './wfigs-query';
 export * from './wildfire';
+export * from './hash';

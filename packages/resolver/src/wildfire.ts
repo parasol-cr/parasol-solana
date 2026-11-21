@@ -8,9 +8,10 @@ import {
   type Evaluation, type FirePerimeter, type LonLat, type MultiPolygon, type Polygon, type WildfireParams,
 } from '@parasol/core';
 import {
-  parseFeatureCollection, sha256Hex, wfigsDataSha256,
+  parseFeatureCollection, wfigsDataSha256,
   type BBox, type Geometry, type WfigsFixture, type WfigsQuery,
 } from './wfigs-query';
+import { sha256Hex } from './hash';
 
 /** The interval and area the data actually cover: the query, cut at the retrieval time. */
 export type Coverage = { startUtc: string; endUtc: string; bbox: BBox };

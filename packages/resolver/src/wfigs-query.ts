@@ -1,6 +1,6 @@
 // WFIGS query URLs, stored-response types and hashing for `wildfire.perimeter` (spike docs/spikes/wfigs.md).
 // No dependency on @parasol/core, so `node scripts/fetch-fixtures.ts` can import it with native type stripping.
-import { createHash } from 'node:crypto';
+import { sha256Hex } from './hash';
 
 const SERVICES = 'https://services3.arcgis.com/T4QMspbfLg3qTGWY/arcgis/rest/services';
 export const WFIGS_PERIMETERS_LAYER = `${SERVICES}/WFIGS_Interagency_Perimeters/FeatureServer/0`;
@@ -93,11 +93,7 @@ export function wfigsLocationsUrl(uniqueFireIds: string[]): string {
 export type Geometry = { type: string; coordinates: unknown } | null;
 export type Feature = { id?: number; geometry: Geometry; properties: Record<string, unknown> | null };
 export type FeatureCollection = { type: string; features: Feature[]; properties?: { exceededTransferLimit?: boolean } };
-
-export function sha256Hex(text: string): string {
-  return createHash('sha256').update(text, 'utf8').digest('hex');
-}
-
+
 /** Parses an ArcGIS GeoJSON body; throws on service errors or truncated results (never a silent partial list). */
 export function parseFeatureCollection(body: string): FeatureCollection {
   const j = JSON.parse(body) as Partial<FeatureCollection> & { error?: unknown };

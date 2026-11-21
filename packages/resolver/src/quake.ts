@@ -1,7 +1,7 @@
 // USGS adapter for `quake.magnitude_radius` (SPEC §4, D20). Turns an FDSN event GeoJSON response into the core's
 // `Quake[]` and keeps the query that produced it, so an empty list is only "no event" when the query covered the
 // whole term, the whole circle and every magnitude that could trigger. Anything else is insufficient data (fail closed).
-import { createHash } from 'node:crypto';
+import { sha256Hex } from './hash';
 import { evaluateQuake, haversineM, type Evaluation, type LonLat, type Quake } from '@parasol/core';
 import type { UsgsFixture, UsgsQuery } from './usgs-query';
 
@@ -47,11 +47,7 @@ export function parseUsgsGeoJson(body: string): Quake[] {
   }
   return out;
 }
-
-export function sha256Hex(text: string): string {
-  return createHash('sha256').update(text, 'utf8').digest('hex');
-}
-
+
 /** Load a stored fixture, checking that the body still matches its recorded SHA-256. */
 export function loadUsgsFixture(fx: UsgsFixture): QuakeCatalog {
   const actual = sha256Hex(fx.body);

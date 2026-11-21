@@ -5,9 +5,10 @@ import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  WFIGS_SOURCE, perimeterFireIds, sha256Hex, wfigsDataSha256, wfigsLocationsUrl, wfigsPerimetersUrl,
+  WFIGS_SOURCE, perimeterFireIds, wfigsDataSha256, wfigsLocationsUrl, wfigsPerimetersUrl,
   type StoredResponse, type WfigsFixture, type WfigsQuery,
 } from '../../packages/resolver/src/wfigs-query.ts';
+import { sha256Hex } from '../../packages/resolver/src/hash.ts';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 
