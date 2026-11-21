@@ -70,7 +70,7 @@ type TriggerTemplate = {
   version: number;
   description: string;               // the question in plain words
   source: { provider: string; dataset: string; version: string; license: string };
-  unit: string;                      // e.g. 'tenths_mm', 'boolean', 'cm_s2'
+  unit: string;                      // e.g. 'tenths_mm', 'boolean', 'magnitude_tenths'
   aggregation: 'intersects' | 'rolling_max' | 'max';   // more as new templates need them
   comparator: '>=' | '<=' | 'true';
   params: string[];                  // e.g. ['radiusM'] or ['windowHours']
@@ -136,7 +136,7 @@ v1 has exactly these three templates (D20):
 |---|---|---|
 | `wildfire.perimeter` | Does an official fire perimeter, for a fire started in the term, of at least `minAcres` and ignited at least `minIgnitionDistanceM` from the point, intersect the circle of `radiusM` around the point? | WFIGS Interagency Fire Perimeters (NIFC, public domain) |
 | `rain.rolling_max` | Does the rainfall summed over any `windowHours` window in the term reach `threshold`? (floods, storms) | ERA5 hourly precipitation via Open-Meteo (CC BY 4.0) |
-| `quake.magnitude_radius` | Does an earthquake of magnitude ≥ `threshold` occur within `radiusKm` of the point? | USGS earthquake catalog (public domain) |
+| `quake.magnitude_radius` | Does an earthquake of magnitude ≥ `threshold` occur within `radiusKm` of the point? Magnitudes and `threshold` are integer tenths (70 = M7.0); catalog magnitudes are rounded down to tenths, which keeps the comparison exact. | USGS earthquake catalog (public domain) |
 
 **Expansion path:** a new risk type is added only as a new template with a public data source, an adapter, fixtures that prove it and its own acceptance tests; the auction, escrow and settlement do not change. Candidates, not designed yet: drought (`rain.rolling_min`), seasonal rain days, heat waves, air quality, hurricane wind, river level, ground shaking, flight delays.
 
@@ -197,7 +197,7 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 
 - **Wildfire:** term 2024-07-01 to 2025-06-30; 6–8 synthetic points in and around Pacific Palisades (grid points, not real addresses), some inside the final perimeter of the 7 January 2025 Palisades Fire, some outside, one at the edge.
 - **Coffee in Costa Rica (same market, another risk):** a coffee farmer in Tarrazú (Los Santos) who was refused cover lists a `rain.rolling_max` protection, 72 h, threshold 400.0 mm, term 2024-07-01 to 2025-06-30, replayed against the November 2024 storms (ERA5 72 h maximum 462.4 mm). A second point in Liberia replays Hurricane Nate (October 2017).
-- **A shop in Nicoya (earthquake):** a shop owner lists `quake.magnitude_radius`, magnitude ≥ 7.0 within 50 km, term 2012-01-01 to 2012-12-31, replayed against the 5 September 2012 Nicoya earthquake (USGS catalog).
+- **A shop in Nicoya (earthquake):** a shop owner lists `quake.magnitude_radius`, magnitude ≥ 7.0 (threshold 70 tenths) within 50 km, term 2012-01-01 to 2012-12-31, replayed against the 5 September 2012 Nicoya earthquake (USGS catalog).
 - **Bids:** 4–5 test backer wallets with different rates; at least one request clears partially and one goes unfilled.
 - **Resolution:** the resolver runs the three adapters, posts outcomes, the dispute window is minutes long, payouts execute.
 - **Out of scope for v1:** real money, secondary market, templates beyond these three (D20), third-party template publishing, decentralized oracle network.
@@ -220,7 +220,7 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 7. `wildfire.perimeter`: a fire that started before `termStart` does not trigger.
 8. `rain.rolling_max`, Liberia (10.59, −85.54), 72 h, threshold 2,000 tenths, term covering October 2017 → triggered, observed 2,139 tenths (213.9 mm), window ending 2017-10-06T18:00Z.
 9. `rain.rolling_max`, Tarrazú (9.66, −84.02), 72 h, threshold 4,000 tenths, term 2024-07-01 to 2025-06-30 → triggered, observed 4,624 tenths (462.4 mm) in November 2024.
-10. `quake.magnitude_radius`, point (10.15, −85.45), magnitude ≥ 7.0, 50 km, term 2012 → triggered by the 5 September 2012 Nicoya earthquake (magnitude and epicentre read from the USGS catalog fixture).
+10. `quake.magnitude_radius`, point (10.15, −85.45), magnitude ≥ 7.0 (threshold 70 tenths), 50 km, term 2012 → triggered by the 5 September 2012 Nicoya earthquake (magnitude and epicentre read from the USGS catalog fixture).
 11. `rain.rolling_max`: one missing hour invalidates every window that contains it; a term with no complete window → no outcome.
 
 **Settlement and invariants**

@@ -345,7 +345,7 @@
 `Labels: area/data, milestone/M2`
 `Depends on: E0-T1`
 **User story:** As a resolver, I want the 2012 Nicoya earthquake from the official catalog so that the earthquake outcome is evidence.
-**Context:** SPEC §4, §10, §11 test 10; proposed fix C3 (magnitude as integer tenths).
+**Context:** SPEC §4, §10, §11 test 10; fix C3 done (PR #9): magnitudes and thresholds in integer tenths.
 **Acceptance criteria (Given / When / Then):**
 - Given the USGS catalog query for 2012 within 50 km of (10.15, −85.45), When fetched, Then the fixture stores the event id, time, magnitude and epicentre with provenance.
 - Given the fixture, When evaluated (≥ 7.0, 50 km, term 2012), Then triggered with the catalog event id as evidence.

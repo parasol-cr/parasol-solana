@@ -8,7 +8,7 @@ A decentralized protocol where anyone can back anyone's risk, and the bids, not 
 
 > **Parasol is not an insurer. It is an open risk market. No policies, no adjusters: just public data and code.**
 
-Parasol does not issue policies, carry risk or hold anyone's money. It is open infrastructure: parametric contracts, an auction and an oracle, with no insurer in the middle. In v1, clearing runs as a published function anyone can recompute, and a resolver key can only route each escrow to its own buyer or backer; a decentralized resolution layer replaces that key next (see §10).
+Parasol does not issue policies, carry risk or hold anyone's money. It is open infrastructure: parametric contracts, an auction and an oracle, with no insurer in the middle. In v1, clearing runs as a published function anyone can recompute, and escrows route only to their own buyer or backer, enforced by a separate arbiter key and by the service checking every recipient, with public evidence for each routing; a decentralized resolution layer replaces the arbiter next (see §10).
 
 **Tagline:** let the bids price the risk.
 
@@ -62,7 +62,7 @@ Each row is the same product: list the risk, strangers bid, the cheapest bids wi
 - **A new kind of product.** Parasol pays on a measured public event, not on a proven loss: no policy, no claim, no adjuster, no indemnity. There are no brokers either: buyers and backers meet directly in the protocol. How that is classified in each jurisdiction is settled through the path in §11.
 - **The real Palisades problem is that the price can't move.** Practitioners also point out that homeowners can't get cover not because nobody will price the risk, but because California's prior-approval rules (Proposition 103) can make a carrier wait a year or more for a rate increase. That is our point: on Parasol the price is set by bids, freely, per risk.
 - **Bids are backed by money, not opinions.** A common objection is that people can "offer" insurance but can't pay claims, and that bids "must be backed by the ability to pay claims". Every Parasol bid locks its full capital before cover starts.
-- **Decentralized by design.** Full collateral in escrow, public evidence with open disputes, and a resolver that can only route funds to the buyer or back to the backer mean nobody has to trust the backer, and Parasol's role shrinks to zero as resolution moves to a decentralized layer.
+- **Decentralized by design.** Full collateral in escrow, public evidence with open disputes, and an arbiter who routes funds only to the buyer or back to the backer, checked against that public evidence, mean nobody has to trust the backer, and Parasol's role shrinks to zero as resolution moves to a decentralized layer.
 - **The price is the product.** Each cleared auction publishes a local price of risk (fire on this street, floods in this valley) that today does not exist. That signal is useful to lenders, buyers, cities and reinsurers, even for homes that never buy protection.
 - **Team background:** we have built parametric triggers from public climate data and back-tested them against documented events; the same discipline applies here.
 
