@@ -1,7 +1,7 @@
 # Parasol by Avantus — Product Requirements (PRD)
 
 **Version:** 0.1 draft (21 Nov 2026) · **Status:** sections 1–5 for founder review; sections 6–12 and the work breakdown follow once goals, metrics and the first template are confirmed.
-**Sources of truth:** `VISION.md` (scope and market), `SPEC.md` (implementation), `docs/DECISIONS.md` (D1–D20, D24). This PRD does not override them; where it adds something they do not say, it is marked **Assumption** with how we will test it.
+**Sources of truth:** `VISION.md` (scope and market), `SPEC.md` (implementation), `docs/DECISIONS.md` (D1–D27). This PRD does not override them; where it adds something they do not say, it is marked **Assumption** with how we will test it.
 **Vocabulary:** protection, price, backer, buyer, trigger, payout.
 
 ---
@@ -73,7 +73,7 @@ Screens follow SPEC §9 (Map, Request, Request detail / bid, Protection, Templat
 | 3 | Request `/request/new` · template | Buyer picks one of the three templates; shows its question, data source and basis-risk note (SPEC §4, §9) | — |
 | 4 | Request · location and terms | Buyer clicks the location, sets threshold, limit, term, max rate; for wildfire, the term must start ≥ 14 days after the auction ends (D7) | — |
 | 5 | Request · exposure | Buyer declares what is exposed and its value, ticks "I am exposed to this asset"; `limit ≤ declaredValue` and the per-wallet cap within 100 m are enforced (D24, SPEC §5) | — |
-| 6 | Request · review and sign | Request created; buyer deposits `limit × maxRateBps × termFraction` (SPEC §5). **Open:** where the deposit sits (Q1) | buyer deposit locked (Q1) |
+| 6 | Request · review and sign | Request created; buyer signs creation and funding of a deposit escrow for `limit × maxRateBps × termFraction` (SPEC §5, D21) | deposit escrow `funded` |
 | 7 | Request detail `/requests/:id` | Bid book, countdown, "Exposure declared, not verified" badge; buyer may cancel only before the first bid (SPEC §5) | backer escrows `funded` |
 | 8 | Request detail · cleared | Anyone presses "Clear" after `auctionEnd`; `clear()` runs and its inputs and result are published; price paid to backers minus the 5 % fee; excess deposit back to buyer; or `unfilled` and everything refunded (SPEC §6–7) | accepted: `funded`; unused capacity returned |
 | 9 | Protection `/protections/:id` | Status, filled limit, clearing rate, shares, escrow links, data source | `funded` |
@@ -99,7 +99,7 @@ Screens follow SPEC §9 (Map, Request, Request detail / bid, Protection, Templat
 | 2 | — | Adapter fetches the source (WFIGS, ERA5 or USGS) and stores source, version, retrieval time and SHA-256 (SPEC §1, §12) | `funded` |
 | 3 | Ops · outcome | Evaluator runs (`evaluateWildfire`, `evaluateRainRollingMax`, `evaluateQuake`) and produces an `Outcome` with evidence | `funded` |
 | 4 | Ops · post | Resolver posts the outcome and evidence hash; the 72 h dispute window opens (minutes on testnet; SPEC §7) | `funded` |
-| 5 | Protection · dispute | Anyone challenges with counter-evidence, including evidence that the buyer set the fire (D7). **Open:** who decides (Q2) | `funded` |
+| 5 | Protection · dispute | Anyone challenges with counter-evidence, including evidence that the buyer set the fire (D7). The arbiter decides; a person in v1 (D22) | `funded` |
 | 6 | — | After the window: `settleShare` per escrow → full share to the buyer if triggered, back to the backer if not and the term has ended | `paid_to_buyer` / `released_to_backer` |
 | 7 | — | No complete data → no outcome; nothing moves; retry and alert (fail closed, SPEC §1 invariant 4) | `funded` |
 
@@ -109,9 +109,9 @@ Screens follow SPEC §9 (Map, Request, Request detail / bid, Protection, Templat
 
 | # | Question | Recommendation | Who decides |
 |---|---|---|---|
-| Q1 | Where does the buyer's deposit sit? SPEC §5 collects it but §2 assigns it no escrow; without one, Parasol would hold funds (contradicts D1). | Its own Trustless Work escrow, resolved at clearing with a split (proposed D21) | Founders |
-| Q2 | Who resolves disputes? Trustless Work V2 docs say the dispute resolver cannot share an address with any other role, so the SPEC §2 mapping must change. | A separate arbiter key, held by a person on testnet (proposed D22) | Founders |
-| Q3 | Trustless Work charges 0.30 % on each release; SPEC test 13 expects sums to match to the unit. | The receiving party bears it, shown before signing (proposed D23) | Founders |
+| Q1 | Where does the buyer's deposit sit? | **Decided (D21):** its own Trustless Work escrow, split at clearing; confirm on testnet (E0-S1) | Founders ✓ |
+| Q2 | Who resolves disputes? | **Decided (D22):** a separate arbiter key; a person in v1, automated for uncontested cases in the pilot, decentralized at scale | Founders ✓ |
+| Q3 | Who bears the Trustless Work fee? | **Decided (D23):** the receiving party, shown before signing; confirm the fee on testnet (E0-S1) | Founders ✓ |
 | Q4 | Confirm G1–G5, the north star and guardrails. | As written | Founders |
 | Q5 | Which template leads the demo? | Wildfire (Palisades) first, as in the brief; rainfall and earthquake follow in the same walkthrough (SPEC §10) | Founders |
 | Q6 | Hackathon scope: delivery closes Sun 22 Nov 23:59 (UTC−6). | Ship M1 (walking skeleton on wildfire) and as much of the three scenarios as fits; the rest becomes the roadmap | Founders |

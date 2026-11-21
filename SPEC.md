@@ -24,17 +24,18 @@ Web app (Next.js + MapLibre + Freighter wallet)
   ├─ Request form (pick a template, set location, threshold, limit, term)
   ├─ Bid form · Protection page (status, evidence, payout)
         │
-Parasol service (Node/TypeScript, packages/core)
-  ├─ Template registry and request book
-  ├─ Auction: uniform-price clearing (pure, deterministic)
-  ├─ Settlement rules: who receives each escrow, when (fail closed)
-  └─ EscrowPort → TrustlessWorkEscrow (production, to build) · InMemoryEscrow (tests)
+Parasol service (route handlers in apps/web, thin; D25)
+  ├─ Template registry and request book (packages/db: Postgres via Drizzle; D26)
+  ├─ Auction: uniform-price clearing (packages/core: pure, deterministic)
+  ├─ Settlement rules: who receives each escrow, when (packages/core: fail closed)
+  └─ EscrowPort (two-phase, D27) → TrustlessWorkEscrow (packages/escrow-tw, to build) · InMemoryEscrow (tests)
         │
 Trustless Work on Stellar (Soroban), USDC
-  └─ One single-release escrow per bid: funded by the backer when
-     bidding, released to the backer if the bid is not accepted or at term end, or routed to the buyer by the
-     resolver when the trigger fires. The API returns unsigned XDR; the
-     user's wallet signs; Parasol never holds keys to user funds.
+  ├─ One single-release escrow per bid: funded by the backer when
+  │  bidding, released to the backer if the bid is not accepted or at term end, or routed to the buyer by the
+  │  arbiter when the trigger fires (D19, D22).
+  └─ One deposit escrow per request: funded by the buyer, split at clearing (D21).
+     The API returns unsigned XDR; the user's wallet signs; Parasol never holds keys to user funds.
         │
 Resolver (Node) with one adapter per template
   ├─ wildfire.perimeter → WFIGS / NIFC perimeters
@@ -45,7 +46,20 @@ Resolver (Node) with one adapter per template
 Risk brief service (AI, server side) → validated text per request
 ```
 
-**Escrow mapping (Trustless Work roles).** For each bid escrow: depositor and default receiver = the backer; dispute resolver and release signer = the Parasol resolver address; platform address = Parasol, with the Trustless Work platform fee set to 0 (the protocol fee is taken from the price at clearing, §7, so it is never charged twice). Not triggered at term end → release to the backer. Triggered → the resolver opens a dispute with the evidence and resolves it with the full amount to the buyer. To confirm on testnet: whether a contract address can hold the resolver role, and the exact split format of a resolution (also used to return the unused part of a partially filled bid).
+**Escrow mapping (Trustless Work API V2, single-release).** Parasol uses five keys, kept distinct as Trustless Work requires:
+
+| Key | Holder | Roles in every Parasol escrow |
+|---|---|---|
+| Admin | Parasol operations (cold) | `admin` only (must be distinct from every other role) |
+| Resolver | Parasol resolver service (server) | `serviceProviders`, `approvers`, `releaseSigners` |
+| Arbiter | a person in v1 (D22) | `disputeResolvers` only (cannot hold any other role or open a dispute) |
+| Platform | Parasol fee address | `platform`, with the Trustless Work platform fee set to 0 (the protocol fee is taken from the price at clearing, §7, so it is never charged twice) |
+| Party | the backer (bid escrow) or the buyer (deposit escrow) | `receiver`; funds the escrow |
+
+- **Bid escrow, one per bid (D19).** Receiver = the backer. Not accepted, withdrawn before `auctionEnd`, or not triggered at term end → the resolver marks the milestone done, approves and releases it to the backer. Triggered → after the dispute window the resolver opens a dispute with the evidence hash as its reason and the arbiter resolves it with `distributions = [{ buyer, share }]`. Partially filled at clearing → the arbiter resolves with the unused part to the backer (whether the accepted share can stay in the same escrow is confirmed in the escrow spike; otherwise it moves to a new escrow for that share).
+- **Deposit escrow, one per request (D21).** Receiver = the buyer. Unfilled or cancelled → released in full to the buyer. Cleared → the resolver opens a dispute and the arbiter resolves it in one split: `[{ platform, fee }, { backer_i, priceShare_i }…, { buyer, excess }]`.
+- **Trustless Work fee:** its fee on each release or resolution (0.30 % per its docs) is borne by the receiving party and shown before signing (D23).
+- **To confirm on testnet:** whether `distributions` accepts any G… address, whether its sum is gross or net of fees, whether a role may be a C… contract address, and whether a resolution can leave a remaining balance.
 
 ## 3. Domain model
 
@@ -76,6 +90,7 @@ type ProtectionRequest = {
   maxRateBps: number;                // highest annual rate the buyer accepts
   termStart: number; termEnd: number;
   auctionEnd: number;
+  depositEscrowId: string;           // the buyer's deposit escrow (D21)
   exposure: {
     kind: 'home' | 'farm' | 'business';
     declaredValue: bigint;           // USDC units; limit ≤ declaredValue (D24)
@@ -133,7 +148,7 @@ v1 has exactly these three templates (D20):
 
 ## 5. Request and bids
 
-- **Create request:** the buyer picks a template, sets location, parameters, threshold, limit, term and maximum rate, and deposits `limit × maxRateBps × termFraction`. Requires a known template and `termStart ≥ auctionEnd + waitingDays` (14 days for `wildfire.perimeter`, 0 for the other v1 templates). The buyer also declares the exposure (`kind`, `declaredValue`). Requires `limit ≤ declaredValue`, and the sum of this wallet's active limits on the same template within 100 m of the location, plus `limit`, `≤ declaredValue` (D24).
+- **Create request:** the buyer picks a template, sets location, parameters, threshold, limit, term and maximum rate, and funds a deposit escrow (D21) with `limit × maxRateBps × termFraction`. Requires a known template and `termStart ≥ auctionEnd + waitingDays` (14 days for `wildfire.perimeter`, 0 for the other v1 templates). The buyer also declares the exposure (`kind`, `declaredValue`). Requires `limit ≤ declaredValue`, and the sum of this wallet's active limits on the same template within 100 m of the location, plus `limit`, `≤ declaredValue` (D24).
 - **Place bid:** `0 < rateBps ≤ maxRateBps`, `capacity > 0`; the backer funds one escrow with the full `capacity` (D19). Bids can be withdrawn until `auctionEnd`; the escrow is then released back to the backer.
 - **Cancel request:** only before the first bid; refunds the buyer.
 
@@ -152,12 +167,13 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 
 ## 7. Settlement
 
-- **At clearing:** the buyer's price is paid out immediately: the protocol fee to the platform address and the rest to the backers pro rata (rounding remainder to the first share). Each accepted bid's escrow now holds that backer's share of the limit; unused capacity goes back to its backer (D19).
+- **At clearing:** the buyer's deposit escrow is resolved in one split (D21): the protocol fee to the platform address, the rest of the price to the backers pro rata (rounding remainder to the first share), and the excess back to the buyer. Each accepted bid's escrow now holds that backer's share of the limit; unused capacity goes back to its backer (D19).
 - **Outcome:** the resolver runs the template's adapter over the term and records an `Outcome` with its evidence.
 - **Dispute window:** 72 h after the outcome is posted. Anyone can challenge it with counter-evidence; nothing moves during the window. On the test network the window can be shortened to minutes.
 - **After the window**, for each accepted bid's escrow:
-  - `triggered` → the full share goes to the buyer.
-  - not triggered and `now ≥ termEnd` → the full share goes back to its backer.
+  - `triggered` → the full share goes to the buyer (routed by the arbiter, D22).
+  - not triggered and `now ≥ termEnd` → the full share goes back to its backer (released by the resolver).
+- **Trustless Work fee:** every release or resolution pays Trustless Work's fee out of the amount received (D23); amounts in this section are before that fee.
 - **Early trigger:** all three v1 templates can trigger before `termEnd`. A future template that tests for the absence of an event (e.g. drought) settles only after `termEnd`.
 - **No data:** without an outcome nothing is released (fail closed).
 - **Protocol fee:** `feeBps` of the price (default 500 = 5%), taken at clearing.
@@ -209,7 +225,7 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 
 **Settlement and invariants**
 12. During the dispute window nothing is paid; after it, the buyer receives exactly `filledLimit`.
-13. Not triggered at `termEnd` → each backer receives their share back; the price, minus the fee, was already paid pro rata at clearing; sums match to the unit.
+13. Not triggered at `termEnd` → each backer receives their share back; the price, minus the fee, was already paid pro rata at clearing; sums match to the unit (before the Trustless Work fee on release, D23).
 14. No outcome → nothing can be withdrawn.
 15. Fuzz: across random bids and outcomes, escrow balance always equals what remains owed. *(not yet implemented)*
 16. Two resolver runs on the same data produce the same `dataSha256` and outcome. *(not yet implemented)*
@@ -228,8 +244,8 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 
 ## 13. Security
 
-- Escrows are non-custodial (Trustless Work on Stellar): users sign every transaction in their own wallet; Parasol holds no keys to user funds. The resolver key only routes a bid escrow to its buyer or its backer, never elsewhere, and every routing carries public evidence.
-- The Trustless Work API key and the resolver key live on the server only.
+- Escrows are non-custodial (Trustless Work on Stellar): users sign every transaction in their own wallet; Parasol holds no keys to user funds. The resolver key only releases an escrow to its own receiver; routing to a buyer or splitting an escrow needs the separate arbiter key (D22), and every routing carries public evidence. Before preparing any resolution, the service checks that every recipient is that escrow's buyer, backer, platform address or (deposit escrow) an accepted backer.
+- The Trustless Work API key and the resolver key live on the server only; the arbiter key lives in a person's wallet in v1 (D22).
 - Server keys (LLM, RPC) on the server only.
 
 ## 14. Access controls (path to real money)

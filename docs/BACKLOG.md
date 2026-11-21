@@ -16,22 +16,22 @@
 ## Definition of Done (every ticket)
 
 - Acceptance criteria pass; SPEC acceptance tests named in the ticket pass.
-- `npm test` and `npm run typecheck` pass from the repo root.
+- `pnpm test` and `pnpm typecheck` pass from the repo root.
 - No secrets, keys or `.env` files committed; server keys read from environment variables only.
 - No floating point in money, rates or measured values (SPEC §1 invariant 2).
 - If a decision was made, it is logged in `docs/DECISIONS.md` (Decision · Why · Alternatives rejected · Trade-off · Revisit when) after founder approval.
 - Docs touched by the change are updated (SPEC §11 markers, README status).
 
-## Decisions this backlog needs (proposals, not yet in DECISIONS.md)
+## Decisions this backlog relies on (logged in DECISIONS.md, 21 Nov 2026)
 
-| # | Proposal | Needed by | Decided in |
+| # | Decision | Needed by | Still to confirm |
 |---|---|---|---|
-| P-D21 | Buyer deposit sits in its own Trustless Work escrow, split at clearing | E1-S3 | E0-D1 after E0-S1 |
-| P-D22 | Separate arbiter key holds the `disputeResolvers` role (Trustless Work V2 forbids overlap) | E2-S3 | E0-D1 after E0-S1 |
-| P-D23 | Who bears the Trustless Work 0.30 % fee on releases | E5-S1, SPEC test 13 | E0-D1 after E0-S1 |
-| P-D25 | Monorepo with npm workspaces: `packages/core`, `packages/escrow-tw`, `packages/resolver`, `apps/web` (Next.js App Router; route handlers are the API) | E0-T1 | Founders, before E0-T1 |
-| P-D26 | Persistence: Postgres via Drizzle ORM (hosted on Vercel Marketplace / Neon; PGlite in tests) | E0-T3 | Founders, before E0-T3 |
-| P-D27 | `EscrowPort` becomes two-phase (`prepare*` returns unsigned XDR, `confirm` records the submitted tx), because users sign in their own wallet (D8) | E2-S1 | Founders, before E2-S1 |
+| D21 | Buyer deposit sits in its own Trustless Work escrow, split at clearing | E1-S3 | Multi-receiver resolution (E0-S1) |
+| D22 | Separate arbiter key holds `disputeResolvers`; a person in v1 | E2-S3, E1-S5 | Role rules on testnet (E0-S1) |
+| D23 | The receiving party bears the Trustless Work fee, shown before signing | E2-S2, E5-S1, SPEC test 13 | Actual fee on release and on resolution (E0-S1) |
+| D25 | pnpm monorepo: `apps/web` (Next.js; route handlers are the API), `packages/core`, `packages/escrow-tw`, `packages/resolver`, `packages/db`, `scripts/`, `data/` | E0-T1 | — |
+| D26 | Postgres via Drizzle (Neon on the Vercel Marketplace; PGlite in tests) | E0-T2 | Hosted account (human) |
+| D27 | `EscrowPort` is two-phase for user-signed actions (`prepare*` → unsigned XDR, `confirm`) | E2-S1 | — |
 
 ---
 
@@ -44,7 +44,7 @@
 `Labels: area/escrow, milestone/M1`
 `Depends on: none`
 **User story:** As a resolver, I want to know exactly what Trustless Work allows so that our escrow mapping works the first time.
-**Context:** SPEC §2 escrow mapping, D8, D9, D19, P-D21–P-D23. Docs (V2) say the dispute resolver cannot share an address with any other role, resolutions pay a `distributions` list, and releases carry a 0.30 % fee; some points are unanswered.
+**Context:** SPEC §2 escrow mapping, D8, D9, D19, D21–D23. Docs (V2) say the dispute resolver cannot share an address with any other role, resolutions pay a `distributions` list, and releases carry a 0.30 % fee; some points are unanswered.
 **Acceptance criteria (Given / When / Then):**
 - Given a testnet single-release escrow with five distinct keys (admin, resolver as serviceProvider+approver+releaseSigner, arbiter as disputeResolver, platform, receiver), When it is deployed, funded and released, Then the receiver's balance change and the fees are recorded.
 - Given a second funded escrow, When the resolver opens a dispute and the arbiter resolves with 3 `distributions` (one to an address that holds no role), Then we record whether it succeeds and whether the sum is gross or net of fees.
@@ -81,14 +81,15 @@
 **Test plan:** manual; findings and query URLs in `docs/spikes/wfigs.md`.
 **Agent notes:** public data, no key needed. Record licence (public domain) and payload size.
 
-### [E0] E0-D1: Log the escrow decisions from the spike
+### [E0] E0-D1: Confirm the escrow decisions against the spike
 `Type: task   ·   Priority: P0   ·   Estimate: S`
 `Labels: area/compliance, milestone/M1`
 `Depends on: E0-S1`
-**User story:** As a backer, I want the escrow rules fixed in writing so that I know where my capital can go.
-**Context:** P-D21, P-D22, P-D23; SPEC §2, §5, §7.
+**User story:** As a backer, I want the escrow rules to match what the chain really does so that I know where my capital can go.
+**Context:** D21, D22, D23 (logged 21 Nov 2026, pending testnet confirmation); SPEC §2, §5, §7.
 **Acceptance criteria (Given / When / Then):**
-- Given the E0-S1 results, When founders approve, Then P-D21–P-D23 are appended as D21–D23 to `docs/DECISIONS.md` and SPEC §2, §5, §7 and test 13 are updated to match.
+- Given the E0-S1 results, When they match D21–D23, Then each entry's "to confirm" note is removed.
+- Given a result that differs, When founders approve a change, Then the affected entry is superseded in the log format and SPEC §2, §5, §7 and test 13 are updated to match.
 **Out of scope:** code.
 **Test plan:** review only.
 **Agent notes:** human decision; an agent may draft the text but must not merge without founder approval.
@@ -96,30 +97,30 @@
 ### [E0] E0-T1: Set up the monorepo and the web app shell
 `Type: task   ·   Priority: P0   ·   Estimate: M`
 `Labels: area/infra, milestone/M1`
-`Depends on: P-D25 approved`
+`Depends on: D25`
 **User story:** As a buyer, I want a web app to open so that I can start a protection.
-**Context:** SPEC §2 architecture, D14, D16, P-D25.
+**Context:** SPEC §2 architecture, D14, D16, D25.
 **Acceptance criteria (Given / When / Then):**
-- Given a fresh clone, When `npm install && npm test && npm run typecheck` run at the root, Then the existing 20 core tests pass and every workspace type-checks.
-- Given `npm run dev -w apps/web`, When opened, Then a page shows the banner "TEST NETWORK — TEST USDC ONLY".
+- Given a fresh clone, When `pnpm install && pnpm test && pnpm typecheck` run at the root, Then the existing 20 core tests pass and every workspace type-checks.
+- Given `pnpm --filter web dev`, When opened, Then a page shows the banner "TEST NETWORK — TEST USDC ONLY".
 - Given `apps/web`, When it imports `@parasol/core`, Then types resolve without a build step.
 **Out of scope:** any feature UI.
 **Test plan:** root scripts in CI later (E9-T1).
-**Agent notes:** add `workspaces` to root `package.json`; give `packages/core` a `package.json` named `@parasol/core`; create empty `packages/escrow-tw` and `packages/resolver`. Do not change any file under `packages/core/src` or `packages/core/test`.
+**Agent notes:** enable pnpm with `corepack enable`; add `pnpm-workspace.yaml` (`apps/*`, `packages/*`); replace `package-lock.json` with `pnpm-lock.yaml`; add `tsconfig.base.json` (current strict options) extended by every workspace; give `packages/core` a `package.json` named `@parasol/core`; create empty `packages/escrow-tw`, `packages/resolver` and `packages/db`; set `transpilePackages` in `apps/web/next.config.ts`. Do not change any file under `packages/core/src` or `packages/core/test`.
 
 ### [E0] E0-T2: Add the request book schema and database access
 `Type: task   ·   Priority: P0   ·   Estimate: M`
 `Labels: area/api, milestone/M1`
-`Depends on: E0-T1, P-D26 approved`
+`Depends on: E0-T1, D26`
 **User story:** As a buyer, I want my request and its bids stored so that the auction survives a page reload.
-**Context:** SPEC §3 domain model (`ProtectionRequest` incl. `exposure`, `Bid`, `Protection`, `Outcome`), P-D26.
+**Context:** SPEC §3 domain model (`ProtectionRequest` incl. `exposure`, `Bid`, `Protection`, `Outcome`), D26.
 **Acceptance criteria (Given / When / Then):**
 - Given the schema, When migrations run, Then tables exist for requests, bids, protections, shares, escrows (with Trustless Work contract id and status) and outcomes.
 - Given money and measured values, When stored, Then they are integer columns (`numeric` or `bigint`), never float.
 - Given PGlite in tests, When the repository functions run, Then create/read/update round-trips pass.
 **Out of scope:** API routes.
-**Test plan:** unit tests for the repository in `apps/web/lib/db/*.test.ts`.
-**Agent notes:** files `apps/web/lib/db/schema.ts`, `apps/web/lib/db/repo.ts`, `drizzle.config.ts`. `DATABASE_URL` from env only.
+**Test plan:** unit tests for the repository in `packages/db/test/*.test.ts`.
+**Agent notes:** files `packages/db/src/schema.ts`, `packages/db/src/repo.ts`, `packages/db/drizzle.config.ts`. `DATABASE_URL` from env only.
 
 ---
 
@@ -171,10 +172,10 @@
 `Labels: area/api, milestone/M1`
 `Depends on: E1-S2, E0-D1, E2-S3`
 **User story:** As a buyer, I want the auction to clear at one public price so that my protection starts fully funded.
-**Context:** SPEC §6, §7 "At clearing"; D4, D10, D12, D19, P-D21; PRD journey 5.1 step 8.
+**Context:** SPEC §6, §7 "At clearing"; D4, D10, D12, D19, D21; PRD journey 5.1 step 8.
 **Acceptance criteria (Given / When / Then):**
 - Given `now ≥ auctionEnd`, When anyone calls `POST /api/requests/:id/clear`, Then `clear()` runs and its inputs and result are published at `GET /api/requests/:id/clearing` with a SHA-256 of the canonical JSON.
-- Given a cleared result, When settlement runs, Then the buyer deposit is split as P-D21 says (fee, price shares, excess) and unused capacity returns to its backer.
+- Given a cleared result, When settlement runs, Then the buyer deposit is split as D21 says (fee, price shares, excess) and unused capacity returns to its backer.
 - Given `filledLimit < minFill`, When cleared, Then the request is `unfilled` and every escrow and the deposit are refunded.
 **Out of scope:** the price map.
 **Test plan:** integration with `InMemoryEscrow`; SPEC tests 1–4, 13.
@@ -198,9 +199,9 @@
 `Labels: area/escrow, milestone/M1`
 `Depends on: E1-S4, E2-S2, E2-S3`
 **User story:** As a buyer, I want my payout to arrive once the dispute window closes so that I am paid without filing anything.
-**Context:** SPEC §7; D11, P-D22; PRD journey 5.3 step 6.
+**Context:** SPEC §7; D11, D22; PRD journey 5.3 step 6.
 **Acceptance criteria (Given / When / Then):**
-- Given a triggered outcome and an expired window, When settlement runs, Then each accepted escrow is routed to the buyer (via dispute + arbiter resolution, P-D22) and the protection is `triggered`.
+- Given a triggered outcome and an expired window, When settlement runs, Then each accepted escrow is routed to the buyer (via dispute + arbiter resolution, D22) and the protection is `triggered`.
 - Given not triggered and `now ≥ termEnd`, When settlement runs, Then each escrow is released to its backer.
 - Given the window still open, When settlement runs, Then nothing moves.
 **Out of scope:** reconciliation (E5-S1).
@@ -226,9 +227,9 @@
 ### [E2] E2-S1: Create and fund an escrow through Trustless Work
 `Type: story   ·   Priority: P0   ·   Estimate: M`
 `Labels: area/escrow, milestone/M1`
-`Depends on: E0-S1, E0-S2, P-D27 approved`
+`Depends on: E0-S1, E0-S2, D27`
 **User story:** As a backer, I want my escrow created and funded from my own wallet so that Parasol never touches my USDC.
-**Context:** SPEC §2 escrow mapping, §13; D8, D19; P-D27.
+**Context:** SPEC §2 escrow mapping, §13; D8, D19; D27.
 **Acceptance criteria (Given / When / Then):**
 - Given a `ShareEscrowSpec`, When `prepareCreate` and `prepareFund` run, Then they return unsigned XDR from Trustless Work V2 with the roles confirmed in E0-S1.
 - Given a submitted tx hash, When `confirm` runs, Then the escrow state matches the chain.
@@ -244,7 +245,7 @@
 **User story:** As a backer, I want my collateral back when nothing triggered or my bid lost so that my capital is free again.
 **Context:** SPEC §2, §5 (withdraw), §6 (not accepted), §7 (expiry).
 **Acceptance criteria (Given / When / Then):**
-- Given a funded escrow, When `releaseToBacker` runs, Then the resolver marks, approves and releases the milestone and the backer's balance increases by the amount minus the Trustless Work fee (per P-D23).
+- Given a funded escrow, When `releaseToBacker` runs, Then the resolver marks, approves and releases the milestone and the backer's balance increases by the amount minus the Trustless Work fee (per D23).
 - Given an escrow not in `funded`, When called, Then it throws.
 **Out of scope:** payouts to the buyer.
 **Test plan:** unit with mock; testnet integration behind flag.
@@ -255,7 +256,7 @@
 `Labels: area/escrow, milestone/M1`
 `Depends on: E2-S1, E0-D1`
 **User story:** As a buyer, I want a triggered escrow routed to me with the evidence attached so that the payout is verifiable.
-**Context:** SPEC §2; D11, D19, P-D21, P-D22.
+**Context:** SPEC §2; D11, D19, D21, D22.
 **Acceptance criteria (Given / When / Then):**
 - Given a funded escrow and an outcome, When `payBuyer` runs, Then the resolver opens a dispute with the evidence hash and the arbiter's unsigned resolution XDR pays `[{ buyer, amount }]`.
 - Given a partial fill, When `splitRefund` runs, Then the resolution pays the unused part to the backer as E0-S1 allows.
@@ -286,7 +287,7 @@
 `Labels: area/web, milestone/M2`
 `Depends on: E1-S3`
 **User story:** As a buyer, I want to cancel a request nobody has bid on so that my deposit comes back.
-**Context:** SPEC §5; P-D21.
+**Context:** SPEC §5; D21.
 **Acceptance criteria (Given / When / Then):**
 - Given zero bids, When the buyer cancels, Then the request is `cancelled` and the deposit escrow is released to the buyer.
 - Given at least one bid, When cancel is called, Then 400.
@@ -357,7 +358,7 @@
 `Labels: area/resolver, milestone/M2`
 `Depends on: E1-S4`
 **User story:** As a backer, I want to challenge a wrong outcome with evidence so that a bad data read does not cost me my capital.
-**Context:** SPEC §7 dispute window; D7, D11, P-D22.
+**Context:** SPEC §7 dispute window; D7, D11, D22.
 **Acceptance criteria (Given / When / Then):**
 - Given an open window, When someone submits counter-evidence (text plus URL or file hash), Then it is stored, shown on the protection page and settlement waits for the arbiter.
 - Given a closed window, When submitted, Then 400.
@@ -386,9 +387,9 @@
 `Labels: area/escrow, milestone/M2`
 `Depends on: E1-S5, E0-D1`
 **User story:** As a backer, I want every on-chain movement checked against the rules so that a mismatch is caught the same day.
-**Context:** PRD §3 guardrails; SPEC §7; P-D23.
+**Context:** PRD §3 guardrails; SPEC §7; D23.
 **Acceptance criteria (Given / When / Then):**
-- Given settled protections, When `npm run reconcile` runs, Then for each escrow the on-chain amounts equal `distributePrice` / `settleShare` (net of the P-D23 fee) and any mismatch, payout without evidence or move on missing data is reported with a non-zero exit.
+- Given settled protections, When `pnpm reconcile` runs, Then for each escrow the on-chain amounts equal `distributePrice` / `settleShare` (net of the D23 fee) and any mismatch, payout without evidence or move on missing data is reported with a non-zero exit.
 **Out of scope:** alerting integrations.
 **Test plan:** unit with fixtures of chain data.
 **Agent notes:** `scripts/reconcile.ts`; read-only.
@@ -428,7 +429,7 @@
 **User story:** As a backer, I want realistic demo markets with several bidders so that I can see clearing, partial fills and unfilled requests.
 **Context:** SPEC §10.
 **Acceptance criteria (Given / When / Then):**
-- Given `npm run seed:testnet`, When it finishes, Then Palisades points, the Tarrazú farm and the Nicoya shop exist as requests with 4–5 test backer wallets bidding; one clears partially and one goes unfilled.
+- Given `pnpm seed:testnet`, When it finishes, Then Palisades points, the Tarrazú farm and the Nicoya shop exist as requests with 4–5 test backer wallets bidding; one clears partially and one goes unfilled.
 **Out of scope:** real addresses.
 **Test plan:** manual run plus a smoke test that reads the API.
 **Agent notes:** test wallet secrets in a local `.env.seed`, never committed.
@@ -560,7 +561,7 @@
 **Acceptance criteria (Given / When / Then):**
 - Given 20 facts JSONs across the three templates, When the eval runs, Then ≥ 95 % pass the validator and 100 % of failures fall back to the template.
 **Out of scope:** human rating.
-**Test plan:** `npm run eval:brief`.
+**Test plan:** `pnpm eval:brief`.
 **Agent notes:** cases in `apps/web/lib/ai/evals/`.
 
 ---
@@ -574,7 +575,7 @@
 **User story:** As a backer, I want every change tested before merge so that the rules I rely on cannot silently break.
 **Context:** D14.
 **Acceptance criteria (Given / When / Then):**
-- Given a pull request, When opened, Then GitHub Actions runs `npm ci`, `npm run typecheck` and `npm test` on Node 22 and reports a check.
+- Given a pull request, When opened, Then GitHub Actions runs `pnpm install --frozen-lockfile`, `pnpm typecheck` and `pnpm test` on Node 22 and reports a check.
 **Out of scope:** branch protection (repo admin sets it).
 **Test plan:** open a PR and see the check.
 **Agent notes:** `.github/workflows/ci.yml`.
@@ -676,4 +677,4 @@ graph LR
 
 | Safe for an AI coding agent as written | Needs a human |
 |---|---|
-| E0-T1, E0-T2, E1-T1, E1-S1, E1-S3, E1-S4, E1-S6, E2-S1–S3 (code; testnet runs need keys), E3-*, E4-*, E5-*, E6-S2, E6-S3, E7-*, E8-*, E9-T1, E9-S1, E9-S2, E9-T2 | **Keys and accounts:** E0-S1, E0-S2, E6-S1 (testnet wallets, Trustless Work API key, Freighter). **Decisions:** E0-D1 and P-D21–P-D27 (founders). **Signing:** the arbiter step in E1-S5 (a person's wallet). **Demo and legal copy:** E6-T1, any "not an insurer" or basis-risk wording. **Repo admin:** branch protection after E9-T1. |
+| E0-T1, E0-T2, E1-T1, E1-S1, E1-S3, E1-S4, E1-S6, E2-S1–S3 (code; testnet runs need keys), E3-*, E4-*, E5-*, E6-S2, E6-S3, E7-*, E8-*, E9-T1, E9-S1, E9-S2, E9-T2 | **Keys and accounts:** E0-S1, E0-S2, E6-S1 (testnet wallets, Trustless Work API key, Freighter). **Decisions:** E0-D1 and any change to D21–D27 (founders). **Signing:** the arbiter step in E1-S5 (a person's wallet). **Demo and legal copy:** E6-T1, any "not an insurer" or basis-risk wording. **Repo admin:** branch protection after E9-T1. |

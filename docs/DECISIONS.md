@@ -88,6 +88,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** a decentralized oracle network in v1 (time and cost); manual review (slow, not objective).
 - **Trade-off:** the resolver is a trusted key; it can only route an escrow to its own buyer or backer.
 - **Revisit when:** moving to a decentralized resolution layer (roadmap).
+- **Status:** partly superseded by D22 (the resolver posts outcomes and releases to backers; a separate arbiter key routes escrows to buyers and resolves disputes). Evidence, the 72 h window and fail closed stand.
 
 ### D12. Protocol fee: 5% of the price, at clearing
 - **Decision:** `feeBps` = 500 by default, sent to the platform address when the auction clears.
@@ -174,3 +175,53 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** anyone may buy on any location (third parties profit from a fire at a home they don't own; pushes classification toward event contracts or gaming); a cap on total limit per location across all buyers (blocks neighbours and apartment buildings with real, separate exposure).
 - **Trade-off:** at L0 exposure is declared, not proven, and several wallets can stack on one location until L1; the first run gains one form step.
 - **Revisit when:** counsel's first opinion arrives (D18), or L1 verifiers are in place.
+
+---
+
+## Money and settlement (continued)
+
+### D21. The buyer's deposit sits in its own escrow
+- **Decision:** at request time the buyer funds one Trustless Work escrow with the deposit (`limit × maxRateBps × termFraction`). At clearing it is resolved in one split: protocol fee to the platform address, price shares to the accepted backers pro rata, excess back to the buyer. If the request is unfilled or cancelled, the whole deposit goes back to the buyer.
+- **Why:** D1 and SPEC §13 say Parasol never holds funds; a deposit with no escrow would be custody. One escrow per request keeps the buyer's side as verifiable as the backers' side (D19).
+- **Alternatives rejected:** no deposit, the buyer signs the price at clearing (a buyer who walks away after clearing leaves backers' capital locked for nothing); deposit to a Parasol address (custody, contradicts D1).
+- **Trade-off:** one more escrow per request, and the clearing split pays several receivers in one resolution (to confirm on testnet, E0-S1). Fallback if it cannot: the deposit returns to the buyer at clearing and the buyer signs the price transfer within 24 h; if unpaid, the request is cancelled and all bid escrows are released.
+- **Revisit when:** the Trustless Work spike confirms or rules out multi-receiver resolution.
+
+### D22. A separate arbiter key resolves disputes; a person holds it in v1
+- **Decision:** the Trustless Work `disputeResolvers` role goes to an arbiter key distinct from every other role. The resolver service posts outcomes, opens disputes with the evidence hash and releases escrows to their backers; only the arbiter routes an escrow to a buyer, splits it, or resolves a challenge. Stage 1 (test network and demo): a founder signs in their own wallet at `/ops/arbiter`. Stage 2 (pilot): an automated arbiter, on a key and service separate from the resolver, signs uncontested cases once the dispute window closes; a panel of people signs contested ones. Stage 3 (scale): a decentralized resolution layer with bonded challenges (VISION §10, SPEC §15.2).
+- **Why:** Trustless Work V2 forbids the dispute resolver from holding any other role or opening a dispute, so one resolver key cannot do both. Splitting the keys means no single key can both announce an outcome and move the money.
+- **Alternatives rejected:** one resolver key for everything (rejected by Trustless Work); an automated arbiter from day one on the same server (separation only on paper); a decentralized layer now (time and cost for v1).
+- **Trade-off:** in stage 1 every payout, clearing split and partial refund waits for a person's signature (minutes in the demo; up to 24 h after the 72 h window in production); stage 2's automated arbiter can technically sign any case, so "uncontested only" is enforced by our code, not the contract.
+- **Revisit when:** the pilot starts (move to stage 2), or the decentralized resolution layer is chosen (stage 3).
+
+### D23. The receiving party bears the Trustless Work fee, shown before signing
+- **Decision:** Trustless Work's fee on each release or resolution (0.30 % per its docs, to confirm in E0-S1) comes out of the amount the receiver gets. The UI shows the net amount before every signature; the reconcile job checks amounts net of this fee.
+- **Why:** the protocol fee cannot absorb it: at a 4.2 % price and a 5 % protocol fee, Parasol earns 0.21 % of the limit, less than the 0.30 % Trustless Work charges. Hiding the fee would break "evidence in plain sight".
+- **Alternatives rejected:** Parasol pays the fee from the protocol fee (loses money on every protection); grossing up deposits so receivers get exact amounts (more math for every party, same cost).
+- **Trade-off:** a backer whose escrow returns gets back slightly less than they locked; the core's "sums match to the unit" holds before this fee (SPEC test 13).
+- **Revisit when:** Trustless Work changes its fee, or we move escrow to our own contracts.
+
+---
+
+## Engineering (continued)
+
+### D25. pnpm monorepo; Next.js route handlers are the API
+- **Decision:** one repository with pnpm workspaces: `apps/web` (Next.js App Router: screens plus thin route handlers that validate input with Zod and call the packages), `packages/core` (pure rules), `packages/escrow-tw` (Trustless Work adapter behind `EscrowPort`), `packages/resolver` (data adapters and fixture loading), `packages/db` (schema and repository, shared by the app and scripts), plus `scripts/` and `data/` (fixtures with source URL, retrieval time and SHA-256). One deployable unit. No Turborepo until build caching is needed.
+- **Why:** shared TypeScript with the core, one deployment for a 48-hour build, and clear boundaries: rules stay pure, the outside world sits behind adapters. pnpm refuses imports a package did not declare, which catches mistakes from AI coding agents early.
+- **Alternatives rejected:** npm workspaces (lets undeclared dependencies slip through); a separate Node service for the API (two deployments, CORS, more setup for no gain yet); a single app importing the core by relative path (couples the rules to the web app).
+- **Trade-off:** serverless time limits mean long data downloads run as scripts, not in requests; switching the package manager regenerates the lockfile once.
+- **Revisit when:** the resolver needs long-running jobs (live polling), or CI time makes build caching worth it.
+
+### D26. Postgres with Drizzle for application state
+- **Decision:** requests, bids, clearing results, escrow references and outcomes are stored in hosted Postgres (Neon via the Vercel Marketplace) through Drizzle ORM; tests and local development use PGlite. Money, rates and measured values are integer columns (`bigint`), never floating point. Money itself lives on chain, not in the database.
+- **Why:** the hackathon entry needs a public link that keeps state between requests; serverless file storage does not persist. Drizzle keeps the schema in TypeScript next to the core types.
+- **Alternatives rejected:** SQLite in a file (does not persist on serverless hosting); no database, rebuilt from the chain (requests and outcomes are not on chain; an indexer is too much for v1); Supabase (extras we do not need).
+- **Trade-off:** one more hosted account and a `DATABASE_URL` secret.
+- **Revisit when:** we move clearing or request storage on chain (D10).
+
+### D27. The escrow port is two-phase for anything a user signs
+- **Decision:** `EscrowPort` splits user-signed actions into `prepare*` calls that return unsigned XDR (`prepareCreate`, `prepareFund`, `prepareResolve` for the arbiter) and a `confirm(id, txHash)` that records the submitted transaction and checks the chain. Actions signed by the resolver's server key (`releaseToBacker`, `openDispute`) stay single calls that return the tx hash. `InMemoryEscrow` follows the same interface.
+- **Why:** the current `fund(id, from, amount)` implies the server can move a backer's money, which contradicts D8 and SPEC §13; Trustless Work returns unsigned XDR that the user's wallet signs. Making the signer visible in the types prevents that mistake everywhere.
+- **Alternatives rejected:** keeping the interface and passing XDR through a side channel (hides who signs); the browser calling Trustless Work directly (SPEC §13 keeps the Trustless Work API key on the server).
+- **Trade-off:** changes a working core interface; existing tests are adapted without changing what they check.
+- **Revisit when:** Trustless Work offers a client-safe key, or escrow moves to our own contracts.
