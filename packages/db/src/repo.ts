@@ -59,6 +59,9 @@ export type Outcome = {
   postedAt: number;
 };
 
+/** A stored outcome plus the end of its dispute window (unix seconds), fixed when it was posted. */
+export type OutcomeRecord = Outcome & { disputeWindowEndsAt?: number };
+
 export type NewProtection = {
   requestId: bigint;
   filledLimit: bigint;
@@ -67,7 +70,7 @@ export type NewProtection = {
   shares: ShareRecord[];
 };
 
-export type ProtectionRecord = NewProtection & { status: ProtectionStatus; outcome?: Outcome };
+export type ProtectionRecord = NewProtection & { status: ProtectionStatus; outcome?: OutcomeRecord };
 
 export type NewEscrow = {
   contractId: string;
@@ -356,6 +359,18 @@ export async function updateProtectionStatus(db: Db, requestId: bigint, status: 
   return (await getProtection(db, requestId))!;
 }
 
+/** Protections in request order, optionally filtered by status. */
+export async function listProtections(db: Db, status?: ProtectionStatus): Promise<ProtectionRecord[]> {
+  const rows = await db
+    .select({ requestId: protections.requestId })
+    .from(protections)
+    .where(status ? eq(protections.status, status) : undefined)
+    .orderBy(asc(protections.requestId));
+  const out: ProtectionRecord[] = [];
+  for (const r of rows) out.push((await getProtection(db, r.requestId))!);
+  return out;
+}
+
 export async function listShares(db: Db, requestId: bigint): Promise<ShareRecord[]> {
   const rows = await db
     .select({ backer: shares.backer, bidId: shares.bidId, amount: shares.amount })
@@ -367,8 +382,8 @@ export async function listShares(db: Db, requestId: bigint): Promise<ShareRecord
 
 type OutcomeRow = typeof outcomes.$inferSelect;
 
-function outcomeFromRow(o: OutcomeRow): Outcome {
-  const rec: Outcome = {
+function outcomeFromRow(o: OutcomeRow): OutcomeRecord {
+  const rec: OutcomeRecord = {
     triggered: o.triggered,
     evidenceRef: o.evidenceRef,
     dataVersion: o.dataVersion,
@@ -382,10 +397,12 @@ function outcomeFromRow(o: OutcomeRow): Outcome {
   if (observedValue !== undefined) rec.observedValue = observedValue;
   if (windowStartUtc !== undefined) rec.windowStartUtc = windowStartUtc;
   if (windowEndUtc !== undefined) rec.windowEndUtc = windowEndUtc;
+  if (o.disputeWindowEndsAt !== null) rec.disputeWindowEndsAt = toUnix(o.disputeWindowEndsAt);
   return rec;
 }
 
-export async function postOutcome(db: Db, requestId: bigint, o: Outcome): Promise<Outcome> {
+/** Stores an outcome once (write-once evidence); `disputeWindowEndsAt` is unix seconds. */
+export async function postOutcome(db: Db, requestId: bigint, o: Outcome, disputeWindowEndsAt?: number): Promise<OutcomeRecord> {
   assertInt(o.observedValue, 'observedValue');
   const rows = await db
     .insert(outcomes)
@@ -400,12 +417,13 @@ export async function postOutcome(db: Db, requestId: bigint, o: Outcome): Promis
       dataSha256: o.dataSha256,
       retrievedAtUtc: o.retrievedAtUtc,
       postedAt: toDate(o.postedAt),
+      disputeWindowEndsAt: disputeWindowEndsAt === undefined ? null : toDate(disputeWindowEndsAt),
     })
     .returning();
   return outcomeFromRow(one(rows, 'inserted outcome'));
 }
 
-export async function getOutcome(db: Db, requestId: bigint): Promise<Outcome | undefined> {
+export async function getOutcome(db: Db, requestId: bigint): Promise<OutcomeRecord | undefined> {
   const rows = await db.select().from(outcomes).where(eq(outcomes.requestId, requestId));
   return rows[0] ? outcomeFromRow(rows[0]) : undefined;
 }
@@ -446,6 +464,12 @@ export async function getEscrow(db: Db, contractId: string): Promise<EscrowRecor
   return rows[0] ? escrowFromRow(rows[0]) : undefined;
 }
 
+/** The escrow a bid funded (D19), if any. */
+export async function getEscrowByBid(db: Db, bidId: bigint): Promise<EscrowRecord | undefined> {
+  const rows = await db.select().from(escrows).where(eq(escrows.bidId, bidId));
+  return rows[0] ? escrowFromRow(rows[0]) : undefined;
+}
+
 export async function listEscrows(db: Db, requestId: bigint): Promise<EscrowRecord[]> {
   const rows = await db.select().from(escrows).where(eq(escrows.requestId, requestId)).orderBy(asc(escrows.createdAt), asc(escrows.contractId));
   return rows.map(escrowFromRow);
@@ -482,12 +506,6 @@ export async function getClearingResult(db: Db, requestId: bigint): Promise<Clea
   return r ? { requestId: r.requestId, inputs: r.inputs, result: r.result, sha256: r.sha256 } : undefined;
 }
 
-/** The bid escrow of one bid (D19), if it was created. */
-export async function getEscrowByBid(db: Db, bidId: bigint): Promise<EscrowRecord | undefined> {
-  const rows = await db.select().from(escrows).where(eq(escrows.bidId, bidId));
-  return rows[0] ? escrowFromRow(rows[0]) : undefined;
-}
-
 // ---------- arbiter actions (D22) ----------
 
 export type ArbiterDistribution = { to: string; amount: bigint };
@@ -500,7 +518,7 @@ export type NewArbiterAction = {
   evidenceRef: string;
 };
 
-export type ArbiterActionRecord = NewArbiterAction & { id: bigint; status: ArbiterActionStatus; txHash?: string; createdAt: number };
+export type ArbiterActionRecord = NewArbiterAction & { id: bigint; status: ArbiterActionStatus; txHash?: string; createdAt: number; submittedAt?: number };
 
 type ArbiterActionRow = typeof arbiterActions.$inferSelect;
 
@@ -516,6 +534,7 @@ function arbiterActionFromRow(r: ArbiterActionRow): ArbiterActionRecord {
     createdAt: toUnix(r.createdAt),
   };
   if (r.txHash !== null) rec.txHash = r.txHash;
+  if (r.submittedAt !== null) rec.submittedAt = toUnix(r.submittedAt);
   return rec;
 }
 
@@ -562,8 +581,23 @@ export async function listArbiterActions(
 export async function markArbiterActionSubmitted(db: Db, id: bigint, txHash: string): Promise<ArbiterActionRecord> {
   const rows = await db
     .update(arbiterActions)
-    .set({ status: 'submitted', txHash })
-    .where(eq(arbiterActions.id, id))
+    .set({ status: 'submitted', txHash, submittedAt: new Date() })
+    .where(and(eq(arbiterActions.id, id), eq(arbiterActions.status, 'pending')))
     .returning();
-  return arbiterActionFromRow(one(rows, `arbiter action ${id}`));
+  return arbiterActionFromRow(one(rows, `pending arbiter action ${id}`));
+}
+
+/** Pending arbiter actions, oldest first. */
+export async function listPendingArbiterActions(db: Db): Promise<ArbiterActionRecord[]> {
+  return listArbiterActions(db, { status: 'pending' });
+}
+
+/** Cancels a pending action (e.g. superseded before the arbiter signed). */
+export async function cancelArbiterAction(db: Db, id: bigint): Promise<ArbiterActionRecord> {
+  const rows = await db
+    .update(arbiterActions)
+    .set({ status: 'cancelled' })
+    .where(and(eq(arbiterActions.id, id), eq(arbiterActions.status, 'pending')))
+    .returning();
+  return arbiterActionFromRow(one(rows, `pending arbiter action ${id}`));
 }

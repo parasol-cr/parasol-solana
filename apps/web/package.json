@@ -17,6 +17,7 @@
     "@parasol/core": "workspace:*",
     "@parasol/db": "workspace:*",
     "@parasol/escrow-tw": "workspace:*",
+    "@parasol/resolver": "workspace:*",
     "@stellar/stellar-sdk": "17.4.0",
     "@stellar/varial-sdk": "7.0.0",
     "maplibre-gl": "6.16.0",

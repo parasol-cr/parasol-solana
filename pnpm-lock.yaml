@@ -44,6 +44,9 @@ importers:
       '@parasol/escrow-tw':
         specifier: workspace:*
         version: link:../../packages/escrow-tw
+      '@parasol/resolver':
+        specifier: workspace:*
+        version: link:../../packages/resolver
       '@stellar/stellar-sdk':
         specifier: 17.4.0
         version: 17.4.0

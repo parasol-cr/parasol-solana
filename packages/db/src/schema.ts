@@ -179,6 +179,8 @@ export const outcomes = pgTable('outcomes', {
   dataSha256: text('data_sha256').notNull(),
   retrievedAtUtc: text('retrieved_at_utc').notNull(),
   postedAt: instant('posted_at').notNull(),
+  // End of the dispute window, fixed when the outcome is posted (DISPUTE_WINDOW_SECONDS at that time).
+  disputeWindowEndsAt: instant('dispute_window_ends_at'),
   createdAt: createdAt(),
 });
 
@@ -204,6 +206,12 @@ export const arbiterActions = pgTable(
     txHash: text('tx_hash'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
+    submittedAt: instant('submitted_at'),
   },
-  (t) => [uniqueIndex('arbiter_actions_escrow_purpose_uq').on(t.escrowId, t.purpose), index('arbiter_actions_status_idx').on(t.status)],
+  (t) => [
+    uniqueIndex('arbiter_actions_escrow_purpose_uq').on(t.escrowId, t.purpose),
+    index('arbiter_actions_status_idx').on(t.status),
+    // At most one pending action per escrow: a resolution empties the escrow.
+    uniqueIndex('arbiter_actions_pending_escrow_uq').on(t.escrowId).where(sql`${t.status} = 'pending'`),
+  ],
 );
