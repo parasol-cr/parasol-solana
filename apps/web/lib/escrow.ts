@@ -3,6 +3,7 @@
 // - ESCROW_ADAPTER=memory (default): InMemoryEscrow, for tests and offline demos.
 // - ESCROW_ADAPTER=trustless-work: TrustlessWorkEscrow from @parasol/escrow-tw (E2-S1..S3), test network only.
 import { InMemoryEscrow, type EscrowPort } from '@parasol/core';
+import { TrustlessWorkEscrow, trustlessWorkConfigFromEnv } from '@parasol/escrow-tw';
 
 let instance: EscrowPort | undefined;
 
@@ -13,8 +14,12 @@ export function getEscrow(): EscrowPort {
     instance = new InMemoryEscrow(0, process.env.ARBITER_ADDRESS ?? 'arbiter');
     return instance;
   }
-  // TODO(E2-S1): wire `new TrustlessWorkEscrow(config)` from @parasol/escrow-tw here.
-  throw new Error(`escrow adapter "${adapter}" is not wired yet`);
+  if (adapter === 'trustless-work') {
+    // Variables documented in .env.example; refuses anything but the test network (D18).
+    instance = new TrustlessWorkEscrow(trustlessWorkConfigFromEnv(process.env));
+    return instance;
+  }
+  throw new Error(`unknown escrow adapter "${adapter}" (use memory or trustless-work)`);
 }
 
 /** Tests only: replace the escrow port (e.g. a fresh InMemoryEscrow per test). */
