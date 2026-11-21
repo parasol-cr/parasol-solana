@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   clear, protectionPrice, validateBid, distributePrice, settleShare, rollingSums,
-  evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, validateRequestTerms,
-  type Bid, type AuctionRequest, type FirePerimeter, type Outcome,
+  evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, validateRequestTerms, validateExposure,
+  type Bid, type AuctionRequest, type FirePerimeter, type Outcome, type ExposureRequest,
 } from '../src/index.js';
 
 const U = 1_000_000n; // 1 USDC in base units
@@ -159,5 +159,39 @@ describe('in-memory escrow mirrors the Trustless Work lifecycle', () => {
     await e.payBuyer(id, 'TEST-PERIM-1');
     expect(e.balances.get('buyer')).toBe(10n);
     await expect(e.releaseToBacker(id, 'x')).rejects.toThrow();
+  });
+});
+
+describe('buyer exposure (D24; tests 18–19)', () => {
+  const HOME: [number, number] = [-118.5265, 34.0459]; // synthetic point, not an address
+  const NEAR: [number, number] = [-118.5260, 34.0459]; // ~46 m east
+  const FAR: [number, number] = [-118.5150, 34.0459]; // ~1 km east
+  const ask = (limit: bigint, declared: bigint, point = HOME): ExposureRequest => ({
+    templateId: 'wildfire.perimeter', point, limit: limit * U, exposure: { kind: 'home', declaredValue: declared * U },
+  });
+
+  it('18. a request with limit above the declared value is rejected', () => {
+    expect(() => validateExposure(ask(500_001n, 500_000n), [])).toThrow(/declared value/);
+    expect(() => validateExposure(ask(500_000n, 500_000n), [])).not.toThrow();
+  });
+
+  it('19. the same wallet cannot stack beyond the declared value within 100 m; another wallet can', () => {
+    const mine = [{ templateId: 'wildfire.perimeter', point: NEAR, limit: 300_000n * U }];
+    expect(() => validateExposure(ask(250_000n, 500_000n), mine)).toThrow(/exceed/);
+    expect(() => validateExposure(ask(200_000n, 500_000n), mine)).not.toThrow(); // exactly at the cap
+    expect(() => validateExposure(ask(250_000n, 500_000n), [])).not.toThrow(); // another wallet: no active limits of its own
+  });
+
+  it('only the same template and location count toward the cap', () => {
+    const otherTemplate = [{ templateId: 'quake.magnitude_radius', point: HOME, limit: 500_000n * U }];
+    const elsewhere = [{ templateId: 'wildfire.perimeter', point: FAR, limit: 500_000n * U }];
+    expect(() => validateExposure(ask(500_000n, 500_000n), otherTemplate)).not.toThrow();
+    expect(() => validateExposure(ask(500_000n, 500_000n), elsewhere)).not.toThrow();
+  });
+
+  it('rejects unknown kinds and non-positive values', () => {
+    expect(() => validateExposure({ ...ask(1n, 1n), exposure: { kind: 'yacht' as never, declaredValue: U } }, [])).toThrow(/kind/);
+    expect(() => validateExposure(ask(0n, 1n), [])).toThrow(/limit/);
+    expect(() => validateExposure(ask(1n, 0n), [])).toThrow(/declared value must be positive/);
   });
 });

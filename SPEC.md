@@ -232,8 +232,8 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 17. The validator rejects a brief containing a number not in the JSON. *(not yet implemented)*
 
 **Exposure (D24)**
-18. A request with `limit > declaredValue` reverts. *(not yet implemented)*
-19. A second request from the same wallet, on the same template, within 100 m of an active one, reverts if the combined limit exceeds `declaredValue`; the same request from another wallet is accepted. *(not yet implemented)*
+18. A request with `limit > declaredValue` reverts.
+19. A second request from the same wallet, on the same template, within 100 m of an active one, reverts if the combined limit exceeds `declaredValue`; the same request from another wallet is accepted.
 
 ## 12. Data and licensing
 
