@@ -20,16 +20,17 @@ const ParasolTree = dynamic(() => import('./ParasolTree'), {
 export function HeroTree(props: Omit<ParasolTreeProps, 'onFail'>) {
   const [failed, setFailed] = useState(false);
   /*
-   * ?tree=clusters, ?tree=leaves, ?tree=rim or ?tree=solid picks the canopy for a preview, so
+   * ?tree=seedling, clusters, leaves, rim or solid picks the canopy for a preview, so
    * the variants can be compared on the live page before one is chosen.
    */
-  const [canopy, setCanopy] = useState<CanopyStyle>(props.canopy ?? 'clusters');
+  const [canopy, setCanopy] = useState<CanopyStyle>(props.canopy ?? 'seedling');
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get('tree');
-    if (asked === 'leaves' || asked === 'solid' || asked === 'rim' || asked === 'clusters') setCanopy(asked);
+    const styles: CanopyStyle[] = ['seedling', 'clusters', 'leaves', 'rim', 'solid'];
+    if (asked && (styles as string[]).includes(asked)) setCanopy(asked as CanopyStyle);
   }, []);
   return (
-    <div className="hero-tree" role="img" aria-label="Parasol logo: a tree whose canopy shades a young plant">
+    <div className="hero-tree" role="img" aria-label={canopy === 'seedling' ? 'A young plant opening its first leaves' : 'Parasol logo: a tree whose canopy shades a young plant'}>
       {failed ? (
         <img className="hero-tree__fallback" src="/brand/parasol-icon.webp" alt="" width={1254} height={1254} />
       ) : (

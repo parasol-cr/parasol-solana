@@ -304,6 +304,65 @@ const LIMB_PATHS = [
   [[0.58, 0.7], [0.88, 0.8, 0.03], [1.22, 0.84, 0]],
 ] as const;
 
+/**
+ * A seedling leaf as a sheet with real anatomy: an oval blade (a cotyledon is
+ * rounder than a true leaf), cupped, with a groove down the midrib and faint
+ * side veins pressed into it, the tip curling back, and a colour that deepens
+ * toward the base. Length along +Y from its base; `point` sharpens the tip for
+ * true leaves; `serration` nicks the edge.
+ */
+function buildSeedLeaf(opts: {
+  width: number;
+  cup: number;
+  curl: number;
+  point: number;
+  serration?: number;
+  base: string;
+  tip: string;
+}): THREE.BufferGeometry {
+  const nu = 28;
+  const nv = 16;
+  const positions: number[] = [];
+  const colours: number[] = [];
+  const indices: number[] = [];
+  const cBase = new THREE.Color(opts.base);
+  const cTip = new THREE.Color(opts.tip);
+  const c = new THREE.Color();
+  for (let iu = 0; iu <= nu; iu++) {
+    const u = iu / nu;
+    // Oval for a cotyledon (point near 0), lance-shaped for a true leaf (point near 1).
+    const shape = Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8 + 0.3 * opts.point)), 0.55 + 0.5 * opts.point);
+    const teeth = opts.serration ? 1 - opts.serration * Math.max(0, Math.sin(u * Math.PI * 9)) * u : 1;
+    const halfWidth = opts.width * 0.5 * shape * teeth;
+    for (let iv = 0; iv <= nv; iv++) {
+      const v = (iv / nv) * 2 - 1;
+      const midrib = -0.035 * Math.exp(-Math.pow(v / 0.1, 2)) * (1 - u * 0.6);
+      // Side veins: shallow grooves running out and up from the midrib.
+      const veins = -0.006 * Math.max(0, Math.cos((u * 5 - Math.abs(v) * 1.2) * Math.PI * 2)) * Math.abs(v) * (1 - u);
+      positions.push(v * halfWidth, u, opts.cup * v * v * (0.35 + u) + midrib + veins - opts.curl * u * u * u);
+      c.copy(cBase).lerp(cTip, Math.min(1, u * 1.2 + Math.abs(v) * 0.15));
+      colours.push(c.r, c.g, c.b);
+    }
+  }
+  for (let iu = 0; iu < nu; iu++) {
+    for (let iv = 0; iv < nv; iv++) {
+      const a = iu * (nv + 1) + iv;
+      const b = a + nv + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(colours, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** The seedling's frame: the plant alone, standing at the origin. */
+const SEEDLING_BOUNDS = { minX: -0.62, maxX: 0.62, minY: 0, maxY: 1.02 };
+const SEEDLING_STEM_TOP = 0.66;
+
 /** Roots spreading over the ground from the foot of the trunk, as in a drawn tree. */
 const ROOT_PATHS = [
   [[-0.02, 0.06], [-0.14, 0.01, 0.04], [-0.32, -0.005, 0.1]],
@@ -343,6 +402,15 @@ class TreeScene {
   // Both faces: the young plant's leaves are thin sheets, and their backs show as it turns.
   private plantMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
   private limbs = new THREE.Group();
+  private moundMat = new THREE.MeshMatcapMaterial();
+  private stemMat = new THREE.MeshMatcapMaterial();
+  /** Leaves carry their colour in their vertices; the matcap only lights them. */
+  private seedLeafMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide, vertexColors: true });
+  private moundMesh: THREE.Mesh | null = null;
+  private stemMesh: THREE.Mesh | null = null;
+  private budStalk: THREE.Mesh | null = null;
+  private cotyledons: Array<{ pivot: THREE.Group; side: number }> = [];
+  private trueLeaves: Array<{ pivot: THREE.Group; side: number }> = [];
   /** The purple canopy's clumps and, separately, the amber band's. */
   private clumpSets: Array<{ clumps: Clump[]; lobes: Lobe[]; fill: THREE.InstancedMesh; line: THREE.InstancedMesh; entrance: 'canopy' | 'streak' }> = [];
   private lineMat = new THREE.MeshBasicMaterial({ color: CLUMP_LINE, side: THREE.BackSide });
@@ -450,6 +518,17 @@ class TreeScene {
       mat.matcap = paintMatcap(colour);
       mat.needsUpdate = true;
     }
+    const seedPairs: Array<[THREE.MeshMatcapMaterial, string]> = [
+      [this.moundMat, '#E8D6B8'],
+      [this.stemMat, '#D98E1A'],
+      // Near white: the leaves' own vertex colours carry the palette.
+      [this.seedLeafMat, '#F4EEE6'],
+    ];
+    for (const [mat, colour] of seedPairs) {
+      mat.matcap?.dispose();
+      mat.matcap = paintMatcap(colour);
+      mat.needsUpdate = true;
+    }
     this.colourLeaves();
   }
 
@@ -475,6 +554,10 @@ class TreeScene {
 
   /** Everything that owns a buffer. Built once: the shape is the logo and does not change. */
   private build() {
+    if (this.cfg.canopy === 'seedling') {
+      this.buildSeedling();
+      return;
+    }
     const bounds = sceneBounds();
     const disc = groundDisc();
 
@@ -522,6 +605,118 @@ class TreeScene {
 
     this.place();
     this.updateCamera();
+  }
+
+  /**
+   * The seedling on its own, as the whole hero: a little mound of earth, a stem
+   * with the gentle S of a plant that has just pushed through, two fleshy
+   * cotyledons opening in the logo's V with a groove down each midrib, and the
+   * first true leaves unfolding between them. Leaves deepen in colour toward
+   * their base, like a living leaf in sun.
+   */
+  private buildSeedling() {
+    // Ground line, sized to the plant.
+    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.56, 0.006, 8, 160)), this.groundMat);
+    this.ground.rotation.x = Math.PI / 2;
+    this.model.add(this.ground);
+
+    // A low mound of earth where the stem comes through, in the ground line's soft cream.
+    const mound = new THREE.Mesh(this.track(new THREE.SphereGeometry(1, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2)), this.moundMat);
+    mound.scale.set(0.2, 0.045, 0.16);
+    this.moundMesh = mound;
+    this.model.add(mound);
+
+    const plant = this.sproutGroup;
+    const stem = new THREE.Mesh(
+      this.track(
+        buildTaperedTube(
+          [[0, -0.02], [0.014, 0.18, 0.006], [0.006, 0.4, -0.004], [-0.008, 0.56], [0, SEEDLING_STEM_TOP]],
+          0.034,
+          0.02,
+          0.012,
+        ),
+      ),
+      this.stemMat,
+    );
+    this.stemMesh = stem;
+    plant.add(stem);
+
+    // Cotyledons: rounder, fleshy, cupped.
+    const cotyledon = this.track(
+      buildSeedLeaf({ width: 0.62, cup: 0.16, curl: 0.1, point: 0.1, base: '#C97A0C', tip: '#FFC352' }),
+    );
+    for (const side of [1, -1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(0, SEEDLING_STEM_TOP - 0.01, 0);
+      const leaf = new THREE.Mesh(cotyledon, this.seedLeafMat);
+      leaf.scale.setScalar(side > 0 ? 0.42 : 0.46);
+      // Turned a little toward the viewer so the cup and its midrib show.
+      leaf.rotation.set(-0.3, side * 0.42, 0, 'YXZ');
+      pivot.add(leaf);
+      plant.add(pivot);
+      this.cotyledons.push({ pivot, side });
+    }
+
+    // First true leaves: smaller, pointed, finely toothed, unfolding from the centre.
+    const trueLeaf = this.track(
+      buildSeedLeaf({ width: 0.5, cup: 0.1, curl: 0.04, point: 0.95, serration: 0.12, base: '#B86A08', tip: '#FCA921' }),
+    );
+    const budStalk = new THREE.Mesh(
+      this.track(buildTaperedTube([[0, SEEDLING_STEM_TOP - 0.02], [0.004, SEEDLING_STEM_TOP + 0.05], [0, SEEDLING_STEM_TOP + 0.09]], 0.012, 0.007)),
+      this.stemMat,
+    );
+    plant.add(budStalk);
+    this.budStalk = budStalk;
+    for (const side of [1, -1]) {
+      const pivot = new THREE.Group();
+      pivot.position.set(0, SEEDLING_STEM_TOP + 0.08, 0);
+      const leaf = new THREE.Mesh(trueLeaf, this.seedLeafMat);
+      leaf.scale.setScalar(0.27);
+      leaf.rotation.set(-0.25, side * 0.5, 0, 'YXZ');
+      pivot.add(leaf);
+      plant.add(pivot);
+      this.trueLeaves.push({ pivot, side });
+    }
+    this.model.add(plant);
+
+    const b = SEEDLING_BOUNDS;
+    this.model.position.set(-(b.minX + b.maxX) / 2, -(b.minY + b.maxY) / 2, 0);
+    this.place();
+    this.updateCamera();
+  }
+
+  /** The seedling this frame: it pushes up, opens, and then moves in the air. */
+  private placeSeedling(e: { ground: number; trunk: number; canopy: number; sprout: number }, sway: number) {
+    const tiny = (v: number) => Math.max(0.001, v);
+    const t = this.swayTime;
+    this.ground.scale.set(tiny(e.ground), tiny(e.ground), 1);
+    this.groundMat.opacity = e.ground;
+    if (this.moundMesh) this.moundMesh.scale.set(0.2 * tiny(e.ground), 0.045 * tiny(e.ground), 0.16 * tiny(e.ground));
+
+    // The stem pushes up through the mound, and the whole plant bends a little in the air.
+    this.sproutGroup.scale.set(1, 1, 1);
+    if (this.stemMesh) this.stemMesh.scale.set(1, tiny(e.trunk), 1);
+    this.sproutGroup.rotation.z = Math.sin(t * 0.8) * sway * 1.6 + Math.sin(t * 2.1) * sway * 0.3;
+    this.sproutGroup.rotation.x = Math.sin(t * 0.6 + 1) * sway * 0.6;
+
+    // Cotyledons ride up with the stem, closed together, then open into the V.
+    const open = Math.min(1.1, e.canopy);
+    for (const c of this.cotyledons) {
+      c.pivot.position.y = (SEEDLING_STEM_TOP - 0.01) * Math.max(0.05, e.trunk);
+      const lean = 0.12 + (1.0 - 0.12) * open;
+      const flutter = Math.sin(t * 1.7 + c.side) * sway * 1.2;
+      c.pivot.rotation.set(0, 0, -c.side * (lean + flutter));
+      c.pivot.scale.setScalar(tiny(0.35 + 0.65 * Math.min(1, e.trunk * 1.2)));
+    }
+    // True leaves unfold last, from upright and tiny to a small open pair.
+    const unfold = e.sprout;
+    if (this.budStalk) this.budStalk.scale.set(1, tiny(unfold), 1);
+    for (const l of this.trueLeaves) {
+      l.pivot.position.y = (SEEDLING_STEM_TOP + 0.08) * Math.max(0.05, e.trunk) - 0.08 * (1 - unfold);
+      const lean = 0.05 + 0.32 * unfold + Math.sin(t * 2.3 + l.side * 2) * sway * 0.8;
+      l.pivot.rotation.set(0, 0, -l.side * lean);
+      l.pivot.scale.setScalar(tiny(unfold));
+    }
   }
 
   /**
@@ -744,6 +939,10 @@ class TreeScene {
     const e = entranceAt(this.elapsed, this.reducedMotion);
     const tiny = (v: number) => Math.max(0.001, v);
     const sway = clamp(this.cfg.sway, 0, 20, 4) * 0.004;
+    if (this.cfg.canopy === 'seedling') {
+      this.placeSeedling(e, this.reducedMotion ? 0 : sway);
+      return;
+    }
 
     this.ground.scale.set(tiny(e.ground), tiny(e.ground), 1);
     this.groundMat.opacity = e.ground;
@@ -842,7 +1041,11 @@ class TreeScene {
   /** Framed on the whole sculpture; the canopy's width is what has to fit. */
   private updateCamera() {
     const aspect = Math.max(1, this.width) / Math.max(1, this.height);
-    const b = sceneBounds();
+    const tree = sceneBounds();
+    const b =
+      this.cfg.canopy === 'seedling'
+        ? { ...SEEDLING_BOUNDS, width: SEEDLING_BOUNDS.maxX - SEEDLING_BOUNDS.minX, height: SEEDLING_BOUNDS.maxY - SEEDLING_BOUNDS.minY }
+        : tree;
     const size = clamp(this.cfg.sizePercent, 40, 160, 100) / 100;
     const spanX = (b.width * 1.12) / size;
     const spanY = (b.height * 1.5) / size;
@@ -912,6 +1115,10 @@ class TreeScene {
     }
     this.groundMat.dispose();
     this.leafMesh?.dispose();
+    for (const m of [this.moundMat, this.stemMat, this.seedLeafMat]) {
+      m.matcap?.dispose();
+      m.dispose();
+    }
     for (const set of this.clumpSets) {
       set.fill.dispose();
       set.line.dispose();
