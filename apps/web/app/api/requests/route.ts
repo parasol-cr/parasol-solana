@@ -2,6 +2,7 @@
 import { getDb } from '../../../lib/db';
 import { demoClockState } from '../../../lib/demo-clock';
 import { createRequestApi, listOpenRequestsApi, type ApiResult } from '../../../lib/requests-api';
+import { sessionAddress, walletGate } from '../../../lib/wallet-session';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -24,6 +25,11 @@ export async function POST(req: Request): Promise<Response> {
   } catch {
     return Response.json({ error: 'The request body must be JSON.' }, { status: 400 });
   }
+  // The buyer is the signed-in wallet (wallet login), so nobody can open a request in another account's name.
+  const denied = walletGate(req, (json as { buyer?: unknown } | null)?.buyer, 'buyer');
+  if (denied) return denied;
+  const signedIn = sessionAddress(req);
+  if (signedIn && json && typeof json === 'object' && !('buyer' in json)) (json as Record<string, unknown>).buyer = signedIn;
   return respond(async () => {
     // While the demo clock is on, the request is checked against demo time and tagged as a replay (D29).
     const clock = await demoClockState();

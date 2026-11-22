@@ -88,3 +88,12 @@
 .req__result {
   margin-top: var(--s-5);
 }
+
+.req__buyer {
+  display: grid;
+  gap: var(--s-1);
+  margin-block: var(--s-4);
+}
+.req__buyer p {
+  margin: 0;
+}

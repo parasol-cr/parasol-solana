@@ -36,7 +36,7 @@ const unixSeconds = z.number().int('must be whole unix seconds').positive('must 
 
 export const createRequestBody = z
   .object({
-    // TODO(E0-S2): the buyer comes from the connected Varial wallet and the request is signed by it.
+    // The route checks that the buyer is the signed-in wallet (lib/wallet-session.ts, walletGate).
     buyer: z.string().regex(/^G[A-Z2-7]{55}$/, 'must be a Stellar account address (G…, 56 characters)'),
     templateId: z.string().min(1, 'is required'),
     lat: degrees(90),
