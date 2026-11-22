@@ -5,18 +5,22 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./pglite": "./src/pglite.ts"
+    "./pglite": "./src/pglite.ts",
+    "./postgres": "./src/postgres.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit -p .",
     "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:migrate": "drizzle-kit migrate",
+    "db:migrate:deploy": "node scripts/migrate.ts"
   },
   "dependencies": {
+    "@electric-sql/pglite": "0.5.15",
     "drizzle-orm": "0.45.4",
-    "@electric-sql/pglite": "0.5.15"
+    "pg": "8.19.0"
   },
   "devDependencies": {
+    "@types/pg": "8.18.0",
     "drizzle-kit": "0.31.11"
   }
 }
