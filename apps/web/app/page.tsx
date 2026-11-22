@@ -46,7 +46,7 @@ export default function Home() {
         <div className="ps-container home-hero__inner">
           <div className="home-hero__copy">
             <span className="ps-eyebrow home-hero__eyebrow">
-              <ParasolMark size={14} /> Open risk market · Stellar test network
+              <ParasolMark size={16} tone="on-dark" /> Open risk market · Stellar test network
             </span>
             <h1 id="promise" className="home-hero__title">
               Parasol is not an insurer. <em>It is an open risk market.</em>

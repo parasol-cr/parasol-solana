@@ -3,10 +3,33 @@
 .home-hero {
   margin-top: calc(-1 * var(--s-10));
   padding-block: var(--s-16) var(--s-12);
-  border-bottom: 1px solid var(--line);
-  background:
-    radial-gradient(60rem 30rem at 85% -10%, var(--accent-soft), transparent 70%),
-    linear-gradient(var(--bg), var(--bg));
+  background: var(--brand-band);
+  color: var(--brand-band-ink);
+}
+.home-hero h1 {
+  color: var(--brand-band-ink);
+}
+/* On the aubergine plate the primary action is amber in both themes, like the header. */
+.home-hero .ps-btn--primary {
+  --btn-bg: var(--brand-amber);
+  --btn-border: var(--brand-amber);
+  --btn-ink: var(--brand-aubergine);
+}
+.home-hero .ps-btn--primary:hover:not(:disabled) {
+  --btn-bg: #fdbd55;
+  --btn-border: #fdbd55;
+  box-shadow: 0 8px 24px -10px rgb(252 169 35 / 0.6);
+}
+.home-hero .ps-btn--secondary {
+  --btn-bg: transparent;
+  --btn-ink: var(--brand-band-ink);
+  --btn-border: var(--brand-band-ink-2);
+}
+.home-hero .ps-btn--secondary:hover:not(:disabled) {
+  --btn-bg: var(--brand-band-hover);
+}
+.home-hero :focus-visible {
+  outline-color: var(--brand-amber);
 }
 .home-hero__inner {
   display: grid;
@@ -22,24 +45,25 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  color: var(--accent);
+  color: var(--brand-amber);
 }
 .home-hero__title {
   font-size: var(--text-hero);
+  font-weight: 700;
   line-height: 1.04;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin-bottom: var(--s-5);
   max-width: 18ch;
 }
 .home-hero__title em {
   display: block;
-  font-style: italic;
-  font-weight: 500;
-  color: var(--accent);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--brand-amber);
 }
 .home-hero__lede {
   font-size: var(--text-lg);
-  color: var(--ink-2);
+  color: var(--brand-band-ink-2);
   max-width: 38rem;
   margin-bottom: var(--s-8);
 }
@@ -54,11 +78,14 @@
   padding: var(--s-5);
   display: grid;
   gap: var(--s-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--brand-band-line);
+  border-radius: var(--radius-lg);
+  background: var(--brand-band-hover);
+  color: var(--brand-band-ink-2);
   font-size: var(--text-sm);
+}
+.home-hero__proofs strong {
+  color: var(--brand-band-ink);
 }
 .home-hero__proofs li {
   display: grid;
@@ -67,7 +94,7 @@
   align-items: start;
 }
 .home-hero__proofs svg {
-  color: var(--accent);
+  color: var(--brand-amber);
   margin-top: 2px;
 }
 
@@ -226,9 +253,10 @@
   height: 36px;
   margin-bottom: var(--s-3);
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--font-serif);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .home-step p {

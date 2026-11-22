@@ -76,7 +76,9 @@
   margin-top: 0;
 }
 .tpl__question {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
 }
@@ -100,7 +102,9 @@
   margin: 0;
 }
 .tpl__count-n {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   font-size: var(--text-xl);
   font-weight: 600;
 }

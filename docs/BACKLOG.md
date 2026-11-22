@@ -1,4 +1,4 @@
-# Parasol by Avantus — Work breakdown
+# Parasol — Work breakdown
 
 **Version:** 0.1 draft (21 Nov 2026) · **Builds on:** `SPEC.md` v5.1, `docs/DECISIONS.md` D1–D20 and D24, the existing `packages/core` (20 passing tests). Do not re-ticket what exists: `clear`, `protectionPrice`, `maxPriceDeposit`, `validateBid`, `distributePrice`, `settleShare`, `evaluateWildfire`, `evaluateRainRollingMax`, `evaluateQuake`, geo helpers, `validateRequestTerms`, `EscrowPort` and `InMemoryEscrow`.
 **Milestones:** M1 is the first public testnet release; M2 follows; M3–M4 form the roadmap.

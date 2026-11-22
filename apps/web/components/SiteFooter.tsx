@@ -7,7 +7,10 @@ export function SiteFooter() {
       <div className="ps-container ps-footer__inner">
         <div className="ps-footer__brand">
           <p className="ps-footer__name">
-            <ParasolMark size={20} /> Parasol by Avantus
+            <ParasolMark size={24} tone="on-dark" /> Parasol
+          </p>
+          <p className="ps-footer__tag">
+            <span>Open Risk Market</span> Let the bids price the risk
           </p>
           <p className="ps-footer__promise">
             Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows

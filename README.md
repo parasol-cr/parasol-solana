@@ -1,4 +1,4 @@
-# Parasol by Avantus
+# Parasol
 
 **Parasol is not an insurer. It is an open risk market. No policies, no adjusters: just public data and code.**
 
