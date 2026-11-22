@@ -4,6 +4,7 @@ import {
   getProtection,
   getRequest,
   listArbiterActions,
+  listBids,
   listDisputes,
   listEscrows,
   type ArbiterActionRecord,
@@ -15,7 +16,8 @@ import {
 } from '@parasol/db';
 import { windowOf } from './settlement';
 
-export type ShareView = { bidId: bigint; backer: string; amount: bigint; escrow?: EscrowRecord; payouts: Distribution[] };
+/** amount: filled at clearing; offered: the bid's capacity (D28: the unused part stays locked until settlement). */
+export type ShareView = { bidId: bigint; backer: string; amount: bigint; offered?: bigint; escrow?: EscrowRecord; payouts: Distribution[] };
 
 export type ProtectionView = {
   request: ProtectionRequestRecord;
@@ -35,6 +37,7 @@ export async function loadProtectionView(db: Db, escrow: EscrowPort, requestId: 
   if (!request || !protection) return undefined;
   const escrows = await listEscrows(db, requestId);
   const shares: ShareView[] = [];
+  const bids = await listBids(db, requestId);
   for (const s of protection.shares) {
     const e = escrows.find((x) => x.kind === 'bid' && x.bidId === s.bidId);
     let payouts: Distribution[] = [];
@@ -45,7 +48,9 @@ export async function loadProtectionView(db: Db, escrow: EscrowPort, requestId: 
         payouts = []; // the port may not know this escrow (e.g. a restarted in-memory adapter); the row status still shows
       }
     }
-    shares.push(e ? { ...s, escrow: e, payouts } : { ...s, payouts });
+    const offered = bids.find((b) => b.id === s.bidId)?.capacity;
+    const row: ShareView = { ...s, payouts, ...(offered !== undefined ? { offered } : {}) };
+    shares.push(e ? { ...row, escrow: e } : row);
   }
   const view: ProtectionView = { request, protection, shares, arbiterActions: await listArbiterActions(db, { requestId }), disputes: await listDisputes(db, requestId) };
   const source = TEMPLATE_INFO.find((t) => t.id === request.templateId)?.source;

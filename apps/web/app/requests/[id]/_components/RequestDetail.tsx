@@ -308,7 +308,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
       </header>
 
       <StatGroup label="Key figures" className="rq-stats">
-        <Stat label="Limit" value={<Money value={r.limit} maxFraction={0} />} hint={`Paid in full if the trigger fires`} />
+        <Stat label="Requested limit" value={<Money value={r.limit} maxFraction={6} />} hint="gross payout if filled and triggered" />
         <Stat label="Max rate" value={<Rate bps={r.maxRateBps} suffix={null} />} hint="a year, set by the buyer" />
         <Stat
           label={data.protection ? 'Clearing rate' : 'Indicative rate'}
@@ -415,7 +415,14 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                         <td>
                           {b.fill > 0n ? (
                             <Badge tone="ok" glyph="check">
-                              {b.fill === BigInt(b.capacity) ? 'Filled' : <>Partly · <Money value={b.fill.toString()} maxFraction={0} unit={null} /></>}
+                              {b.fill === BigInt(b.capacity) ? (
+                                'Filled'
+                              ) : (
+                                <>
+                                  Filled <Money value={b.fill.toString()} maxFraction={6} unit={null} /> of <Money value={b.capacity} maxFraction={6} unit={null} />
+                                  ; rest locked until settlement
+                                </>
+                              )}
                             </Badge>
                           ) : book.preview?.status === 'cleared' ? (
                             <Badge tone="neutral" glyph="arrow">
@@ -612,9 +619,9 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 )}
                 {data.protection ? (
                   <StatGroup label="Clearing result" className="rq-stats rq-stats--compact">
-                    <Stat label="Filled" value={<Money value={data.protection.filledLimit} maxFraction={0} />} />
-                    <Stat label="Rate" value={<Rate bps={data.protection.clearingRateBps} suffix={null} />} />
-                    <Stat label="Price" value={<Money value={data.protection.price} maxFraction={0} />} />
+                    <Stat label="Filled limit" value={<Money value={data.protection.filledLimit} maxFraction={6} />} />
+                    <Stat label="Clearing rate" value={<Rate bps={data.protection.clearingRateBps} suffix={null} />} hint="a year" />
+                    <Stat label="Price set at auction" value={<Money value={data.protection.price} maxFraction={6} />} hint="for the term" />
                   </StatGroup>
                 ) : null}
                 <Button variant={data.clearing ? 'secondary' : 'primary'} size="lg" onClick={() => void clearAuction()} busy={busy}>

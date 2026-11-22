@@ -321,3 +321,11 @@
   margin: 0 0 var(--s-3);
   font-size: var(--text-lg);
 }
+
+/* Partial fill: offered vs filled, unused capacity locked until settlement (E10-S3, D28). */
+.pv-locked {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  white-space: normal;
+}
