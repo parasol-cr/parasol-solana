@@ -42,7 +42,7 @@
   margin-bottom: var(--s-6);
 }
 .rq-stats--compact {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); /* wraps instead of overflowing at 320 px */
   gap: var(--s-2);
   margin: var(--s-3) 0;
 }
@@ -123,6 +123,8 @@
   margin: var(--s-2) 0 0;
 }
 .rq-table-wrap {
+  /* Contains the absolutely positioned .sr-only cells, which otherwise widen the page (WCAG 1.4.10). */
+  position: relative;
   overflow-x: auto;
   margin-inline: calc(-1 * var(--s-2));
 }
@@ -209,6 +211,7 @@ tr.is-out .rq-depth__bar {
 /* Ticket */
 .rq-ticket {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-5);
   box-shadow: var(--shadow-md);
 }
@@ -218,6 +221,7 @@ tr.is-out .rq-depth__bar {
 }
 .rq-form {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: var(--s-4);
   padding-top: var(--s-5);
   border-top: 1px solid var(--line);
@@ -369,4 +373,30 @@ li:not(.is-done):not(.is-current) .rq-steps__label {
   display: grid;
   gap: var(--s-2);
   margin-bottom: var(--s-5);
+}
+
+/* Risk brief (E8): label, text and source line */
+.rq-brief {
+  display: grid;
+  gap: var(--s-3);
+}
+.rq-brief__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+  margin: 0;
+}
+.rq-brief__why,
+.rq-brief__source {
+  color: var(--ink-2);
+  font-size: var(--text-xs);
+}
+.rq-brief__source {
+  margin: 0;
+}
+.rq-brief__text {
+  margin: 0;
+  max-width: 68ch;
+  line-height: 1.6;
 }

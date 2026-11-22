@@ -6,7 +6,7 @@
 // Layout: market header and key figures, the question with its data source and basis risk above the
 // book, a depth ladder showing which bids would fill if the auction ended now, and a sticky ticket on
 // the right for the one action that fits the current state (deposit, bid or clear).
-import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { clear as clearAuctionPreview, protectionPrice, templateInfo, type UnsignedTx } from '@parasol/core';
 import { USDC_DECIMALS, parseScaled } from '../../../../lib/units';
@@ -111,7 +111,7 @@ const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 
 /** While the auction is open the book refreshes on its own; funded bids from other backers appear without a reload. */
 const POLL_MS = 5_000;
 
-export function RequestDetail({ initial, history = null }: { initial: RequestDetailData; history?: HistoryView | null }) {
+export function RequestDetail({ initial, history = null, brief = null }: { initial: RequestDetailData; history?: HistoryView | null; brief?: ReactNode }) {
   const [data, setData] = useState(initial);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -369,8 +369,8 @@ export function RequestDetail({ initial, history = null }: { initial: RequestDet
               ) : null}
               <BidCurveChart curve={curve} idPrefix={`bc${r.id}`} />
             </div>
-            <div className="rq-coverage" aria-label={`Book covers ${coverage} % of the limit`}>
-              <div className="rq-coverage__bar">
+            <div className="rq-coverage">
+              <div className="rq-coverage__bar" aria-hidden="true">
                 <span style={{ width: `${coverage}%` }} />
               </div>
               <p className="rq-coverage__text">
@@ -443,6 +443,8 @@ export function RequestDetail({ initial, history = null }: { initial: RequestDet
           >
             <MarketVsHistory market={marketRate} history={history} />
           </Card>
+
+          {brief}
 
           <Card title="Where" eyebrow="Trigger circle" headingId="where">
             <div className="rq-map">

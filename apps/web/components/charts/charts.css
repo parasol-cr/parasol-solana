@@ -373,6 +373,8 @@
   font-weight: 500;
 }
 .pc-table-wrap {
+  /* Contains the absolutely positioned .sr-only cells, which otherwise widen the page (WCAG 1.4.10). */
+  position: relative;
   overflow-x: auto;
   margin-top: var(--s-2);
 }
