@@ -17,6 +17,7 @@ export type AuctionRequest = {
   maxRateBps: number;
   termStart: number;
   termEnd: number;
+  auctionEnd: number; // unix seconds; bids placed after it are invalid (E3-T1)
 };
 
 export type Share = { backer: string; bidId: bigint; amount: bigint };
@@ -46,18 +47,30 @@ export function maxPriceDeposit(req: AuctionRequest): bigint {
   return protectionPrice(req.limit, req.maxRateBps, req.termStart, req.termEnd);
 }
 
-export function validateBid(req: AuctionRequest, bid: Bid, auctionEnd: number): void {
+export function validateBid(req: AuctionRequest, bid: Bid): void {
   if (bid.capacity <= 0n) throw new Error('capacity must be positive');
   if (!Number.isInteger(bid.rateBps) || bid.rateBps <= 0) throw new Error('rate must be a positive integer');
   if (bid.rateBps > req.maxRateBps) throw new Error('rate above buyer maximum');
-  if (bid.placedAt > auctionEnd) throw new Error('auction closed');
+  if (bid.placedAt > req.auctionEnd) throw new Error('auction closed');
 }
 
 /**
  * Clears a request: cheapest bids first (ties by time, then id), fill up to the limit,
  * everyone accepted earns the rate of the last accepted bid.
+ * Throws if any bid in the book breaks `validateBid` (above `maxRateBps`, after `auctionEnd`, …) or two
+ * bids share an id, so the price can never exceed the buyer's deposit (E3-T1, fix C1).
  */
 export function clear(req: AuctionRequest, buyer: string, bids: Bid[]): ClearingResult {
+  const ids = new Set<bigint>();
+  for (const b of bids) {
+    try {
+      validateBid(req, b);
+    } catch (e) {
+      throw new Error(`invalid bid ${b.id} in the book: ${(e as Error).message}`);
+    }
+    if (ids.has(b.id)) throw new Error(`duplicate bid id ${b.id} in the book`);
+    ids.add(b.id);
+  }
   const sorted = [...bids].sort((a, b) =>
     a.rateBps !== b.rateBps ? a.rateBps - b.rateBps
       : a.placedAt !== b.placedAt ? a.placedAt - b.placedAt
@@ -88,6 +101,7 @@ export function clear(req: AuctionRequest, buyer: string, bids: Bid[]): Clearing
   }
 
   const price = protectionPrice(filledLimit, clearingRateBps, req.termStart, req.termEnd);
+  if (price > deposit) throw new Error('price above the buyer deposit'); // unreachable once every bid is valid
   const used = new Map(shares.map((s) => [s.bidId, s.amount]));
   const refunds: { to: string; amount: bigint; reason: 'unused_capacity' | 'excess_deposit' }[] = [];
   for (const b of bids) {

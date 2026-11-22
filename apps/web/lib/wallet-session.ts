@@ -151,3 +151,15 @@ export function walletGate(req: Request, claimed: unknown, role: 'buyer' | 'back
   }
   return undefined;
 }
+
+/**
+ * Who is acting on an existing bid or request (withdraw, cancel): the signed-in wallet. The handler then
+ * checks it against the bid's backer or the request's buyer. With the in-memory escrow and no session,
+ * `actor` is undefined (simulated wallets) and the ownership check is skipped.
+ */
+export function actingWallet(req: Request, role: 'buyer' | 'backer'): { actor: string | undefined } | { denied: Response } {
+  const signedIn = sessionAddress(req);
+  if (signedIn) return { actor: signedIn };
+  if (devWallets()) return { actor: undefined };
+  return { denied: Response.json({ error: `Connect your wallet first: only the ${role} can do this.` }, { status: 401 }) };
+}

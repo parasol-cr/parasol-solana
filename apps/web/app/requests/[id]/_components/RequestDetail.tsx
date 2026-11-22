@@ -21,6 +21,7 @@ import { Map } from '../../../../components/Map';
 import { Money, Rate } from '../../../../components/Money';
 import { Stat, StatGroup } from '../../../../components/Stat';
 import { countdown, utc } from './format';
+import { LifecycleActions } from './LifecycleActions';
 import { useWallet } from './useWallet';
 import './request.css';
 
@@ -146,7 +147,7 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
     const total = bids.reduce((s, b) => s + b.capacity, 0n);
     const preview = bids.length
       ? clearAuctionPreview(
-          { limit, minFill: BigInt(r.minFill), maxRateBps: r.maxRateBps, termStart: r.termStart, termEnd: r.termEnd },
+          { limit, minFill: BigInt(r.minFill), maxRateBps: r.maxRateBps, termStart: r.termStart, termEnd: r.termEnd, auctionEnd: r.auctionEnd },
           r.buyer,
           bids,
         )
@@ -161,7 +162,7 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
       return { ...b, cumulative: cum, fill: accepted.get(b.id) ?? 0n, width: pct(BigInt(b.capacity), maxCap) };
     });
     return { total, preview, rows };
-  }, [data.bids, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.buyer]);
+  }, [data.bids, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.auctionEnd, r.buyer]);
   const coverage = Math.min(100, pct(book.total, limit));
 
   // ---- deposit ----
@@ -575,6 +576,17 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
               </div>
             ) : null}
 
+            <LifecycleActions
+              base={base}
+              status={r.status}
+              buyer={r.buyer}
+              auctionOpen={auctionOpen}
+              cleared={data.clearing !== null}
+              bids={data.bids}
+              walletAddress={wallet.address}
+              busy={busy}
+              run={run}
+            />
             {message ? (
               <Callout tone={failed ? 'danger' : busy ? 'info' : 'ok'} role="status">
                 {message}
