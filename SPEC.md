@@ -191,7 +191,7 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 2. **Request:** pick a template, click a location, set threshold, limit, term and max rate. Shows the template's question and basis-risk note in plain words before signing. Asks "What is exposed" (home / farm / business), "Declared value" and the checkbox "I am exposed to this asset" (D24).
 3. **Request detail / bid:** risk brief, bid book (rate and capacity, anonymised addresses), bid form, countdown, "Clear" when the auction is over. Shows the badge "Exposure declared, not verified" (or "Verified" at L1) and "Active protection within 100 m: X USDC". Before a bid, warns that if it is the last one accepted and only partly filled, its unused capacity stays locked until settlement (D28).
 4. **Protection:** status, filled limit, clearing rate, shares, outcome with evidence, payouts.
-5. **Templates:** the three templates, their sources, basis-risk notes and how many protections use each.
+5. **Templates:** the templates open for requests (two, D31), their sources, basis-risk notes and how many protections use each.
 
 ## 10. Reference scenarios: three assets, three risks, one market
 
