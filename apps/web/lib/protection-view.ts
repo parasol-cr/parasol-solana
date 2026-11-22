@@ -4,9 +4,11 @@ import {
   getProtection,
   getRequest,
   listArbiterActions,
+  listDisputes,
   listEscrows,
   type ArbiterActionRecord,
   type Db,
+  type DisputeRecord,
   type EscrowRecord,
   type ProtectionRecord,
   type ProtectionRequestRecord,
@@ -23,6 +25,8 @@ export type ProtectionView = {
   deposit?: EscrowRecord;
   disputeWindowEndsAt?: number;
   arbiterActions: ArbiterActionRecord[];
+  /** Challenges to the outcome (E4-S4), oldest first. */
+  disputes: DisputeRecord[];
 };
 
 export async function loadProtectionView(db: Db, escrow: EscrowPort, requestId: bigint, fallbackWindowSeconds: number): Promise<ProtectionView | undefined> {
@@ -43,7 +47,7 @@ export async function loadProtectionView(db: Db, escrow: EscrowPort, requestId: 
     }
     shares.push(e ? { ...s, escrow: e, payouts } : { ...s, payouts });
   }
-  const view: ProtectionView = { request, protection, shares, arbiterActions: await listArbiterActions(db, { requestId }) };
+  const view: ProtectionView = { request, protection, shares, arbiterActions: await listArbiterActions(db, { requestId }), disputes: await listDisputes(db, requestId) };
   const source = TEMPLATE_INFO.find((t) => t.id === request.templateId)?.source;
   if (source) view.source = source;
   const deposit = escrows.find((x) => x.kind === 'deposit');

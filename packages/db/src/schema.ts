@@ -227,3 +227,30 @@ export const settings = pgTable('settings', {
   value: jsonb('value').notNull(),
   updatedAt: updatedAt(),
 });
+
+export const disputeStatus = pgEnum('dispute_status', ['open', 'dismissed', 'upheld']);
+
+/**
+ * A challenge to a posted outcome during the dispute window (E4-S4, SPEC §7). Anyone may file one with
+ * counter-evidence: text plus a URL and/or the SHA-256 of a file (files themselves are never stored).
+ * While any challenge is open, settlement waits for the arbiter's decision: 'dismissed' (the outcome
+ * stands) or 'upheld' (the outcome is overturned).
+ */
+export const disputes = pgTable(
+  'disputes',
+  {
+    id: bigserial('id', { mode: 'bigint' }).primaryKey(),
+    requestId: bigint('request_id', { mode: 'bigint' })
+      .notNull()
+      .references(() => outcomes.requestId),
+    text: text('text').notNull(),
+    url: text('url'),
+    fileSha256: text('file_sha256'),
+    submittedBy: text('submitted_by'), // optional Stellar address the challenger gives; not verified
+    status: disputeStatus('status').notNull().default('open'),
+    submittedAt: instant('submitted_at').notNull(),
+    resolvedAt: instant('resolved_at'),
+    createdAt: createdAt(),
+  },
+  (t) => [index('disputes_request_idx').on(t.requestId)],
+);

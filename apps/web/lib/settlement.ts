@@ -9,11 +9,13 @@ import {
   getProtection,
   getRequest,
   listArbiterActions,
+  listDisputes,
   listEscrows,
   postOutcome,
   updateEscrow,
   updateProtectionStatus,
   type Db,
+  type DisputeRecord,
   type EscrowRecord,
   type EscrowStatus,
   type OutcomeRecord,
@@ -85,6 +87,15 @@ export function windowOf(outcome: OutcomeRecord, fallbackSeconds: number): numbe
   return outcome.disputeWindowEndsAt === undefined ? fallbackSeconds : outcome.disputeWindowEndsAt - outcome.postedAt;
 }
 
+/**
+ * The outcome settlement acts on (E4-S4): the posted one, or its opposite once the arbiter upheld a
+ * challenge. Undefined while any challenge is still open, so nothing moves until the arbiter decides.
+ */
+export function effectiveOutcome(outcome: OutcomeRecord | undefined, disputes: DisputeRecord[]): OutcomeRecord | undefined {
+  if (!outcome || disputes.some((d) => d.status === 'open')) return undefined;
+  return disputes.some((d) => d.status === 'upheld') ? { ...outcome, triggered: !outcome.triggered } : outcome;
+}
+
 export type ShareSettlement = {
   bidId: bigint;
   backer: string;
@@ -106,10 +117,19 @@ export async function settleProtection(db: Db, escrow: EscrowPort, requestId: bi
   const request = await getRequest(db, requestId);
   const protection = request && (await getProtection(db, requestId));
   if (!request || !protection) throw new Error(`protection ${requestId} not found`);
-  const outcome = protection.outcome;
+  const disputes = await listDisputes(db, requestId);
+  const report: SettlementReport = { requestId, shares: [] };
+  if (disputes.some((d) => d.status === 'open')) {
+    // A challenge is open (E4-S4): settlement waits for the arbiter's decision.
+    for (const share of protection.shares) {
+      report.shares.push({ bidId: share.bidId, backer: share.backer, amount: share.amount, result: 'waiting', reason: 'challenged' });
+    }
+    report.protectionStatus = protection.status;
+    return report;
+  }
+  const outcome = effectiveOutcome(protection.outcome, disputes);
   const window = outcome ? windowOf(outcome, fallbackWindowSeconds) : fallbackWindowSeconds;
   const actions = await listArbiterActions(db, { requestId });
-  const report: SettlementReport = { requestId, shares: [] };
 
   for (const share of protection.shares) {
     const row: ShareSettlement = { bidId: share.bidId, backer: share.backer, amount: share.amount, result: 'waiting' };
@@ -188,7 +208,7 @@ export function statusAfterResolution(esc: EscrowRecord, distributions: Distribu
  */
 export async function refreshProtectionStatus(db: Db, requestId: bigint): Promise<string | undefined> {
   const protection = await getProtection(db, requestId);
-  const outcome = await getOutcome(db, requestId);
+  const outcome = effectiveOutcome(await getOutcome(db, requestId), await listDisputes(db, requestId));
   if (!protection || !outcome || protection.status !== 'active' || protection.shares.length === 0) return undefined;
   const escrows = await listEscrows(db, requestId);
   const shareEscrows = protection.shares.map((s) => escrows.find((e) => e.kind === 'bid' && e.bidId === s.bidId));

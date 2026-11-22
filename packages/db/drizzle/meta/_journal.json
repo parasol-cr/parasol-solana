@@ -36,6 +36,13 @@
       "when": 1795309603771,
       "tag": "0004_demo_clock",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795333290571,
+      "tag": "0005_disputes",
+      "breakpoints": true
     }
   ]
 }
