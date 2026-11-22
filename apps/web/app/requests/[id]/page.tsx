@@ -3,6 +3,7 @@
 import { notFound } from 'next/navigation';
 import { getRequestDetailApi, parseId } from '../../../lib/auction-api';
 import { getDb } from '../../../lib/db';
+import { ruleNow } from '../../../lib/demo-clock';
 import { RequestDetail, type RequestDetailData } from './_components/RequestDetail';
 
 export const dynamic = 'force-dynamic';
@@ -10,7 +11,7 @@ export const dynamic = 'force-dynamic';
 export default async function RequestPage({ params }: { params: Promise<{ id: string }> }) {
   const id = parseId((await params).id);
   if (id === undefined) notFound();
-  const res = await getRequestDetailApi(await getDb(), id, Math.floor(Date.now() / 1000));
+  const res = await getRequestDetailApi(await getDb(), id, await ruleNow());
   if (res.status !== 200) notFound();
   return <RequestDetail initial={res.body as RequestDetailData} />;
 }

@@ -1,7 +1,7 @@
 'use client';
 // Request screen (SPEC §9 screen 2, E1-S1). The template question and basis-risk note are shown
 // before the submit button; the buyer declares the exposure and confirms it (D24).
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Button } from '../../../components/Button';
 import { Callout } from '../../../components/Callout';
 import { Card } from '../../../components/Card';
@@ -9,6 +9,7 @@ import { Checkbox, Field, Fieldset, Input, Select } from '../../../components/Fi
 import { Map } from '../../../components/Map';
 import { REQUEST_TEMPLATES } from '../../../lib/request-templates';
 import { USDC_DECIMALS, parseScaled } from '../../../lib/units';
+import { useDemoClock } from '../../_demo/useDemoClock';
 import './request.css';
 
 const DAY = 86_400;
@@ -51,6 +52,16 @@ export default function NewRequestPage() {
   const [busy, setBusy] = useState(false);
 
   const template = REQUEST_TEMPLATES[templateId];
+
+  // While the demo clock is on (D29), default dates start from demo time, as the server checks them.
+  const clock = useDemoClock();
+  useEffect(() => {
+    if (!clock.enabled) return;
+    const demoNow = Math.floor(Date.now() / 1000) + clock.offsetSeconds;
+    setAuctionEnd(isoMinute(demoNow + 3 * DAY));
+    setTermStart(isoDate(demoNow + 18 * DAY));
+    setTermEnd(isoDate(demoNow + 18 * DAY + 365 * DAY));
+  }, [clock.enabled, clock.offsetSeconds]);
 
   async function submit(e: FormEvent) {
     e.preventDefault();
@@ -227,6 +238,11 @@ export default function NewRequestPage() {
         )}
 
         <div className="req__submit">
+          {clock.enabled && (
+            <Callout tone="warn" title="Replay.">
+              The demo clock is on: this request is checked against demo time and will be tagged REPLAY.
+            </Callout>
+          )}
           {/* TODO(D21, E1-S3): this becomes "Sign and fund deposit" once the Varial wallet and deposit escrow land. */}
           <Button type="submit" size="lg" busy={busy}>
             {busy ? 'Submitting…' : 'Submit request'}

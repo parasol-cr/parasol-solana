@@ -29,6 +29,13 @@
       "when": 1795302845350,
       "tag": "0003_settlement",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1795309603771,
+      "tag": "0004_demo_clock",
+      "breakpoints": true
     }
   ]
 }

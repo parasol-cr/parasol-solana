@@ -13,6 +13,7 @@ import { EmptyState } from '../components/EmptyState';
 import { Map, type MapMarker } from '../components/Map';
 import { Money, Rate } from '../components/Money';
 import { formatBps, formatDuration } from '../components/format';
+import { useRuleNow } from './_demo/useDemoClock';
 
 /** The fields of GET /api/requests this screen reads. */
 type OpenRequest = {
@@ -49,7 +50,7 @@ export function OpenRequests() {
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('all');
   const [selected, setSelected] = useState<string | null>(null);
-  const [now, setNow] = useState(() => Math.floor(Date.now() / 1000));
+  const now = useRuleNow(30_000); // demo time while the demo clock is on (D29)
 
   const load = useCallback(async () => {
     setError(null);
@@ -65,8 +66,6 @@ export function OpenRequests() {
 
   useEffect(() => {
     void load();
-    const t = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 30_000);
-    return () => clearInterval(t);
   }, [load]);
 
   const shown = useMemo(() => (requests ?? []).filter((r) => filter === 'all' || r.templateId === filter), [requests, filter]);

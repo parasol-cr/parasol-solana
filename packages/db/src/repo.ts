@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
-import { arbiterActions, bids, clearingResults, escrows, outcomes, protections, requests, shares } from './schema';
+import { arbiterActions, bids, clearingResults, escrows, outcomes, protections, requests, settings, shares } from './schema';
 
 // Any Drizzle Postgres database built with this schema (PGlite in tests, hosted Postgres later).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -38,9 +38,11 @@ export type NewProtectionRequest = {
   auctionEnd: number;
   depositEscrowId: string | null; // null until the deposit escrow exists (D21, E1-S3)
   exposure: { kind: ExposureKind; declaredValue: bigint; attestation?: Attestation };
+  /** Created while the demo clock was on (D29); defaults to false. */
+  replay?: boolean;
 };
 
-export type ProtectionRequestRecord = NewProtectionRequest & { id: bigint; status: RequestStatus };
+export type ProtectionRequestRecord = NewProtectionRequest & { id: bigint; status: RequestStatus; replay: boolean };
 
 export type NewBid = { requestId: bigint; backer: string; capacity: bigint; rateBps: number; placedAt: number };
 export type BidRecord = NewBid & { id: bigint };
@@ -161,6 +163,7 @@ function requestFromRow(r: RequestRow): ProtectionRequestRecord {
     depositEscrowId: r.depositEscrowId,
     exposure,
     status: r.status,
+    replay: r.replay,
   };
   if (r.threshold !== null) rec.threshold = r.threshold;
   return rec;
@@ -198,6 +201,7 @@ export async function createRequest(db: Db, req: NewProtectionRequest): Promise<
       attestationCapValue: a?.capValue ?? null,
       attestationExpiresAt: a ? toDate(a.expiresAt) : null,
       attestationSig: a?.sig ?? null,
+      replay: req.replay ?? false,
     })
     .returning();
   return requestFromRow(one(rows, 'inserted request'));
@@ -600,4 +604,33 @@ export async function cancelArbiterAction(db: Db, id: bigint): Promise<ArbiterAc
     .where(and(eq(arbiterActions.id, id), eq(arbiterActions.status, 'pending')))
     .returning();
   return arbiterActionFromRow(one(rows, `pending arbiter action ${id}`));
+}
+
+// ---------- settings (D29 demo clock) ----------
+
+/** The test-network demo clock: when enabled, the app's rule clock is real time + offsetSeconds. */
+export type DemoClockSetting = { enabled: boolean; offsetSeconds: number; updatedAt?: number };
+
+const DEMO_CLOCK_KEY = 'demo_clock';
+
+/** The stored demo clock; off with no offset when nothing is stored. */
+export async function getDemoClockSetting(db: Db): Promise<DemoClockSetting> {
+  const rows = await db.select().from(settings).where(eq(settings.key, DEMO_CLOCK_KEY));
+  const row = rows[0];
+  if (!row) return { enabled: false, offsetSeconds: 0 };
+  const v = row.value as { enabled?: unknown; offsetSeconds?: unknown };
+  const offsetSeconds = typeof v.offsetSeconds === 'number' && Number.isSafeInteger(v.offsetSeconds) ? v.offsetSeconds : 0;
+  return { enabled: v.enabled === true, offsetSeconds, updatedAt: toUnix(row.updatedAt) };
+}
+
+export async function setDemoClockSetting(db: Db, s: { enabled: boolean; offsetSeconds: number }): Promise<DemoClockSetting> {
+  assertInt(s.offsetSeconds, 'offsetSeconds');
+  const value = { enabled: s.enabled, offsetSeconds: s.offsetSeconds };
+  const rows = await db
+    .insert(settings)
+    .values({ key: DEMO_CLOCK_KEY, value })
+    .onConflictDoUpdate({ target: settings.key, set: { value, updatedAt: sql`now()` } })
+    .returning();
+  const row = one(rows, 'demo clock setting');
+  return { ...value, updatedAt: toUnix(row.updatedAt) };
 }

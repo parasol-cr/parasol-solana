@@ -113,6 +113,11 @@ export function ProtectionView({ view, now }: { view: View; now: number }) {
             {tb.label}
           </Badge>
           <StatusPill status={protection.status} label={STATUS_TEXT[protection.status]} />
+          {request.replay ? (
+            <Badge tone="warn" glyph="clock">
+              REPLAY
+            </Badge>
+          ) : null}
         </div>
         <h1 className="pv-head__title">
           {KIND[request.exposure.kind] ?? request.exposure.kind} protection <span className="pv-head__id">#{id}</span>

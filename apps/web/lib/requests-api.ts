@@ -85,7 +85,7 @@ function plainRule(templateId: string, message: string): string {
 }
 
 /** `POST /api/requests`: validates, checks exposure against the wallet's active limits and stores an open request. */
-export async function createRequestApi(db: Db, json: unknown, nowSeconds: number): Promise<ApiResult> {
+export async function createRequestApi(db: Db, json: unknown, nowSeconds: number, opts: { replay?: boolean } = {}): Promise<ApiResult> {
   const parsed = createRequestBody.safeParse(json);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
@@ -138,6 +138,7 @@ export async function createRequestApi(db: Db, json: unknown, nowSeconds: number
         // through the EscrowPort, and store its contract id here before the request is shown as open.
         depositEscrowId: null,
         exposure: b.exposure,
+        replay: opts.replay ?? false,
       });
     });
   } catch (e) {
@@ -175,5 +176,6 @@ export function toJson(r: ProtectionRequestRecord) {
     auctionEnd: r.auctionEnd,
     depositEscrowId: r.depositEscrowId,
     exposure: { kind: r.exposure.kind, declaredValue: r.exposure.declaredValue.toString() },
+    replay: r.replay,
   };
 }
