@@ -103,7 +103,7 @@ export const STATUS: Readonly<Record<string, StatusInfo>> = {
   cancelled: { label: 'Cancelled', tone: 'neutral', glyph: 'x' },
   // Protections
   active: { label: 'Active', tone: 'ok', glyph: 'lock' },
-  triggered: { label: 'Triggered', tone: 'warn', glyph: 'bolt' },
+  triggered: { label: 'Triggered', tone: 'accent', glyph: 'bolt' },
   not_triggered: { label: 'Not triggered', tone: 'neutral', glyph: 'dot' },
   expired: { label: 'Expired', tone: 'neutral', glyph: 'dot' },
   disputed: { label: 'Disputed', tone: 'danger', glyph: 'alert' },

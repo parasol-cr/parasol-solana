@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 type Mode = 'system' | 'light' | 'dark';
 
 /**
- * Wraps the preview in the proposed token scope, lets the reviewer flip light / dark / system, and plays each
+ * Wraps the reference page, lets the reviewer flip light / dark / system, and plays each
  * [data-reveal] block when it scrolls into view (charts build, panels rise). With reduced motion the content is
  * simply there; "Show motion" overrides that for review only.
  */
@@ -13,6 +13,16 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
   const [forceMotion, setForceMotion] = useState(false);
   const [reduced, setReduced] = useState(false);
   const root = useRef<HTMLDivElement>(null);
+
+  // The toggle previews the whole app: it sets data-theme on <html>, which globals.css honours both ways.
+  useEffect(() => {
+    const html = document.documentElement;
+    if (mode === 'system') delete html.dataset.theme;
+    else html.dataset.theme = mode;
+    return () => {
+      delete html.dataset.theme;
+    };
+  }, [mode]);
 
   useEffect(() => {
     const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -67,11 +77,11 @@ export function PreviewFrame({ children }: { children: ReactNode }) {
   };
 
   return (
-    <div ref={root} className="pds" data-mode={mode === 'system' ? undefined : mode} data-motion={forceMotion ? 'force' : undefined}>
+    <div ref={root} className="pds" data-motion={forceMotion ? 'force' : undefined}>
       <div className="pds-bar">
         <div className="ps-container pds-bar__inner">
           <p className="pds-bar__note">
-            Proposal for approval. Only this page uses the new tokens; the rest of the app keeps its current look.
+            Reference for builders. Tokens live in app/globals.css; the theme switch applies to the whole page.
           </p>
           <div className="pds-bar__tools">
             <div className="pds-seg" role="group" aria-label="Theme">

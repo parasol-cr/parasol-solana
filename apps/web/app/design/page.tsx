@@ -1,8 +1,5 @@
-// Living preview of the proposed brand design system (docs/DESIGN.md). Example data only; no fetching.
-// Phase 1: tokens are scoped to this page (see design.css) until the founder approves them.
+// Living reference of the Parasol design system (docs/DESIGN.md). Example data only; no fetching.
 import type { Metadata } from 'next';
-import '@fontsource-variable/montserrat/index.css';
-import '@fontsource-variable/inter/index.css';
 import { TEMPLATE_INFO } from '@parasol/core';
 import { Address } from '../../components/Address';
 import { Badge, GlyphIcon, STATUS, StatusPill, type Glyph } from '../../components/Badge';
@@ -20,7 +17,7 @@ import { MotionSamples, PreviewFrame, SettleDemo } from './PreviewFrame';
 import './design.css';
 
 export const metadata: Metadata = {
-  title: 'Design system · Parasol by Avantus',
+  title: 'Design system · Parasol',
   description: 'Brand tokens, type, components and chart styles of Parasol, an open risk market.',
 };
 
@@ -142,7 +139,7 @@ export default function DesignPage() {
                 <img src="/brand/parasol-mark-on-light.png" alt="Parasol mark in aubergine and amber" width={150} height={91} />
               </div>
               <figcaption>
-                <strong>Mark on cream or white.</strong> Derived variant, needs founder OK.
+                <strong>Mark on cream or white.</strong> Light surfaces, favicon.
               </figcaption>
             </figure>
             <figure className="pds-logo" data-reveal>
@@ -198,7 +195,7 @@ export default function DesignPage() {
           <h3>Semantic tokens</h3>
           <ChipList chips={SEMANTIC} />
           <h3>Status</h3>
-          <p className="ps-muted">Every status is an icon and words. Paid to buyer uses brand amber; Phase 2 also moves Triggered from warning to amber, because a trigger is the protection doing its job, not a fault.</p>
+          <p className="ps-muted">Every status is an icon and words. Triggered and Paid to buyer use brand amber: a trigger is the protection doing its job, not a fault.</p>
           <div className="pds-row" data-reveal>
             {Object.keys(STATUS).map((s) => (
               <StatusPill key={s} status={s} />

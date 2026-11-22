@@ -1,6 +1,6 @@
 # Parasol design system
 
-Status: **proposal for approval** (Phase 1). Nothing outside `/design` uses these tokens yet.
+Status: **approved and applied** (2026-11-21). Tokens live in `apps/web/app/globals.css`; components in `apps/web/components/`.
 Living preview: `/design` (run `corepack pnpm --filter web dev`, open http://localhost:3000/design).
 
 Sources: the founder's brand assets in `apps/web/public/brand/`, the product truth in VISION.md, SPEC.md and
@@ -44,16 +44,16 @@ Sampled from the files (dominant pixel clusters, not by eye):
 single-storey geometric `a`, round `o` and `s`, the flat-topped `t` and the wide proportions. Google Fonts,
 SIL Open Font License 1.1, self-hosted with `@fontsource-variable/montserrat`.
 
-Files and the variants Phase 2 will derive (same artwork, no redrawing):
+Files and the derived variants (same artwork, alpha-cut from the icon, no redrawing):
 
 | Variant | Use | Status |
 |---|---|---|
 | `parasol-icon.webp` (cream tree + amber seedling on aubergine) | app icon, favicon, social avatar | as delivered |
 | `parasol-lockup.webp` | OG image, README, slides | as delivered |
 | `parasol-banner.webp` | hero / social banner | as delivered |
-| Transparent mark, cream + amber | header and any aubergine or dark surface | to derive (alpha cut from the icon) |
-| Transparent mark, aubergine + amber | light surfaces (cards, print) | to derive, **needs founder OK** |
-| Monochrome mark (single ink) | one-colour print, forced-colors mode | to derive |
+| Transparent mark, cream + amber | header, footer, any aubergine or dark surface | `parasol-mark-on-dark.png` |
+| Transparent mark, aubergine + amber | light surfaces, favicon | `parasol-mark-on-light.png`, `app/icon.png` |
+| Monochrome mark (single ink) | one-colour print, forced-colors mode | `parasol-mark-mono.png` |
 
 Rules:
 
@@ -64,7 +64,7 @@ Rules:
   on cream or white. On photos, only over a solid aubergine plate.
 - **The seedling is always amber.** Never recolour it to a status colour, never animate the canopy closing.
 - Never stretch, rotate, outline, add shadows or glows, or set the wordmark in another face.
-- Product name: **Parasol**; endorsement **by Avantus** in body text size next to it, never larger.
+- Product name: **Parasol**, on its own (no endorsement line).
 - Tagline lockup: "Open Risk Market" (amber, Montserrat 600) over "Let the bids price the risk" (cream, 600).
   Product line, used in footers and about text: "Parasol is not an insurer. It is an open risk market."
 
@@ -231,8 +231,8 @@ chart has a table view and a hover tooltip; texture (45°/135° lines) is availa
 
 ## 6. Components (what changes in Phase 2)
 
-- **Header**: aubergine band in both themes, transparent cream mark + "Parasol" in Montserrat 700 + "by
-  Avantus", nav in cream; the test-network tape above it.
+- **Header**: aubergine band in both themes, transparent cream mark + "Parasol" in Montserrat 700, nav in
+  cream; the test-network tape above it.
 - **Buttons**: primary (accent), secondary (surface + strong line), ghost (link colour), danger. 44 px tall
   (36 px small), radius 10 px, Inter 600.
 - **Cards**: white / plum surface, 1 px line, radius 16 px, no coloured side borders, never nested.

@@ -87,7 +87,9 @@
 
 /* The question */
 .rq-question {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
   margin: var(--s-2) 0 var(--s-3);
@@ -273,10 +275,12 @@ tr.is-out .rq-depth__bar {
   font-size: var(--text-sm);
 }
 .rq-quote strong {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   font-size: var(--text-2xl);
   line-height: 1.2;
-  color: var(--accent);
+  color: var(--ink);
 }
 .rq-form .ps-btn--lg {
   width: 100%;
