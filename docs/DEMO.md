@@ -27,6 +27,32 @@ node scripts/e2e/palisades-replay.ts setup
 node scripts/e2e/palisades-replay.ts clear
 ```
 
+## Public deployment (testnet)
+
+The demo can run on **https://parasol-six.vercel.app** (Vercel + Neon, `ESCROW_ADAPTER=trustless-work`, deployed from `m1-foundations`). The three scenarios are already seeded there up to clearing (22 Nov 2026):
+
+| Request | Scenario | State |
+|---|---|---|
+| `/requests/1` | Palisades wildfire | Cleared at 4 %; outcome and payout to show live |
+| `/requests/2` | Tarrazú rainfall | Cleared; outcome and payout to show live |
+| `/requests/3` | Nicoya earthquake | Cleared; outcome and payout to show live |
+
+Before the demo, sign the three pending `deposit_split` actions at `/ops/arbiter` (Varial, **Arbiter** account, **Test Net**). The live steps run against the public URL by setting `PARASOL_BASE_URL` in the same PowerShell window first:
+
+```powershell
+$env:PARASOL_BASE_URL = 'https://parasol-six.vercel.app'
+```
+
+```powershell
+node scripts/e2e/palisades-replay.ts outcome
+```
+
+```powershell
+node scripts/e2e/palisades-replay.ts settle
+```
+
+Then sign the payouts at `https://parasol-six.vercel.app/ops/arbiter` and turn the clock off with `node scripts/e2e/palisades-replay.ts off`. The demo clock on the public app needs the operator token (`RESOLVER_TOKEN`), which the scripts send. After any new merge, production must be redeployed (Vercel's production branch is still `main`). The local replay state from the 21 Nov runs is backed up in `.local-data/replay-state-local/`.
+
 ## The 90 seconds
 
 | Time | Screen | What you do | What you say |
