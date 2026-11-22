@@ -3,6 +3,7 @@ import { BPS, impliedAnnualPercent, protectionPrice } from '@parasol/core';
 import { ButtonLink } from '../components/Button';
 import { GlyphIcon } from '../components/Badge';
 import { ParasolMark } from '../components/ParasolMark';
+import { HeroTree } from '../components/hero/HeroTree';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
 
@@ -46,7 +47,7 @@ export default function Home() {
         <div className="ps-container home-hero__inner">
           <div className="home-hero__copy">
             <span className="ps-eyebrow home-hero__eyebrow">
-              <ParasolMark size={16} tone="on-dark" /> Open risk market · Stellar test network
+              <ParasolMark size={16} tone="on-light" /> Open risk market · Stellar test network
             </span>
             <h1 id="promise" className="home-hero__title">
               Parasol is not an insurer. <em>It is an open risk market.</em>
@@ -63,6 +64,9 @@ export default function Home() {
                 Back a request
               </ButtonLink>
             </div>
+          </div>
+          <div className="home-hero__art">
+            <HeroTree />
           </div>
           <ul className="home-hero__proofs" aria-label="What you can check yourself">
             <li>

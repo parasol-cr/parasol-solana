@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest';
+import {
+  CROWN_PIVOT,
+  ENTRANCE_SECONDS,
+  OUTLINES,
+  SPROUT_PIVOT,
+  STREAK_PIVOT,
+  boundsOf,
+  canopyDepth,
+  clamp,
+  entranceAt,
+  groundDisc,
+  sceneBounds,
+} from './treeLayout';
+
+describe('Parasol tree layout', () => {
+  it('keeps the logo proportions: a canopy far wider than the tree is tall', () => {
+    const b = sceneBounds();
+    expect(b.minY).toBe(0);
+    expect(b.width / b.height).toBeGreaterThan(1.6);
+    expect(b.width / b.height).toBeLessThan(2.1);
+  });
+
+  it('puts the young plant under the sweep of the canopy, on the ground', () => {
+    const canopy = boundsOf(OUTLINES.canopy);
+    const sprout = boundsOf(OUTLINES.sprout);
+    expect(sprout.minY).toBeCloseTo(0, 2);
+    expect(sprout.maxY).toBeLessThan(canopy.minY);
+    expect(sprout.minX).toBeGreaterThan(boundsOf(OUTLINES.trunk).minX);
+    expect(sprout.maxX).toBeLessThan(canopy.maxX);
+    const disc = groundDisc();
+    expect(sprout.maxX).toBeLessThan(disc.x + disc.radius);
+    expect(boundsOf(OUTLINES.trunk).minX).toBeGreaterThan(disc.x - disc.radius);
+  });
+
+  it('pivots each moving part where it meets the rest of the tree', () => {
+    const trunk = boundsOf(OUTLINES.trunk);
+    expect(CROWN_PIVOT.y).toBeGreaterThan(trunk.maxY - 0.05);
+    expect(CROWN_PIVOT.x).toBeGreaterThan(trunk.minX);
+    expect(STREAK_PIVOT.x).toBeCloseTo(boundsOf(OUTLINES.streak).minX, 1);
+    const sprout = boundsOf(OUTLINES.sprout);
+    expect(SPROUT_PIVOT.x).toBeGreaterThan(sprout.minX);
+    expect(SPROUT_PIVOT.x).toBeLessThan(sprout.maxX);
+  });
+
+  it('makes the canopy thick over the crown and thin at the hooked tip', () => {
+    const c = boundsOf(OUTLINES.canopy);
+    expect(canopyDepth(c.minX)).toBeGreaterThan(canopyDepth(c.maxX) * 3);
+    expect(canopyDepth(c.minX + 0.1)).toBeCloseTo(canopyDepth(c.minX));
+  });
+
+  it('runs the entrance in order: ground, trunk, canopy, amber band, young plant last', () => {
+    const at = (s: number) => entranceAt(s);
+    expect(at(0).ground).toBe(0);
+    expect(at(0.5).ground).toBe(1);
+    expect(at(0.5).trunk).toBeGreaterThan(0);
+    expect(at(0.5).canopy).toBe(0);
+    expect(at(1.2).canopy).toBeGreaterThan(0);
+    expect(at(1.2).streak).toBe(0);
+    expect(at(1.7).streak).toBeGreaterThan(0);
+    expect(at(1.7).sprout).toBe(0);
+    const end = at(ENTRANCE_SECONDS);
+    expect(end.done).toBe(true);
+    expect([end.ground, end.trunk, end.canopy, end.streak, end.sprout].every((v) => v === 1)).toBe(true);
+  });
+
+  it('skips the entrance when the visitor prefers reduced motion', () => {
+    const e = entranceAt(0, true);
+    expect(e.done).toBe(true);
+    expect(e.canopy).toBe(1);
+    expect(e.sprout).toBe(1);
+  });
+
+  it('clamps props it cannot use', () => {
+    expect(clamp(99, 0, 20, 4)).toBe(20);
+    expect(clamp(Number.NaN, 0, 20, 4)).toBe(4);
+  });
+});
