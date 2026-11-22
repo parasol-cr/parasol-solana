@@ -8,7 +8,6 @@ import {
   AUTO_ROTATE_AMPLITUDE,
   CROWN_PIVOT,
   OUTLINES,
-  SPROUT_DEPTH,
   SPROUT_FORWARD,
   SPROUT_PIVOT,
   STREAK_DEPTH,
@@ -207,6 +206,98 @@ function buildLeafSheet(width: number): THREE.BufferGeometry {
   return geo;
 }
 
+/**
+ * A tube swept along a smooth curve through `points`, tapering from `r0` at the
+ * first point to `r1` at the last, with a flare at the foot when `flare` is set.
+ * Rings are cut square to the curve (Frenet frames), so a branch that leans
+ * keeps its full width.
+ */
+function buildTaperedTube(
+  points: ReadonlyArray<readonly [number, number, number?]>,
+  r0: number,
+  r1: number,
+  flare = 0,
+): THREE.BufferGeometry {
+  const curve = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z ?? 0)));
+  const rings = 40;
+  const sides = 14;
+  const frames = curve.computeFrenetFrames(rings, false);
+  const positions: number[] = [];
+  const indices: number[] = [];
+  const p = new THREE.Vector3();
+  for (let i = 0; i <= rings; i++) {
+    const f = i / rings;
+    curve.getPointAt(f, p);
+    const r = r0 + (r1 - r0) * f + flare * Math.pow(1 - f, 8);
+    const n = frames.normals[i]!;
+    const b = frames.binormals[i]!;
+    for (let j = 0; j <= sides; j++) {
+      const a = (j / sides) * Math.PI * 2;
+      const c = Math.cos(a) * r;
+      const sn = Math.sin(a) * r;
+      positions.push(p.x + n.x * c + b.x * sn, p.y + n.y * c + b.y * sn, p.z + n.z * c + b.z * sn);
+    }
+  }
+  for (let i = 0; i < rings; i++) {
+    for (let j = 0; j < sides; j++) {
+      const a = i * (sides + 1) + j;
+      const b = a + sides + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/**
+ * A petal-shaped leaf for the young plant: a teardrop sheet, widest past the
+ * middle, cupped so its inside catches the light and its tip curling back, the
+ * way a seedling's first leaves open. Length along +Y from its base.
+ */
+function buildPetal(width: number, cup: number, curl: number): THREE.BufferGeometry {
+  const nu = 16;
+  const nv = 10;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let iu = 0; iu <= nu; iu++) {
+    const u = iu / nu;
+    const halfWidth = width * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.75)), 0.7);
+    for (let iv = 0; iv <= nv; iv++) {
+      const v = (iv / nv) * 2 - 1;
+      positions.push(v * halfWidth, u, cup * v * v * (0.4 + u) - curl * u * u * u);
+    }
+  }
+  for (let iu = 0; iu < nu; iu++) {
+    for (let iv = 0; iv < nv; iv++) {
+      const a = iu * (nv + 1) + iv;
+      const b = a + nv + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/*
+ * The trunk as a living tree draws it: a main stem with a flared foot rising to
+ * the crown, and the branch the logo forks off toward the sweep. Points follow
+ * the logo's trunk (logo units, see logoShapes.ts).
+ */
+const TRUNK_PATH = [[0.0, 0], [-0.01, 0.12], [0.02, 0.3], [0.08, 0.5], [0.07, 0.7]] as const;
+const BRANCH_PATH = [[0.07, 0.44], [0.2, 0.56], [0.38, 0.64], [0.6, 0.7]] as const;
+/** Limbs reaching up into the leaves, seen through the gaps between them. */
+const LIMB_PATHS = [
+  [[0.07, 0.66], [-0.1, 0.8, 0.03], [-0.36, 0.88, -0.02]],
+  [[0.07, 0.66], [0.12, 0.84, -0.03], [0.2, 1.02, 0.02]],
+  [[0.58, 0.7], [0.88, 0.8, 0.03], [1.22, 0.84, 0]],
+] as const;
+
 export type SceneConfig = {
   canopy: CanopyStyle;
   tint: string;
@@ -231,7 +322,9 @@ class TreeScene {
 
   private treeMat = new THREE.MeshMatcapMaterial();
   private accentMat = new THREE.MeshMatcapMaterial();
-  private plantMat = new THREE.MeshMatcapMaterial();
+  // Both faces: the young plant's leaves are thin sheets, and their backs show as it turns.
+  private plantMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
+  private limbs = new THREE.Group();
   private groundMat = new THREE.MeshBasicMaterial({ transparent: true });
   /*
    * Leaves are lit by a matcap painted in their palette colour, and each one
@@ -256,7 +349,7 @@ class TreeScene {
   private geometries: THREE.BufferGeometry[] = [];
 
   private ground = new THREE.Mesh();
-  private trunk = new THREE.Mesh();
+  private trunk: THREE.Object3D = new THREE.Mesh();
   private canopyGroup = new THREE.Group();
   private streakGroup = new THREE.Group();
   private sproutGroup = new THREE.Group();
@@ -370,7 +463,15 @@ class TreeScene {
     this.model.add(this.ground);
 
     // Trunk with its fork, grown from the ground up.
-    this.trunk = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.trunk, () => TRUNK_DEPTH, { x: 0, y: 0 })), this.treeMat);
+    if (this.cfg.canopy === 'leaves') {
+      // A round, tapering trunk and branch: the realistic tree under real leaves.
+      const trunk = new THREE.Group();
+      trunk.add(new THREE.Mesh(this.track(buildTaperedTube(TRUNK_PATH, 0.085, 0.045, 0.07)), this.treeMat));
+      trunk.add(new THREE.Mesh(this.track(buildTaperedTube(BRANCH_PATH, 0.045, 0.02)), this.treeMat));
+      this.trunk = trunk;
+    } else {
+      this.trunk = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.trunk, () => TRUNK_DEPTH, { x: 0, y: 0 })), this.treeMat);
+    }
     this.model.add(this.trunk);
 
     this.canopyGroup.position.set(CROWN_PIVOT.x, CROWN_PIVOT.y, 0);
@@ -382,12 +483,8 @@ class TreeScene {
     }
 
     // The young plant, a little in front of the trunk so it stays under the canopy as the tree turns.
-    const sprout = new THREE.Mesh(
-      this.track(extrudeOutline(OUTLINES.sprout, () => SPROUT_DEPTH, SPROUT_PIVOT)),
-      this.plantMat,
-    );
+    this.buildSprout();
     this.sproutGroup.position.set(SPROUT_PIVOT.x, SPROUT_PIVOT.y, SPROUT_FORWARD);
-    this.sproutGroup.add(sprout);
     this.model.add(this.sproutGroup);
 
     // The pivot turns about the middle of what the camera frames.
@@ -395,6 +492,43 @@ class TreeScene {
 
     this.place();
     this.updateCamera();
+  }
+
+  /**
+   * The young plant: a slender stem, two cupped petal-shaped leaves opening in
+   * the logo's V, and a closed bud between them, so it reads as a seedling about
+   * to flower rather than as a flat symbol.
+   */
+  private buildSprout() {
+    const stemTop = 0.25;
+    const stem = new THREE.Mesh(
+      this.track(buildTaperedTube([[0, 0], [0.012, 0.08], [-0.004, 0.15], [0, stemTop]], 0.016, 0.01, 0.006)),
+      this.plantMat,
+    );
+    this.sproutGroup.add(stem);
+
+    const petal = this.track(buildPetal(0.62, 0.2, 0.12));
+    const leaves: Array<{ lean: number; size: number; turn: number }> = [
+      { lean: 0.72, size: 0.3, turn: 0.45 },
+      { lean: -0.66, size: 0.34, turn: -0.45 },
+    ];
+    for (const l of leaves) {
+      const leaf = new THREE.Mesh(petal, this.plantMat);
+      leaf.position.set(0, stemTop * 0.9, 0);
+      // Leaning out to its side, turned a little toward the viewer so the cup shows.
+      leaf.rotation.set(-0.35, l.turn, l.lean, 'YXZ');
+      leaf.scale.setScalar(l.size);
+      this.sproutGroup.add(leaf);
+    }
+
+    // The bud: three small petals closed around each other at the top of the stem.
+    for (let i = 0; i < 3; i++) {
+      const bud = new THREE.Mesh(petal, this.plantMat);
+      bud.position.set(0, stemTop * 0.95, 0);
+      bud.rotation.set(-0.18, (i / 3) * Math.PI * 2, 0.16, 'YXZ');
+      bud.scale.set(0.075, 0.12, 0.075);
+      this.sproutGroup.add(bud);
+    }
   }
 
   /** The logo's canopy as one soft solid, with the amber band under its sweep. */
@@ -419,21 +553,28 @@ class TreeScene {
    */
   private buildLeaves() {
     this.leaves = foliage(OUTLINES.canopy, {
-      spacing: 0.055,
-      size: 0.13,
+      spacing: 0.085,
+      size: 0.21,
       depth: canopyDepth,
       from: CROWN_PIVOT,
       seed: 7,
     });
     this.streakLeaves = foliage(OUTLINES.streak, {
-      spacing: 0.032,
-      size: 0.075,
+      spacing: 0.048,
+      size: 0.11,
       depth: () => 0.06,
       from: STREAK_PIVOT,
       seed: 11,
     }).map((l) => ({ ...l, z: l.z + 0.02 }));
 
-    const sheet = this.track(buildLeafSheet(0.48));
+    // Limbs grow into the canopy with it; they live in the canopy group, so they sway with the leaves.
+    for (const path of LIMB_PATHS) {
+      const local = path.map(([x, y, z]) => [x - CROWN_PIVOT.x, y - CROWN_PIVOT.y, z ?? 0] as const);
+      this.limbs.add(new THREE.Mesh(this.track(buildTaperedTube(local, 0.026, 0.008)), this.treeMat));
+    }
+    this.canopyGroup.add(this.limbs);
+
+    const sheet = this.track(buildLeafSheet(0.52));
     const make = (count: number, mat: THREE.MeshMatcapMaterial) => {
       const mesh = new THREE.InstancedMesh(sheet, mat, count);
       // The matrices place every leaf, so three cannot find this mesh from its geometry.
@@ -482,6 +623,7 @@ class TreeScene {
       // Leaves open from the trunk outward; the band's leaves follow a beat later.
       const strength = this.reducedMotion ? 0 : clamp(this.cfg.sway, 0, 20, 4) / 4;
       this.canopyGroup.rotation.z = Math.sin(this.swayTime) * sway * 0.5;
+      this.limbs.scale.setScalar(tiny(Math.min(1, e.canopy * 1.4)));
       this.placeLeaves(this.leafMesh, this.leaves, e.canopy, this.swayTime, strength);
       this.placeLeaves(this.streakLeafMesh, this.streakLeaves, e.streak, this.swayTime, strength * 0.8);
     } else {

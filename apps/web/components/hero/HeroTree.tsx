@@ -23,7 +23,7 @@ export function HeroTree(props: Omit<ParasolTreeProps, 'onFail'>) {
    * ?tree=leaves or ?tree=solid picks the canopy for a preview, so both
    * variants can be compared on the live page before one is chosen.
    */
-  const [canopy, setCanopy] = useState<CanopyStyle | undefined>(props.canopy);
+  const [canopy, setCanopy] = useState<CanopyStyle>(props.canopy ?? 'leaves');
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get('tree');
     if (asked === 'leaves' || asked === 'solid') setCanopy(asked);
@@ -33,7 +33,7 @@ export function HeroTree(props: Omit<ParasolTreeProps, 'onFail'>) {
       {failed ? (
         <img className="hero-tree__fallback" src="/brand/parasol-icon.webp" alt="" width={1254} height={1254} />
       ) : (
-        <ParasolTree key={canopy ?? 'default'} {...props} canopy={canopy} onFail={() => setFailed(true)} />
+        <ParasolTree key={canopy} {...props} canopy={canopy} onFail={() => setFailed(true)} />
       )}
     </div>
   );
