@@ -46,6 +46,7 @@ import {
   type ProtectionRequestRecord,
 } from '@parasol/db';
 import { z } from 'zod';
+import { logEvent } from './log';
 import { marketConfig } from './market-config';
 import { toJson as requestJson, type ApiResult } from './requests-api';
 
@@ -252,6 +253,7 @@ export async function confirmDepositApi(db: Db, escrow: EscrowPort, id: bigint, 
     if (!record) return bad('Start the deposit first: no deposit escrow exists for this request yet.');
     const done = await confirmFunding(tx, escrow, record, p.data);
     if (isResult(done)) return done;
+    logEvent('deposit.funded', { protectionId: id, escrowId: done.record.contractId, amount: done.record.amount, txHash: done.txHash });
     return { status: 200, body: { deposit: escrowJson(done.record), txHash: done.txHash } };
   });
 }
@@ -316,6 +318,7 @@ export async function placeBidApi(db: Db, escrow: EscrowPort, id: bigint, json: 
       amount: b.capacity,
     });
     const unsigned = await escrow.prepareFund(contractId, b.backer, b.capacity);
+    logEvent('bid.placed', { protectionId: r.id, bidId: bid.id, escrowId: contractId, amount: bid.capacity });
     return {
       status: 201,
       body: {
@@ -358,6 +361,7 @@ export async function confirmBidApi(db: Db, escrow: EscrowPort, id: bigint, bidI
     if ('status' in found) return found;
     const done = await confirmFunding(tx, escrow, found.record, p.data);
     if (isResult(done)) return done;
+    logEvent('bid.funded', { protectionId: id, bidId, escrowId: done.record.contractId, amount: done.record.amount, txHash: done.txHash });
     return { status: 200, body: { bid: { id: bidId.toString(), funded: true }, escrow: escrowJson(done.record), txHash: done.txHash } };
   });
 }
@@ -534,6 +538,12 @@ export async function clearApi(db: Db, escrow: EscrowPort, id: bigint, nowSecond
         });
       }
       await updateRequestStatus(tx, id, cleared.status);
+      logEvent(cleared.status === 'cleared' ? 'auction.cleared' : 'auction.unfilled', {
+        protectionId: id,
+        status: cleared.status,
+        evidenceRef: rec.sha256,
+        ...(cleared.status === 'cleared' ? { amount: cleared.filledLimit } : {}),
+      });
     }
     const settlement = await settleClearing(tx, escrow, r, rec);
     return { status: already ? 200 : 201, body: { clearing: clearingJson(rec), settlement } };

@@ -18,6 +18,19 @@ Anyone exposed to a measurable risk lists it on Parasol; anyone with capital bid
 - `ARBITER_ADDRESS`: the arbiter's `G…` address (a person's Varial wallet, D22); `/ops/arbiter` only signs from it.
 - `ESCROW_ADAPTER`: `memory` (default) or `trustless-work`; `PARASOL_DATA_DIR`: stored fixtures (defaults to `data/`).
 
+## Access controls (SPEC §14; off on the test network)
+
+Each flag is off while its variable is unset, so only the L0 exposure rules (D24) apply. Code: `packages/core/src/access.ts`, `apps/web/lib/config.ts`.
+
+- `ALLOWED_REGIONS`: `name:minLon,minLat,maxLon,maxLat;…` in decimal degrees (e.g. `CR:-86.0,8.0,-82.5,11.3`). Requests outside every region are rejected and hidden from the open list.
+- `KYC_THRESHOLD`: USDC base units. A request whose limit is above it needs an L1 attestation (`exposure.attestation`); a triggered payout above it waits until the attestation is valid.
+- `ATTESTATION_VERIFIERS`: comma-separated `G…` addresses of approved verifiers. An attestation is the verifier's ed25519 signature (base64) over the UTF-8 text `parasol-attestation:v1\nwallet:<G…>\ncapValue:<base units>\nexpiresAt:<unix seconds>`. Only the attestation and its hash are kept; documents stay with the verifier.
+
+## Logs and CI
+
+- Every state change (request, deposit, bid, clearing, outcome, settlement step, arbiter resolution) writes one JSON line with `event: "parasol.settlement"`, `step`, `protectionId` and `txHash` (`apps/web/lib/log.ts`). No addresses or personal data. `PARASOL_LOG=off` silences it; it is quiet under tests unless `PARASOL_LOG=on`.
+- `.github/workflows/ci.yml` runs install (frozen lockfile), typecheck, tests and the web build on Node 22 for every pull request and every push to `m1-foundations`. It needs no secrets.
+
 ## Data credits
 
 - Rainfall: weather data by [Open-Meteo.com](https://open-meteo.com/) (CC BY 4.0), from the Copernicus Climate Change Service (ERA5) reanalysis. Fixtures in `data/era5/` are fetched with `node scripts/fetch-fixtures.ts rain` and store their source URL, retrieval time, resolved grid cell and SHA-256. The free Open-Meteo API is for non-commercial use.

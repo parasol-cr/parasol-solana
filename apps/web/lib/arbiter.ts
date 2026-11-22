@@ -10,6 +10,7 @@ import {
   updateEscrow,
   type Db,
 } from '@parasol/db';
+import { logEvent } from './log';
 import { allowedRecipients, refreshProtectionStatus, statusAfterResolution } from './settlement';
 
 /**
@@ -37,6 +38,7 @@ export async function submitArbiterAction(db: Db, escrow: EscrowPort, actionId: 
   if (!esc) throw new Error(`escrow ${action.escrowId} is not recorded`);
   const txHash = await escrow.submitSigned(tx, signedXdr);
   await markArbiterActionSubmitted(db, actionId, txHash);
+  logEvent('arbiter.resolved', { protectionId: action.requestId, actionId, escrowId: action.escrowId, txHash, evidenceRef: action.evidenceRef });
   // Record what the escrow actually paid, as the port reports it, not what was queued.
   const after = await escrow.get(action.escrowId);
   const paid = after.payouts.length > 0 ? after.payouts : action.distributions;
