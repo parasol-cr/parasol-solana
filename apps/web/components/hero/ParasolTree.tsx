@@ -219,8 +219,8 @@ const FIGURE_SPROUT_FOOT = (() => {
   return { x: foot.reduce((a, [x]) => a + x, 0) / Math.max(1, foot.length), y: 0 };
 })();
 const FIGURE_DEPTH = { tree: 0.22, streak: 0.26, sprout: 0.16 } as const;
-/** How much larger the young plant is drawn when it stands alone ('sprout'), in the same frame as the whole figure. */
-const SPROUT_ALONE_SCALE = 1.6;
+/** How much larger the young plant is drawn when it stands alone ('sprout'), in the same frame as the whole figure: 1.6, then 120% more. */
+const SPROUT_ALONE_SCALE = 3.52;
 /** Where the lone plant's foot goes so that, at that scale, it sits in the middle of the figure's frame. */
 const SPROUT_ALONE_FOOT = (() => {
   const xs = FIGURE_SPROUT.map(([x]) => x);
