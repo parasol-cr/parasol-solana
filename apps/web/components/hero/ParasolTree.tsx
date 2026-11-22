@@ -219,6 +219,17 @@ const FIGURE_SPROUT_FOOT = (() => {
   return { x: foot.reduce((a, [x]) => a + x, 0) / Math.max(1, foot.length), y: 0 };
 })();
 const FIGURE_DEPTH = { tree: 0.22, streak: 0.26, sprout: 0.16 } as const;
+/** How much larger the young plant is drawn when it stands alone ('sprout'), in the same frame as the whole figure. */
+const SPROUT_ALONE_SCALE = 1.6;
+/** Where the lone plant's foot goes so that, at that scale, it sits in the middle of the figure's frame. */
+const SPROUT_ALONE_FOOT = (() => {
+  const xs = FIGURE_SPROUT.map(([x]) => x);
+  const top = Math.max(...FIGURE_SPROUT.map(([, y]) => y));
+  const midX = (Math.min(...xs) + Math.max(...xs)) / 2;
+  const cx = (FIGURE_BOUNDS.minX + FIGURE_BOUNDS.maxX) / 2;
+  const cy = (FIGURE_BOUNDS.minY + FIGURE_BOUNDS.maxY) / 2;
+  return { x: cx - SPROUT_ALONE_SCALE * (midX - FIGURE_SPROUT_FOOT.x), y: cy - (SPROUT_ALONE_SCALE * top) / 2 };
+})();
 
 /**
  * One leaf as a parametric sheet: length along +Y from its stem at the origin,
@@ -602,7 +613,7 @@ class TreeScene {
       this.buildSeedling();
       return;
     }
-    if (this.cfg.canopy === 'logo') {
+    if (this.cfg.canopy === 'logo' || this.cfg.canopy === 'sprout') {
       this.buildFigure();
       return;
     }
@@ -662,10 +673,28 @@ class TreeScene {
    * first true leaves unfolding between them. Leaves deepen in colour toward
    * their base, like a living leaf in sun.
    */
-  /** The logo exactly as drawn, made solid: tree, amber band and young plant, with no ground. */
+  /**
+   * The logo exactly as drawn, made solid: tree, amber band and young plant, with no ground.
+   * For 'sprout' only the young plant is built, larger, in the middle of the same frame.
+   */
   private buildFigure() {
     // A ground line is kept off the model so the shared code can still scale it.
     this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.5, 0.006, 8, 16)), this.groundMat);
+    const alone = this.cfg.canopy === 'sprout';
+    if (alone) {
+      const sprout = new THREE.Mesh(
+        this.track(extrudeFigure(FIGURE_SPROUT, [], FIGURE_DEPTH.sprout, FIGURE_SPROUT_FOOT)),
+        this.plantMat,
+      );
+      this.sproutGroup.position.set(SPROUT_ALONE_FOOT.x, SPROUT_ALONE_FOOT.y, 0);
+      this.sproutGroup.add(sprout);
+      this.model.add(this.sproutGroup);
+      const fb = FIGURE_BOUNDS;
+      this.model.position.set(-(fb.minX + fb.maxX) / 2, -(fb.minY + fb.maxY) / 2, 0);
+      this.place();
+      this.updateCamera();
+      return;
+    }
 
     const tree = new THREE.Mesh(
       this.track(extrudeFigure(FIGURE_TREE, [FIGURE_TREE_NOTCH], FIGURE_DEPTH.tree, { x: 0, y: 0 })),
@@ -700,6 +729,13 @@ class TreeScene {
   private placeFigure(e: { trunk: number; canopy: number; streak: number; sprout: number }, sway: number) {
     const tiny = (v: number) => Math.max(0.001, v);
     const t = this.swayTime;
+    if (this.cfg.canopy === 'sprout') {
+      // Alone, the plant does not wait for a tree: it comes up first and moves in the air about its foot.
+      this.sproutGroup.scale.setScalar(SPROUT_ALONE_SCALE * tiny(e.canopy));
+      this.sproutGroup.rotation.z = Math.sin(t * 0.9) * sway * 1.6 + Math.sin(t * 2.2) * sway * 0.35;
+      this.sproutGroup.rotation.x = Math.sin(t * 0.6 + 1) * sway * 0.5;
+      return;
+    }
     // The tree grows up from its foot and its canopy spreads out to the sides.
     const spread = 0.55 + 0.45 * Math.min(1, e.canopy);
     this.trunk.scale.set(tiny(spread * Math.min(1, e.trunk * 1.4)), tiny(e.trunk), 1);
@@ -995,7 +1031,7 @@ class TreeScene {
       this.placeSeedling(e, this.reducedMotion ? 0 : sway);
       return;
     }
-    if (this.cfg.canopy === 'logo') {
+    if (this.cfg.canopy === 'logo' || this.cfg.canopy === 'sprout') {
       this.placeFigure(e, this.reducedMotion ? 0 : sway);
       return;
     }
@@ -1099,7 +1135,7 @@ class TreeScene {
     const aspect = Math.max(1, this.width) / Math.max(1, this.height);
     const tree = sceneBounds();
     const frame = (f: { minX: number; maxX: number; minY: number; maxY: number }) => ({ ...f, width: f.maxX - f.minX, height: f.maxY - f.minY });
-    const b = this.cfg.canopy === 'seedling' ? frame(SEEDLING_BOUNDS) : this.cfg.canopy === 'logo' ? frame(FIGURE_BOUNDS) : tree;
+    const b = this.cfg.canopy === 'seedling' ? frame(SEEDLING_BOUNDS) : this.cfg.canopy === 'logo' || this.cfg.canopy === 'sprout' ? frame(FIGURE_BOUNDS) : tree;
     const size = clamp(this.cfg.sizePercent, 40, 160, 100) / 100;
     const spanX = (b.width * 1.12) / size;
     const spanY = (b.height * 1.5) / size;
