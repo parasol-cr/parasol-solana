@@ -39,7 +39,7 @@ export default function TemplatesPage() {
           back a protection.
         </p>
       </header>
-      <ul role="list" className="tpl__list" aria-label="Templates">
+      <ul role="list" className="tpl__list" aria-label="Templates" data-reveal-group>
         {TEMPLATE_INFO.filter((t) => !isRetiredTemplate(t.id)).map((t) => {
           const count = PROTECTION_COUNTS[t.id];
           const headingId = `template-${t.id.replace(/\./g, '-')}`;

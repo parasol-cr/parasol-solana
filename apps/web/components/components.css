@@ -1184,3 +1184,45 @@ a.ps-card:hover,
   text-underline-offset: 3px;
   white-space: nowrap;
 }
+
+/*
+ * Interactive states in the hero's language (E11-T1). Plum shadows for primary actions, amber for secondary ones and
+ * for clickable cards; elevation only on interactive elements. Keyboard focus keeps its own ring (:focus-visible in
+ * globals.css), independent of hover.
+ */
+.ps-btn--secondary:hover:not(:disabled) {
+  --btn-border: var(--amber);
+  box-shadow: 0 6px 16px -10px rgb(252 169 35 / 0.6);
+}
+.ps-btn:active:not(:disabled) {
+  box-shadow: none;
+}
+.ps-btn:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A card that is itself a link, or holds the primary link of its row (list items on the market). */
+.ps-card-link,
+.home-item {
+  transition:
+    border-color var(--dur-2) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out),
+    background-color var(--dur-2) var(--ease-out),
+    transform var(--dur-2) var(--ease-out);
+}
+.ps-card-link:hover,
+.home-item:hover {
+  border-color: var(--amber);
+  box-shadow: 0 12px 28px -18px rgb(252 169 35 / 0.75), 0 2px 6px rgb(39 2 35 / 0.06);
+  transform: translateY(-1px);
+}
+.ps-card-link:active,
+.home-item:active {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+.ps-card-link:focus-within,
+.home-item:focus-within {
+  border-color: var(--accent);
+}

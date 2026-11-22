@@ -56,7 +56,7 @@ export default async function VacationRentalScenario() {
         </Callout>
       </header>
 
-      <section className="scn__section" aria-labelledby="scn-terms">
+      <section data-reveal className="scn__section" aria-labelledby="scn-terms">
         <h2 id="scn-terms">The protection, in plain words</h2>
         <dl className="scn__terms">
           <div>
@@ -88,7 +88,7 @@ export default async function VacationRentalScenario() {
         </dl>
       </section>
 
-      <section className="scn__section" aria-labelledby="scn-history">
+      <section data-reveal className="scn__section" aria-labelledby="scn-history">
         <h2 id="scn-history">What the public record shows for this point</h2>
         {m ? (
           <div className="scn__card">
@@ -138,7 +138,7 @@ export default async function VacationRentalScenario() {
         )}
       </section>
 
-      <section className="scn__section" aria-labelledby="scn-replay">
+      <section data-reveal className="scn__section" aria-labelledby="scn-replay">
         <h2 id="scn-replay">See the market work on a separate historical case</h2>
         <p>
           <Badge tone="info" glyph="info">

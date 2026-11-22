@@ -6,6 +6,7 @@ import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 import '../components/components.css';
 import { AmbientWeather } from '../components/AmbientWeather';
+import { RevealOnScroll } from '../components/RevealOnScroll';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { WalletProvider } from '../components/wallet/WalletProvider';
@@ -36,6 +37,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en">
       <body>
         <AmbientWeather />
+        <RevealOnScroll />
         <WalletProvider>
           <a href="#main" className="ps-skip">
             Skip to content

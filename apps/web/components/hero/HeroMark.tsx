@@ -5,8 +5,7 @@ export function HeroMark() {
   return (
     <div className="hero-mark" aria-hidden="true" data-weather-shelter="">
       <span className="hero-mark__canopy" />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="hero-mark__sprout" src="/brand/parasol-hero-sprout.webp" alt="" width={1000} height={589} decoding="async" />
+      <span className="hero-mark__sprout" />
     </div>
   );
 }

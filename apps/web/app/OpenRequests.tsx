@@ -140,7 +140,7 @@ export function OpenRequests() {
   }, [requests]);
 
   return (
-    <section aria-labelledby="open-requests" className="home-market">
+    <section aria-labelledby="open-requests" className="home-market" data-reveal>
       <div className="home-market__head">
         <div>
           <span className="ps-eyebrow">The market</span>

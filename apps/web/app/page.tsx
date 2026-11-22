@@ -90,10 +90,10 @@ export default function Home() {
       <div className="ps-container">
         <OpenRequests />
 
-        <section className="home-section" aria-labelledby="how">
+        <section className="home-section" aria-labelledby="how" data-reveal>
           <span className="ps-eyebrow">How it works</span>
           <h2 id="how">Three steps, all in public</h2>
-          <ol className="home-steps">
+          <ol className="home-steps" data-reveal-group>
             {STEPS.map((s) => (
               <li key={s.n} className="home-step">
                 <span className="home-step__n" aria-hidden="true">
@@ -113,10 +113,10 @@ export default function Home() {
           </p>
         </section>
 
-        <section className="home-section" aria-labelledby="risks">
+        <section className="home-section" aria-labelledby="risks" data-reveal>
           <span className="ps-eyebrow">Same market, different risks</span>
           <h2 id="risks">Any asset, any risk you can measure</h2>
-          <div className="home-risks">
+          <div className="home-risks" data-reveal-group>
             {RISKS.map((r) => (
               <article key={r.title} className="home-risk" aria-labelledby={`risk-${r.title.toLowerCase().replace(/\s+/g, '-')}`}>
                 <h3 id={`risk-${r.title.toLowerCase().replace(/\s+/g, '-')}`}>{r.title}</h3>
