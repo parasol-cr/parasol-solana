@@ -1171,3 +1171,16 @@ a.ps-card:hover,
     0 0 0 2px var(--brand-band),
     0 0 0 4px var(--brand-cream);
 }
+
+/* Wallet onboarding entry next to Connect wallet (E10-S5). Inherits the header's ink so it reads on the dark bar. */
+.ps-wallet__new {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 var(--s-2);
+  color: inherit;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}

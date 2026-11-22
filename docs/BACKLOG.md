@@ -679,6 +679,20 @@
 **Test plan:** text assertions in existing page tests.
 **Agent notes:** `apps/web/app/page.tsx`, `ProtectionView.tsx`, evidence copy.
 
+### [E10] E10-S5: Create a wallet and get test funds in about two minutes
+`Type: story   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/web, milestone/hackathon`
+`Depends on: none`
+**User story:** As a new buyer or backer with no wallet, I want a guided way to create one and get test USDC so that I can try Parasol in about two minutes.
+**Context:** D16 (Varial), D18 (test network only); Parasol never holds funds or keys. Chosen by the user on 22 Nov 2026 (option A); a passkey smart wallet is left for a later decision.
+**Acceptance criteria (Given / When / Then):**
+- Given a visitor without Varial, When they open `/wallet` (linked from the header's connect control), Then three illustrated steps explain installing Varial, creating an account on Test Net and connecting.
+- Given a connected wallet, When the visitor presses **Get test funds**, Then the server funds a new account with Friendbot (test network only) and prepares one transaction (USDC trustline if missing plus a test XLM → test USDC swap on the testnet DEX) that the visitor signs once in Varial; the balances then show.
+- Given any step, When it runs, Then no secret key, recovery phrase or password is asked for or seen by Parasol; the signed transaction must come from the signed-in account.
+**Out of scope:** passkey or embedded wallets; mainnet.
+**Test plan:** unit test of the prepared transaction (source, operations, network); 401 without a session.
+**Agent notes:** `apps/web/lib/wallet-onboarding.ts`, `apps/web/app/api/wallet/test-funds/`, `apps/web/app/wallet/`.
+
 ### [E10] E10-T1: Verify the judge walkthrough and the submission build
 `Type: task   ·   Priority: P0   ·   Estimate: S`
 `Labels: area/infra, milestone/hackathon`
@@ -708,7 +722,7 @@
 | E7 | Trust UX and map | 4 | M3 | no |
 | E8 | Risk brief (AI) | 3 | M3 | no |
 | E9 | Access controls and hardening | 4 | M4 | no |
-| E10 | Hackathon submission | 5 | Hackathon (22 Nov 2026) | yes |
+| E10 | Hackathon submission | 6 | Hackathon (22 Nov 2026) | yes |
 
 ## Milestones
 
