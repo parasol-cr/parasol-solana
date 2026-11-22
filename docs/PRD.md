@@ -1,4 +1,4 @@
-# Parasol by Avantus — Product Requirements (PRD)
+# Parasol — Product Requirements (PRD)
 
 **Version:** 0.1 draft (21 Nov 2026) · **Status:** sections 1–5 for founder review; sections 6–12 and the work breakdown follow once goals, metrics and the first template are confirmed.
 **Sources of truth:** `VISION.md` (scope and market), `SPEC.md` (implementation), `docs/DECISIONS.md` (D1–D27). This PRD does not override them; where it adds something they do not say, it is marked **Assumption** with how we will test it.

@@ -1,4 +1,4 @@
-# Parasol by Avantus — Technical Specification
+# Parasol — Technical Specification
 
 **Version:** 5.1 (21 Nov 2026) · **Companion:** `VISION.md` governs scope and market; this document governs implementation.
 

@@ -1,6 +1,7 @@
 /*
- * Parasol design tokens and base styles.
- * Colour pairs are chosen for WCAG 2.2 AA (4.5:1 for text, 3:1 for UI edges) in both themes.
+ * Parasol design tokens and base styles (docs/DESIGN.md).
+ * Brand colours sampled from apps/web/public/brand: aubergine #270223, cream #FEF3E3, amber #FCA923.
+ * Every text pair meets WCAG 2.2 AA (4.5:1 text, 3:1 control edges) in both themes; ratios are in DESIGN.md §3.2.
  * Components use only these variables; see components/components.css.
  */
 
@@ -8,8 +9,10 @@
   color-scheme: light dark;
 
   /* Type */
-  --font-sans: 'IBM Plex Sans Variable', 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-serif: 'Source Serif 4 Variable', 'Source Serif 4', Charter, 'Iowan Old Style', Georgia, serif;
+  --font-display: 'Montserrat Variable', 'Montserrat', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* Kept for components that still ask for the old serif: headings and figures are now Montserrat. */
+  --font-serif: var(--font-display);
   --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Consolas, monospace;
 
   --text-xs: 0.8125rem;
@@ -17,13 +20,15 @@
   --text-md: 1rem;
   --text-lg: 1.125rem;
   --text-xl: 1.375rem;
-  --text-2xl: 1.75rem;
-  --text-3xl: clamp(2rem, 1.4rem + 2.4vw, 2.75rem);
-  --text-hero: clamp(2.25rem, 1.3rem + 4vw, 3.75rem);
+  --text-2xl: 1.5rem;
+  --text-3xl: clamp(1.875rem, 1.5rem + 1.5vw, 2.5rem);
+  --text-hero: clamp(2.5rem, 1.6rem + 3.6vw, 4rem);
+  --text-figure: 1.5rem;
+  --text-figure-xl: clamp(2.25rem, 1.8rem + 2vw, 3.25rem);
 
-  --leading-tight: 1.15;
+  --leading-tight: 1.1;
   --leading-snug: 1.35;
-  --leading-body: 1.6;
+  --leading-body: 1.55;
 
   /* Spacing (4 px grid) */
   --s-1: 0.25rem;
@@ -43,115 +48,195 @@
   --radius-lg: 16px;
   --radius-pill: 999px;
 
-  --content-max: 72rem;
+  --content-max: 76rem;
   --prose-max: 42rem;
 
-  /* Colour: light (default) */
-  --bg: #f6f4ee;
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-1: 120ms;
+  --dur-2: 200ms;
+  --dur-3: 320ms;
+
+  /* Brand (same in both themes) */
+  --brand-aubergine: #270223;
+  --brand-cream: #fef3e3;
+  --brand-amber: #fca923;
+  --brand-band: #270223;
+  --brand-band-ink: #fef3e3;
+  --brand-band-ink-2: #d9c5cf;
+  --brand-band-line: #4a2445;
+  --brand-band-hover: #3a0f35;
+
+  /* Colour: light */
+  --bg: #faf6f1;
   --surface: #ffffff;
-  --surface-2: #eeebe2;
-  --surface-sunken: #f0ede5;
-  --ink: #142029;
-  --ink-2: #48535d;
-  --ink-3: #5f6a73;
-  --line: #d8d3c6;
-  --line-strong: #8a9097;
+  --surface-2: #f4ede6;
+  --surface-sunken: #f4ede6;
+  --ink: #260a22;
+  --ink-2: #5a4556;
+  --ink-3: #6c5768;
+  --line: #e5dbd5;
+  --line-strong: #8f7b8b;
 
-  --accent: #0d5a6b;
-  --accent-hover: #09485a;
-  --accent-ink: #ffffff;
-  --accent-soft: #e0eef0;
-  --link: #0b5566;
+  --accent: #4a1443;
+  --accent-hover: #330b2e;
+  --accent-ink: #fef3e3;
+  --accent-soft: #f6e9f1;
+  --link: #7a2a6d;
 
-  --focus: #b4410c;
+  --amber: #fca923;
+  --amber-ink: #270223;
+  --amber-soft: #fdf0d5;
+  --amber-text: #8a5200;
 
-  --ok: #1d6838;
-  --ok-soft: #e1f0e4;
-  --warn: #855400;
-  --warn-soft: #fbefd6;
-  --danger: #a1251c;
-  --danger-soft: #f8e0dc;
-  --info: #1c4d87;
-  --info-soft: #e1eaf6;
-  --neutral: #48535d;
-  --neutral-soft: #ebe8e0;
+  --focus: #b35900;
 
-  --tape-bg: #f4c542;
-  --tape-ink: #1d1600;
-  --tape-stripe: #1d1600;
+  --ok: #1c6b43;
+  --ok-soft: #e3f1e8;
+  --warn: #9a4a00;
+  --warn-soft: #fbeadb;
+  --danger: #b0262c;
+  --danger-soft: #f9e1e0;
+  --info: #2456a0;
+  --info-soft: #e3ebf7;
+  --neutral: #5a4556;
+  --neutral-soft: #f1e9e4;
 
-  --shadow-sm: 0 1px 2px rgb(20 32 41 / 0.06), 0 1px 1px rgb(20 32 41 / 0.04);
-  --shadow-md: 0 8px 24px -12px rgb(20 32 41 / 0.25), 0 2px 6px rgb(20 32 41 / 0.06);
+  /* Test-network tape (D18) */
+  --tape-bg: #fca923;
+  --tape-ink: #270223;
+  --tape-stripe: #270223;
+
+  --shadow-sm: 0 1px 2px rgb(39 2 35 / 0.06), 0 1px 1px rgb(39 2 35 / 0.04);
+  --shadow-md: 0 12px 32px -16px rgb(39 2 35 / 0.28), 0 2px 6px rgb(39 2 35 / 0.06);
+
+  /* Charts (validated; DESIGN.md §3.4). Hazards: 1 rain, 2 wildfire, 3 earthquake. Amber is the price only. */
+  --chart-1: #2a78d6;
+  --chart-2: #e0582a;
+  --chart-3: #13a07a;
+  --chart-4: #c98500;
+  --chart-5: #d0508c;
+  --chart-6: #6e56cf;
+  --chart-price: #c98500;
+  --chart-grid: var(--line);
+  --chart-axis: var(--line-strong);
+  --chart-muted: #d9cdc7;
+  --seq-100: #fdf0d5;
+  --seq-200: #fcdc9c;
+  --seq-300: #f9c25a;
+  --seq-400: #f0a21f;
+  --seq-500: #cf7f0a;
+  --seq-600: #a05d05;
+  --seq-700: #6e3d03;
+  --div-low: #2a78d6;
+  --div-mid: #e5dbd5;
+  --div-high: #b35900;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
-    --bg: #0d1318;
-    --surface: #141c23;
-    --surface-2: #1b252e;
-    --surface-sunken: #10171d;
-    --ink: #e7ebee;
-    --ink-2: #a9b4bd;
-    --ink-3: #95a1ab;
-    --line: #2b3742;
-    --line-strong: #6b7884;
-
-    --accent: #5fc4d6;
-    --accent-hover: #86d5e3;
-    --accent-ink: #052830;
-    --accent-soft: #12333b;
-    --link: #7fd1e0;
-
-    --focus: #ffa66b;
-
-    --ok: #7fd49b;
-    --ok-soft: #12301d;
-    --warn: #f1c266;
-    --warn-soft: #33270c;
-    --danger: #ff9d91;
-    --danger-soft: #3a1714;
-    --info: #9fc4f3;
-    --info-soft: #14263d;
-    --neutral: #b3bdc5;
-    --neutral-soft: #222c35;
-
-    --tape-bg: #f4c542;
-    --tape-ink: #1d1600;
-    --tape-stripe: #1d1600;
-
-    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-    --shadow-md: 0 10px 30px -12px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+    --bg: #1e021b;
+    --surface: #2b0727;
+    --surface-2: #380f33;
+    --surface-sunken: #23041f;
+    --ink: #fef3e3;
+    --ink-2: #d6c3cc;
+    --ink-3: #b9a2b0;
+    --line: #4a2445;
+    --line-strong: #8e6f88;
+    --accent: #fca923;
+    --accent-hover: #fdbd55;
+    --accent-ink: #270223;
+    --accent-soft: #3d1a1c;
+    --link: #fdc365;
+    --amber-soft: #3d1a1c;
+    --amber-text: #fdc365;
+    --focus: #fca923;
+    --ok: #6fd39a;
+    --ok-soft: #12301f;
+    --warn: #ffad6b;
+    --warn-soft: #3a1d0b;
+    --danger: #ff8f8a;
+    --danger-soft: #401318;
+    --info: #93b9ff;
+    --info-soft: #1a2442;
+    --neutral: #d6c3cc;
+    --neutral-soft: #3a1736;
+    --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+    --shadow-md: 0 14px 36px -16px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.3);
+    --chart-1: #3987e5;
+    --chart-2: #e0602c;
+    --chart-3: #199e70;
+    --chart-5: #d55181;
+    --chart-6: #9085e9;
+    --chart-price: #fca923;
+    --chart-muted: #5a3354;
+    --seq-100: #4b2032;
+    --seq-200: #7a3a2c;
+    --seq-300: #a8561f;
+    --seq-400: #d27a14;
+    --seq-500: #f4a224;
+    --seq-600: #fcc566;
+    --seq-700: #feebc4;
+    --div-low: #3987e5;
+    --div-mid: #4a2445;
+    --div-high: #ffad6b;
   }
 }
 
 :root[data-theme='dark'] {
-  --bg: #0d1318;
-  --surface: #141c23;
-  --surface-2: #1b252e;
-  --surface-sunken: #10171d;
-  --ink: #e7ebee;
-  --ink-2: #a9b4bd;
-  --ink-3: #95a1ab;
-  --line: #2b3742;
-  --line-strong: #6b7884;
-  --accent: #5fc4d6;
-  --accent-hover: #86d5e3;
-  --accent-ink: #052830;
-  --accent-soft: #12333b;
-  --link: #7fd1e0;
-  --focus: #ffa66b;
-  --ok: #7fd49b;
-  --ok-soft: #12301d;
-  --warn: #f1c266;
-  --warn-soft: #33270c;
-  --danger: #ff9d91;
-  --danger-soft: #3a1714;
-  --info: #9fc4f3;
-  --info-soft: #14263d;
-  --neutral: #b3bdc5;
-  --neutral-soft: #222c35;
-  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.4);
-  --shadow-md: 0 10px 30px -12px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.3);
+  --bg: #1e021b;
+  --surface: #2b0727;
+  --surface-2: #380f33;
+  --surface-sunken: #23041f;
+  --ink: #fef3e3;
+  --ink-2: #d6c3cc;
+  --ink-3: #b9a2b0;
+  --line: #4a2445;
+  --line-strong: #8e6f88;
+  --accent: #fca923;
+  --accent-hover: #fdbd55;
+  --accent-ink: #270223;
+  --accent-soft: #3d1a1c;
+  --link: #fdc365;
+  --amber-soft: #3d1a1c;
+  --amber-text: #fdc365;
+  --focus: #fca923;
+  --ok: #6fd39a;
+  --ok-soft: #12301f;
+  --warn: #ffad6b;
+  --warn-soft: #3a1d0b;
+  --danger: #ff8f8a;
+  --danger-soft: #401318;
+  --info: #93b9ff;
+  --info-soft: #1a2442;
+  --neutral: #d6c3cc;
+  --neutral-soft: #3a1736;
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 14px 36px -16px rgb(0 0 0 / 0.65), 0 2px 6px rgb(0 0 0 / 0.3);
+  --chart-1: #3987e5;
+  --chart-2: #e0602c;
+  --chart-3: #199e70;
+  --chart-5: #d55181;
+  --chart-6: #9085e9;
+  --chart-price: #fca923;
+  --chart-muted: #5a3354;
+  --seq-100: #4b2032;
+  --seq-200: #7a3a2c;
+  --seq-300: #a8561f;
+  --seq-400: #d27a14;
+  --seq-500: #f4a224;
+  --seq-600: #fcc566;
+  --seq-700: #feebc4;
+  --div-low: #3987e5;
+  --div-mid: #4a2445;
+  --div-high: #ffad6b;
+}
+:root[data-theme='light'] {
+  color-scheme: light;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
 }
 
 /* Base */
@@ -178,7 +263,10 @@ body {
   font-size: var(--text-md);
   line-height: var(--leading-body);
   -webkit-font-smoothing: antialiased;
-  font-feature-settings: 'tnum' 0;
+  font-feature-settings: 'cv11' 1;
+  transition:
+    background-color var(--dur-3) var(--ease-out),
+    color var(--dur-3) var(--ease-out);
 }
 
 h1,
@@ -192,16 +280,19 @@ h4 {
 
 h1,
 h2 {
-  font-family: var(--font-serif);
-  font-weight: 600;
+  font-family: var(--font-display);
   letter-spacing: -0.01em;
 }
 
 h1 {
   font-size: var(--text-3xl);
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
 h2 {
   font-size: var(--text-2xl);
+  font-weight: 600;
+  line-height: 1.2;
 }
 h3 {
   font-size: var(--text-lg);
@@ -217,6 +308,21 @@ a {
   color: var(--link);
   text-decoration-thickness: 1px;
   text-underline-offset: 0.18em;
+  transition:
+    text-decoration-thickness var(--dur-1) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+
+html {
+  scrollbar-color: var(--line-strong) transparent;
+  accent-color: var(--accent);
+}
+
+/* Numbers line up: amounts, rates and counts use tabular figures wherever they are marked. */
+.tabular,
+td,
+th {
+  font-variant-numeric: tabular-nums;
 }
 a:hover {
   text-decoration-thickness: 2px;
@@ -236,8 +342,8 @@ samp {
 }
 
 ::selection {
-  background: var(--accent-soft);
-  color: var(--ink);
+  background: var(--amber);
+  color: var(--amber-ink);
 }
 
 @media (prefers-reduced-motion: reduce) {

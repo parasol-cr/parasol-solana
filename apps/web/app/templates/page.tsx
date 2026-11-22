@@ -6,7 +6,7 @@ import { Callout } from '../../components/Callout';
 import './templates.css';
 
 export const metadata: Metadata = {
-  title: 'Templates · Parasol by Avantus',
+  title: 'Templates · Parasol',
   description: 'The three v1 trigger templates: their questions, data sources, licences and basis risk.',
 };
 

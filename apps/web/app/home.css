@@ -3,28 +3,48 @@
 .home-hero {
   /*
    * The hero sits on the logo's cream in both themes, so the purple tree reads
-   * the same everywhere. The light palette is pinned here for its text.
+   * the same everywhere. Its text uses the brand's aubergine on that cream.
    */
-  --hero-cream: #fef3e2;
-  --hero-glow: rgb(252 169 33 / 0.12);
-  --bg: var(--hero-cream);
-  --surface: #fffaf2;
-  --ink: #142029;
-  --ink-2: #48535d;
-  --ink-3: #5f6a73;
-  --line: #e7dcc8;
-  --accent: #0d5a6b;
-  --accent-hover: #09485a;
-  --accent-ink: #ffffff;
-  --accent-soft: #e0eef0;
-  --link: #0b5566;
-  color: var(--ink);
+  --hero-cream: var(--brand-cream);
+  --hero-glow: rgb(252 169 35 / 0.14);
+  --hero-ink: var(--brand-aubergine);
+  --hero-ink-2: #5b4459;
+  --hero-line: #e9d9c4;
+  --hero-raised: #fff9f0;
+  /* Amber deep enough to read on cream at hero size. */
+  --hero-amber-ink: #a8620a;
   margin-top: calc(-1 * var(--s-10));
   padding-block: var(--s-16) var(--s-12);
-  border-bottom: 1px solid var(--line);
+  border-bottom: 1px solid var(--hero-line);
   background:
     radial-gradient(48rem 30rem at 78% 40%, var(--hero-glow), transparent 70%),
     var(--hero-cream);
+  color: var(--hero-ink);
+}
+.home-hero h1 {
+  color: var(--hero-ink);
+}
+/* On cream the primary action is aubergine with cream ink, in both themes. */
+.home-hero .ps-btn--primary {
+  --btn-bg: var(--brand-aubergine);
+  --btn-border: var(--brand-aubergine);
+  --btn-ink: var(--brand-cream);
+}
+.home-hero .ps-btn--primary:hover:not(:disabled) {
+  --btn-bg: #3a0f35;
+  --btn-border: #3a0f35;
+  box-shadow: 0 8px 24px -10px rgb(39 2 35 / 0.45);
+}
+.home-hero .ps-btn--secondary {
+  --btn-bg: transparent;
+  --btn-ink: var(--hero-ink);
+  --btn-border: var(--hero-ink);
+}
+.home-hero .ps-btn--secondary:hover:not(:disabled) {
+  --btn-bg: var(--hero-raised);
+}
+.home-hero :focus-visible {
+  outline-color: var(--hero-amber-ink);
 }
 .home-hero__inner {
   display: grid;
@@ -47,24 +67,25 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
-  color: var(--accent);
+  color: var(--hero-ink);
 }
 .home-hero__title {
   font-size: var(--text-hero);
+  font-weight: 700;
   line-height: 1.04;
-  letter-spacing: -0.02em;
+  letter-spacing: -0.025em;
   margin-bottom: var(--s-5);
   max-width: 18ch;
 }
 .home-hero__title em {
   display: block;
-  font-style: italic;
-  font-weight: 500;
-  color: var(--accent);
+  font-style: normal;
+  font-weight: 700;
+  color: var(--hero-amber-ink);
 }
 .home-hero__lede {
   font-size: var(--text-lg);
-  color: var(--ink-2);
+  color: var(--hero-ink-2);
   max-width: 38rem;
   margin-bottom: var(--s-8);
 }
@@ -79,11 +100,14 @@
   padding: var(--s-5);
   display: grid;
   gap: var(--s-4);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--hero-line);
+  border-radius: var(--radius-lg);
+  background: var(--hero-raised);
+  color: var(--hero-ink-2);
   font-size: var(--text-sm);
+}
+.home-hero__proofs strong {
+  color: var(--hero-ink);
 }
 .home-hero__proofs li {
   display: grid;
@@ -92,7 +116,7 @@
   align-items: start;
 }
 .home-hero__proofs svg {
-  color: var(--accent);
+  color: var(--hero-amber-ink);
   margin-top: 2px;
 }
 
@@ -251,9 +275,10 @@
   height: 36px;
   margin-bottom: var(--s-3);
   border-radius: 50%;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-family: var(--font-serif);
+  background: var(--amber);
+  color: var(--amber-ink);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
   font-weight: 700;
 }
 .home-step p {
