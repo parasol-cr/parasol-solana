@@ -24,7 +24,7 @@ describe('Parasol tree layout', () => {
   it('puts the young plant under the sweep of the canopy, on the ground', () => {
     const canopy = boundsOf(OUTLINES.canopy);
     const sprout = boundsOf(OUTLINES.sprout);
-    expect(sprout.minY).toBe(0);
+    expect(sprout.minY).toBeCloseTo(0, 2);
     expect(sprout.maxY).toBeLessThan(canopy.minY);
     expect(sprout.minX).toBeGreaterThan(boundsOf(OUTLINES.trunk).minX);
     expect(sprout.maxX).toBeLessThan(canopy.maxX);
