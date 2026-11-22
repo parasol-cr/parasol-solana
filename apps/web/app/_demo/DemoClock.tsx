@@ -17,6 +17,22 @@ export const DEMO_PRESETS: readonly { label: string; iso: string }[] = [
   { label: 'Nicoya', iso: '2012-08-01T00:00:00Z' },
 ];
 
+const TOKEN_KEY = 'parasol:operator-token';
+const readToken = (): string => {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY) ?? '';
+  } catch {
+    return '';
+  }
+};
+const saveToken = (t: string) => {
+  try {
+    sessionStorage.setItem(TOKEN_KEY, t);
+  } catch {
+    // storage blocked: the token is kept for this page only
+  }
+};
+
 const toUnix = (iso: string) => Math.floor(Date.parse(iso) / 1000);
 const isoMinute = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 16);
 export const demoLabel = (unix: number) => `${isoMinute(unix).replace('T', ' ')} UTC`;
@@ -35,6 +51,10 @@ export function DemoClock({ initial = DEMO_CLOCK_OFF }: { initial?: DemoClockCli
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // On a real escrow, changing the shared clock needs the operator token (RESOLVER_TOKEN).
+  const [token, setToken] = useState('');
+  const [needsToken, setNeedsToken] = useState(false);
+  useEffect(() => setToken(readToken()), []);
 
   useEffect(() => {
     const tick = () => setNow(Math.floor(Date.now() / 1000) + clock.offsetSeconds);
@@ -49,9 +69,15 @@ export function DemoClock({ initial = DEMO_CLOCK_OFF }: { initial?: DemoClockCli
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch('/api/demo-clock', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-      const json = (await res.json().catch(() => null)) as { error?: string; available?: boolean; enabled?: boolean; now?: number } | null;
+      const res = await fetch('/api/demo-clock', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', ...(token ? { authorization: `Bearer ${token}` } : {}) },
+        body: JSON.stringify(body),
+      });
+      const json = (await res.json().catch(() => null)) as { error?: string; needsToken?: boolean; available?: boolean; enabled?: boolean; now?: number } | null;
+      if (json?.needsToken) setNeedsToken(true);
       if (!res.ok) throw new Error(json?.error ?? `The server answered ${res.status}.`);
+      if (token) saveToken(token);
       publishDemoClock(fromServer(json));
       setDraft('');
       // Server-rendered pages read the rule clock when they load: reload so they show the new time.
@@ -85,6 +111,12 @@ export function DemoClock({ initial = DEMO_CLOCK_OFF }: { initial?: DemoClockCli
       <aside className="dc" aria-label="Demo clock">
         {open ? (
           <div className="dc-panel">
+            {needsToken || token ? (
+              <label className="dc-label">
+                Operator token
+                <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" disabled={busy} />
+              </label>
+            ) : null}
             <label className="dc-switch">
               <input type="checkbox" role="switch" checked={clock.enabled} disabled={busy} onChange={(e) => void send({ enabled: e.target.checked })} />
               <span>{clock.enabled ? 'On: rule clock uses the demo date' : 'Off: real time'}</span>
