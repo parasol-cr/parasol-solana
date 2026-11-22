@@ -20,7 +20,7 @@ const STATUS_TEXT: Record<string, string> = {
   active: 'Active',
   triggered: 'Triggered: paid to the buyer',
   expired: 'Ended without a trigger: capital returned to backers',
-  disputed: 'Disputed',
+  disputed: 'Disputed: waiting for the arbiter',
 };
 
 const ESCROW: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
@@ -68,11 +68,62 @@ function TxLink({ hash }: { hash: string }) {
   );
 }
 
+const DISPUTE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
+  open: { label: 'Open: settlement waits for the arbiter', tone: 'warn', glyph: 'clock' },
+  dismissed: { label: 'Dismissed: the outcome stands', tone: 'neutral', glyph: 'check' },
+  upheld: { label: 'Upheld: the outcome was overturned', tone: 'accent', glyph: 'alert' },
+};
+
+/** Challenges to the outcome (E4-S4): counter-evidence anyone filed during the dispute window. */
+function Challenges({ disputes, windowOpen, requestId }: { disputes: View['disputes']; windowOpen: boolean; requestId: string }) {
+  if (disputes.length === 0 && !windowOpen) return null;
+  return (
+    <section className="pv-challenges" aria-labelledby="challenges">
+      <h3 id="challenges" className="pv-small">
+        Challenges ({disputes.length})
+      </h3>
+      {windowOpen ? (
+        <p className="pv-small">
+          Anyone can challenge this outcome until the window closes, with a short explanation plus a URL or the SHA-256 of a file:{' '}
+          <code className="pv-code">POST /api/protections/{requestId}/disputes</code>. Nothing moves while a challenge is open.
+        </p>
+      ) : null}
+      {disputes.length > 0 ? (
+        <ul className="pv-challenges__list">
+          {disputes.map((d) => {
+            const s = DISPUTE[d.status] ?? { label: d.status, tone: 'neutral' as Tone, glyph: 'dot' as Glyph };
+            return (
+              <li key={d.id.toString()}>
+                <Badge tone={s.tone} glyph={s.glyph}>
+                  {s.label}
+                </Badge>{' '}
+                <span className="pv-small">{utc(d.submittedAt)}</span>
+                <p>{d.text}</p>
+                {d.url ? (
+                  <a href={d.url} target="_blank" rel="noreferrer nofollow">
+                    {d.url}
+                  </a>
+                ) : null}
+                {d.fileSha256 ? (
+                  <p className="pv-small">
+                    File SHA-256 <code className="pv-hash">{d.fileSha256}</code>
+                  </p>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
+    </section>
+  );
+}
+
 const day = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
 const micro = (v: number) => (v / 1_000_000).toFixed(4);
 
 export function ProtectionView({ view, now }: { view: View; now: number }) {
-  const { request, protection, shares, source, deposit, disputeWindowEndsAt, arbiterActions } = view;
+  const { request, protection, shares, source, deposit, disputeWindowEndsAt, arbiterActions, disputes } = view;
+  const windowOpen = disputeWindowEndsAt !== undefined && now < disputeWindowEndsAt;
   const o = protection.outcome;
   const id = request.id.toString();
   const tb = TEMPLATE_BADGE[request.templateId] ?? { label: request.templateId, tone: 'neutral' as Tone, glyph: 'dot' as Glyph };
@@ -227,6 +278,7 @@ export function ProtectionView({ view, now }: { view: View; now: number }) {
                     </div>
                   )}
                 </dl>
+                <Challenges disputes={disputes} windowOpen={windowOpen} requestId={id} />
               </>
             )}
             {source && !o ? (

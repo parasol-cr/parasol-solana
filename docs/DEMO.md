@@ -75,6 +75,26 @@ Each arbiter action is signed one at a time at `/ops/arbiter`; the page builds t
 
 Transactions can be opened at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
+### Check it yourself (E5-S1, E5-S2)
+
+Recompute any clearing from its published inputs and match its SHA-256 (exit 0 match, 1 mismatch):
+
+```powershell
+corepack pnpm recompute http://localhost:3000/requests/34
+```
+
+Reconcile every escrow movement on testnet with what the core says is owed, net of the 0.30 % Trustless Work fee (read-only; with no ids it reads the replay state files in `scripts/e2e/`; exit 1 on any mismatch):
+
+```powershell
+corepack pnpm reconcile 34 67 68
+```
+
+On 22 Nov 2026 all three replays (Palisades 34, Tarrazú 67, Nicoya 68) recomputed to MATCH and reconciled CLEAN: every deposit split, payout and partial-fill refund equals `depositSplit` / `settleShare` net of the fee.
+
+### Disputes (E4-S4)
+
+During the dispute window anyone can challenge an outcome with a short explanation plus a URL or a file's SHA-256: `POST /api/protections/<id>/disputes` with `{ "text", "url"?, "fileSha256"?, "from"? }` (400 once the window has closed). The challenge shows on `/protections/<id>` and settlement waits. The arbiter's decision is recorded with the resolver token: `POST /api/ops/disputes` with `{ "requestId", "decision": "outcome_stands" | "outcome_overturned" }`; the next settlement run then moves the money (an overturned outcome routes by its opposite).
+
 ## If something goes wrong
 
 | Symptom | Fix |
