@@ -28,6 +28,7 @@ import {
   groundDisc,
   sceneBounds,
   sproutVeins,
+  smoothOutline,
 } from './treeLayout';
 
 /**
@@ -186,11 +187,17 @@ function extrudeOutline(
  * bevel set inside the outline so the silhouette stays exactly the artwork's.
  * Moved so `pivot` sits at the origin, the slab centred on z = 0.
  */
-function extrudeFigure(outline: Outline, holes: Outline[], depth: number, pivot: { x: number; y: number }): THREE.BufferGeometry {
+function extrudeFigure(
+  outline: Outline,
+  holes: Outline[],
+  depth: number,
+  pivot: { x: number; y: number },
+  maxBevel = 0.018,
+): THREE.BufferGeometry {
   const toPath = (o: Outline) => o.map(([x, y]) => new THREE.Vector2(x - pivot.x, y - pivot.y));
   const shape = new THREE.Shape(toPath(outline));
   for (const h of holes) shape.holes.push(new THREE.Path(toPath(h)));
-  const bevel = Math.min(0.018, depth * 0.15);
+  const bevel = Math.min(maxBevel, depth * 0.2);
   const raw = new THREE.ExtrudeGeometry(shape, {
     depth: depth - 2 * bevel,
     steps: 1,
@@ -222,6 +229,8 @@ const FIGURE_SPROUT_FOOT = (() => {
 const FIGURE_DEPTH = { tree: 0.22, streak: 0.26, sprout: 0.16 } as const;
 /** How much larger the young plant is drawn when it stands alone ('sprout'), in the same frame as the whole figure: 1.6, then 120% more. */
 const SPROUT_ALONE_SCALE = 3.52;
+/** The lone plant is a thin, delicate sheet rather than a thick slab. */
+const SPROUT_ALONE_DEPTH = 0.045;
 /** Where the lone plant's foot goes so that, at that scale, it sits in the middle of the figure's frame. */
 const SPROUT_ALONE_FOOT = (() => {
   const xs = FIGURE_SPROUT.map(([x]) => x);
@@ -559,7 +568,7 @@ class TreeScene {
       [this.treeMat, this.cfg.tint],
       [this.accentMat, this.cfg.accent],
       [this.plantMat, this.cfg.plant],
-      [this.veinMat, mix(this.cfg.plant, '#9a5a08', 0.24)],
+      [this.veinMat, mix(this.cfg.plant, '#9a5a08', 0.06)],
     ];
     for (const [mat, colour] of pairs) {
       mat.matcap?.dispose();
@@ -686,17 +695,23 @@ class TreeScene {
     this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.5, 0.006, 8, 16)), this.groundMat);
     const alone = this.cfg.canopy === 'sprout';
     if (alone) {
+      // Drawn this large, the traced polygon's corners show: round them into one smooth curve.
+      const outline = smoothOutline(FIGURE_SPROUT);
       const sprout = new THREE.Mesh(
-        this.track(extrudeFigure(FIGURE_SPROUT, [], FIGURE_DEPTH.sprout, FIGURE_SPROUT_FOOT)),
+        this.track(extrudeFigure(outline, [], SPROUT_ALONE_DEPTH, FIGURE_SPROUT_FOOT, 0.012)),
         this.plantMat,
       );
       this.sproutGroup.position.set(SPROUT_ALONE_FOOT.x, SPROUT_ALONE_FOOT.y, 0);
       this.sproutGroup.add(sprout);
-      // Fine veins on the front face, half sunk into it, so the leaves read as leaves.
-      const face = FIGURE_DEPTH.sprout / 2;
-      for (const vein of sproutVeins(FIGURE_SPROUT)) {
+      // Faint veins, mostly sunk into the front face, so the leaves read as leaves only up close.
+      const face = SPROUT_ALONE_DEPTH / 2;
+      for (const vein of sproutVeins(outline)) {
         const curve = new THREE.CatmullRomCurve3(
-          vein.points.map(([x, y]) => new THREE.Vector3(x - FIGURE_SPROUT_FOOT.x, y - FIGURE_SPROUT_FOOT.y, face)),
+          vein.points.map(([x, y]) => {
+            const px = x - FIGURE_SPROUT_FOOT.x;
+            const py = y - FIGURE_SPROUT_FOOT.y;
+            return new THREE.Vector3(px, py, face - vein.radius * 0.7);
+          }),
         );
         this.sproutGroup.add(
           new THREE.Mesh(this.track(new THREE.TubeGeometry(curve, vein.points.length * 3, vein.radius, 6, false)), this.veinMat),

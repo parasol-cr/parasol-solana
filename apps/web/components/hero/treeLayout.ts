@@ -412,7 +412,7 @@ export function sproutVeins(outline: Outline, axes: LeafAxis[] = SPROUT_LEAF_AXE
   for (const axis of axes) {
     const mid: Array<[number, number]> = [];
     for (let i = 0; i <= 16; i++) mid.push(bezier(axis, 0.04 + (0.84 * i) / 16));
-    veins.push({ points: mid, radius: 0.0036 });
+    veins.push({ points: mid, radius: 0.0024 });
     for (const t of [0.24, 0.42, 0.6, 0.76]) {
       const p = bezier(axis, t);
       const q = bezier(axis, t + 0.01);
@@ -435,9 +435,29 @@ export function sproutVeins(outline: Outline, axes: LeafAxis[] = SPROUT_LEAF_AXE
           const fy = dy * l * s + ty * l * 0.18 * s * s;
           pts.push([p[0] + fx, p[1] + fy]);
         }
-        veins.push({ points: pts, radius: 0.0022 });
+        veins.push({ points: pts, radius: 0.0015 });
       }
     }
   }
   return veins;
+}
+
+/**
+ * A closed outline with its corners rounded off (Chaikin's corner cutting), so
+ * a hand-traced polygon reads as one smooth curve once it is lit in 3D. Each
+ * pass doubles the points and keeps the shape inside the original.
+ */
+export function smoothOutline(outline: Outline, passes = 3): Outline {
+  let pts = outline;
+  for (let p = 0; p < passes; p++) {
+    const next: Outline = [];
+    for (let i = 0; i < pts.length; i++) {
+      const [ax, ay] = pts[i]!;
+      const [bx, by] = pts[(i + 1) % pts.length]!;
+      next.push([ax * 0.75 + bx * 0.25, ay * 0.75 + by * 0.25]);
+      next.push([ax * 0.25 + bx * 0.75, ay * 0.25 + by * 0.75]);
+    }
+    pts = next;
+  }
+  return pts;
 }
