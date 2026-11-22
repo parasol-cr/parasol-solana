@@ -66,6 +66,13 @@ Each arbiter action is signed one at a time at `/ops/arbiter`; the page builds t
 | Arbiter transactions | deposit split `95469682ffaf2bf263d464d93fdff4a6e1d566e46fa01a792ed2efe0dd785327`; payouts `2e86bf50a5409547bc9ba24a169f2bed08bbea49e8e44999e029f20ba24a91b2`, `4f0273cb2797fb6f284708255e7d4df1ea1878387529a8014105a58931247b78` |
 | Buyer | +105.6656 USDC (100 limit + 5.98 deposit excess, minus the 0.30 % Trustless Work fee) |
 
+### Same market, different risk (21 Nov 2026, testnet)
+
+| Replay | Outcome evidence | Arbiter transactions | Buyer |
+|---|---|---|---|
+| Tarrazú coffee farm, rain 72 h ≥ 400.0 mm (`scripts/e2e/tarrazu-replay.ts`) | ERA5 via Open-Meteo, 462.4 mm in Nov 2024, data SHA-256 `0c0f51e0813afb9dac5c59b9f5564054f0229243e5d3601a477f8ee37535f59c` | `b85f4c74f6f1680a3bb93c7f0f166d621ba95ad9f9370e06f1c543e8d0cbf36c`, `ebcde3360006603f2ad3f456ffdf5938c0bb4fc67637df035e0e6d4529a19ff2`, `4582ee9de9770a5edee364218931ebc04909df27579bcb3a4fb09f6cbb2b381c` | +105.67 USDC |
+| Nicoya shop, earthquake M ≥ 7.0 within 50 km (`scripts/e2e/nicoya-replay.ts`) | USGS event `usp000jrsw` (M7.6, 5 Sep 2012), data SHA-256 `f4456ad5c1b0c4fcf053b13a8c606ac289979cd1b6fabe301b8389f214fc467b` | `6eb254c2b24ae9c808b5febc32e0e2f571f6e66115f8905732b42e9370f0f6a9`, `cc2fee8e3f9371ab1dcc6a4a6a013afb4def029e4d72392a518ac5a815da07c4`, `de9317c130ea46e7e93ff28a42310f76da524db5a207496e89d0fdb6e4cdf3a8` | +105.68 USDC |
+
 Transactions can be opened at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 
 ## If something goes wrong
