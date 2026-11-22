@@ -52,6 +52,13 @@
   color: var(--ink-2);
   pointer-events: none;
 }
+.req__affix--prefix .ps-input {
+  padding-left: 2.25rem;
+}
+.req__affix > span.req__prefix {
+  left: var(--s-3);
+  right: auto;
+}
 .req__question {
   padding: var(--s-6);
   border-radius: var(--radius-md);

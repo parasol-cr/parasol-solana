@@ -10,7 +10,7 @@ import {
   type ProtectionRequestRecord,
 } from '@parasol/db';
 import { z } from 'zod';
-import { REQUEST_TEMPLATES } from './request-templates';
+import { QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
 
 export type ApiResult = { status: number; body: unknown };
@@ -52,8 +52,56 @@ export const createRequestBody = z
       declaredValue: baseUnits,
     }),
     exposed: z.literal(true, 'confirm that you are exposed to this asset'),
+    // Template unit, integer (SPEC §1): tenths of mm for rain, tenths of magnitude for quake. Checked per template below.
+    threshold: z.unknown().optional(),
+    // Buyer-set template parameters, checked per template below.
+    params: z.unknown().optional(),
   })
   .strict();
+
+const intIn = (what: string, min: number, max: number, fmt: (v: number) => string = String) =>
+  z
+    .number(`must be a number`)
+    .int(`must be a whole number ${what}`)
+    .min(min, `must be at least ${fmt(min)}`)
+    .max(max, `must be at most ${fmt(max)}`);
+
+/** Per-template threshold and parameters (SPEC §4). `params` are merged over the template's fixed ones. */
+const TERMS: Record<string, z.ZodType<{ threshold?: number; params?: Record<string, number> }>> = {
+  // Fixed parameters (D7 anti-manipulation defaults) and no threshold: the comparator is "intersects".
+  'wildfire.perimeter': z
+    .object({
+      threshold: z.undefined('is not used by wildfire.perimeter: the trigger is the perimeter reaching the circle'),
+      params: z.undefined('cannot be set for wildfire.perimeter: its radius, minimum area and ignition distance are fixed'),
+    })
+    .strict(),
+  'rain.rolling_max': z
+    .object({
+      threshold: intIn(
+        'of tenths of a millimetre (400.0 mm = 4000)',
+        RAIN_LIMITS.thresholdTenths.min,
+        RAIN_LIMITS.thresholdTenths.max,
+        (v) => `${v} tenths (${tenthsText(v)} mm)`,
+      ),
+      params: z
+        .object({ windowHours: intIn('of hours', RAIN_LIMITS.windowHours.min, RAIN_LIMITS.windowHours.max) }, 'must be { "windowHours": <hours> }')
+        .strict(),
+    })
+    .strict(),
+  'quake.magnitude_radius': z
+    .object({
+      threshold: intIn(
+        'of tenths of magnitude (M7.0 = 70)',
+        QUAKE_LIMITS.thresholdTenths.min,
+        QUAKE_LIMITS.thresholdTenths.max,
+        (v) => `${v} tenths (M${tenthsText(v)})`,
+      ),
+      params: z
+        .object({ radiusKm: intIn('of kilometres', QUAKE_LIMITS.radiusKm.min, QUAKE_LIMITS.radiusKm.max) }, 'must be { "radiusKm": <km> }')
+        .strict(),
+    })
+    .strict(),
+};
 
 export type CreateRequestBody = z.input<typeof createRequestBody>;
 
@@ -67,6 +115,7 @@ function plainRule(templateId: string, message: string): string {
   if (message.startsWith('unknown template')) return `Unknown template "${templateId}".`;
   if (message === 'term must be positive') return 'The term must end after it starts.';
   const wait = /^term must start at least (\d+) days after the auction ends$/.exec(message);
+  if (wait?.[1] === '0') return 'The protection term cannot start before the auction ends.';
   if (wait) {
     return (
       `For ${templateId}, the protection term must start at least ${wait[1]} days after the auction ends. ` +
@@ -99,7 +148,17 @@ export async function createRequestApi(db: Db, json: unknown, nowSeconds: number
     return badRequest(plainRule(b.templateId, (e as Error).message));
   }
   const template = REQUEST_TEMPLATES[b.templateId];
-  if (!template) return badRequest(`Template "${b.templateId}" is not open for requests yet; only wildfire.perimeter is.`);
+  const termsSchema = TERMS[b.templateId];
+  if (!template || !termsSchema) {
+    return badRequest(`Template "${b.templateId}" is not open for requests yet; open templates: ${Object.keys(REQUEST_TEMPLATES).join(', ')}.`);
+  }
+  const terms = termsSchema.safeParse({ threshold: b.threshold, params: b.params });
+  if (!terms.success) {
+    const issues = terms.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
+    return badRequest(`For ${b.templateId}: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`, issues);
+  }
+  const params = { ...template.params, ...terms.data.params };
+  const threshold = terms.data.threshold;
   if (b.auctionEnd <= nowSeconds) return badRequest('The auction must end in the future.');
 
   const minFill = b.minFill ?? b.limit;
@@ -127,7 +186,8 @@ export async function createRequestApi(db: Db, json: unknown, nowSeconds: number
         templateVersion: template.version,
         latMicro: b.lat,
         lonMicro: b.lon,
-        params: template.params,
+        params,
+        ...(threshold !== undefined ? { threshold } : {}),
         limit: b.limit,
         minFill,
         maxRateBps: b.maxRateBps,

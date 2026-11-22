@@ -10,6 +10,7 @@ import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react
 import Link from 'next/link';
 import { clear as clearAuctionPreview, protectionPrice, templateInfo, type UnsignedTx } from '@parasol/core';
 import { USDC_DECIMALS, parseScaled } from '../../../../lib/units';
+import { termsLine } from '../../../../lib/request-templates';
 import { Address } from '../../../../components/Address';
 import { Badge, StatusPill, type Glyph, type Tone } from '../../../../components/Badge';
 import { Button } from '../../../../components/Button';
@@ -38,6 +39,9 @@ export type RequestDetailData = {
     termEnd: number;
     auctionEnd: number;
     exposure: { kind: string; declaredValue: string };
+    /** Template parameters and threshold, in the template's integer unit (SPEC §4). */
+    params?: Record<string, number>;
+    threshold?: number;
     /** Created while the demo clock was on (D29). */
     replay?: boolean;
   };
@@ -291,6 +295,11 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
         <div className="rq-main">
           <Card title="The question" eyebrow="What decides the payout" headingId="question">
             <p className="rq-question">{info?.question ?? r.templateId}</p>
+            {termsLine(r.templateId, r.params ?? {}, r.threshold) ? (
+              <p className="rq-source">
+                <strong>Terms:</strong> {termsLine(r.templateId, r.params ?? {}, r.threshold)}
+              </p>
+            ) : null}
             {info ? (
               <p className="rq-source">
                 <strong>Data source:</strong>{' '}
