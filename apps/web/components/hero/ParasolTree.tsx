@@ -248,7 +248,8 @@ function buildTaperedTube(
     for (let j = 0; j < sides; j++) {
       const a = i * (sides + 1) + j;
       const b = a + sides + 1;
-      indices.push(a, b, a + 1, b, b + 1, a + 1);
+      // Wound so the faces point outward: the tube is solid from every side.
+      indices.push(a, a + 1, b, b, a + 1, b + 1);
     }
   }
   const geo = new THREE.BufferGeometry();
@@ -356,16 +357,19 @@ function buildOvateLeaf(opts: { width: number; fold: number; curl: number; deep:
   return geo;
 }
 
-/** The seedling's frame: the plant alone, standing at the origin. */
-const SEEDLING_BOUNDS = { minX: -0.62, maxX: 0.58, minY: -0.04, maxY: 0.96 };
-/** One stem that forks: the main line ends in the right leaf, a side stem carries the left. */
-const SEEDLING_MAIN_STEM = [[0, -0.03], [0.008, 0.16], [0.004, 0.31], [0.03, 0.47], [0.08, 0.59], [0.14, 0.67]] as const;
-const SEEDLING_SIDE_STEM = [[0.004, 0.27], [-0.025, 0.39], [-0.08, 0.48], [-0.15, 0.53]] as const;
-/** Where each leaf meets its stem, and the way its tip points (radians from straight up, + to the left). */
-const SEEDLING_LEAVES = [
-  { at: [0.14, 0.67, 0], angle: -0.95, size: 0.44, phase: 0 },
-  { at: [-0.15, 0.53, 0], angle: 1.2, size: 0.44, phase: 1.7 },
-] as const;
+/** The seedling's frame: the sprout alone, its foot at the origin. */
+const SEEDLING_BOUNDS = { minX: -0.54, maxX: 0.5, minY: -0.02, maxY: 0.7 };
+/** One short stem that forks: the main line ends in the right leaf, a side stem carries the left. */
+const SEEDLING_MAIN_STEM = [[0, 0], [0.003, 0.09], [0.014, 0.18], [0.05, 0.27], [0.11, 0.33]] as const;
+// It starts inside the main stem and a touch behind it, so the main stem's outline stays whole at the fork.
+const SEEDLING_SIDE_STEM = [[0.004, 0.1, -0.006], [0.01, 0.16, -0.006], [-0.012, 0.215, -0.003], [-0.05, 0.26], [-0.1, 0.29]] as const;
+/** Each leaf grows straight on from the end of its stem, so the midrib continues the stem's line. */
+const SEEDLING_LEAVES = [SEEDLING_MAIN_STEM, SEEDLING_SIDE_STEM].map((path, i) => {
+  const [x0, y0] = path[path.length - 2]!;
+  const [x1, y1] = path[path.length - 1]!;
+  const angle = Math.atan2(-(x1 - x0), y1 - y0);
+  return { at: [x1, y1, 0] as const, angle, size: 0.4, phase: i * 1.7 };
+});
 
 /** Roots spreading over the ground from the foot of the trunk, as in a drawn tree. */
 const ROOT_PATHS = [
@@ -406,13 +410,10 @@ class TreeScene {
   // Both faces: the young plant's leaves are thin sheets, and their backs show as it turns.
   private plantMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
   private limbs = new THREE.Group();
-  private moundMat = new THREE.MeshMatcapMaterial();
   private stemMat = new THREE.MeshMatcapMaterial();
   /** Leaves carry their colour in their vertices; the matcap only lights them. */
   private seedLeafMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide, vertexColors: true });
-  private moundMesh: THREE.Mesh | null = null;
   private stemMesh: THREE.Mesh | null = null;
-  private sideStem: THREE.Mesh | null = null;
   private seedLeaves: Array<{ pivot: THREE.Group; angle: number; phase: number }> = [];
   /** The purple canopy's clumps and, separately, the amber band's. */
   private clumpSets: Array<{ clumps: Clump[]; lobes: Lobe[]; fill: THREE.InstancedMesh; line: THREE.InstancedMesh; entrance: 'canopy' | 'streak' }> = [];
@@ -522,7 +523,6 @@ class TreeScene {
       mat.needsUpdate = true;
     }
     const seedPairs: Array<[THREE.MeshMatcapMaterial, string]> = [
-      [this.moundMat, '#5a2a4c'],
       [this.stemMat, '#D98E1A'],
       // Near white: the leaves' own vertex colours carry the palette.
       [this.seedLeafMat, '#F4EEE6'],
@@ -618,23 +618,17 @@ class TreeScene {
    * their base, like a living leaf in sun.
    */
   private buildSeedling() {
-    // Ground line, sized to the plant.
-    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.5, 0.006, 8, 160)), this.groundMat);
-    this.ground.rotation.x = Math.PI / 2;
-    this.model.add(this.ground);
-
-    // A small dome of dark earth where the stem comes through.
-    const mound = new THREE.Mesh(this.track(new THREE.SphereGeometry(1, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2)), this.moundMat);
-    mound.scale.set(0.13, 0.055, 0.11);
-    this.moundMesh = mound;
-    this.model.add(mound);
+    // No ground: the sprout alone. The ground line is kept off the model so the shared code can still scale it.
+    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.5, 0.006, 8, 16)), this.groundMat);
 
     const plant = this.sproutGroup;
-    const stem = new THREE.Mesh(this.track(buildTaperedTube(SEEDLING_MAIN_STEM, 0.026, 0.014, 0.006)), this.stemMat);
+    const stem = new THREE.Mesh(this.track(buildTaperedTube(SEEDLING_MAIN_STEM, 0.022, 0.007)), this.stemMat);
     this.stemMesh = stem;
     plant.add(stem);
-    const side = new THREE.Mesh(this.track(buildTaperedTube(SEEDLING_SIDE_STEM, 0.018, 0.012)), this.stemMat);
-    this.sideStem = side;
+    // A rounded foot closes the stem's open end.
+    const foot = new THREE.Mesh(this.track(new THREE.SphereGeometry(0.022, 20, 12)), this.stemMat);
+    plant.add(foot);
+    const side = new THREE.Mesh(this.track(buildTaperedTube(SEEDLING_SIDE_STEM, 0.01, 0.007)), this.stemMat);
     plant.add(side);
 
     const blade = this.track(
@@ -645,8 +639,8 @@ class TreeScene {
       pivot.position.set(l.at[0], l.at[1], l.at[2]);
       const leaf = new THREE.Mesh(blade, this.seedLeafMat);
       leaf.scale.setScalar(l.size);
-      // Turned a little toward the viewer so the face and its veins show.
-      leaf.rotation.set(-0.25, 0, 0);
+      // Barely tilted toward the viewer, so the blade stays in line with its stem.
+      leaf.rotation.set(-0.08, 0, 0);
       pivot.add(leaf);
       plant.add(pivot);
       this.seedLeaves.push({ pivot, angle: l.angle, phase: l.phase });
@@ -665,13 +659,11 @@ class TreeScene {
     const t = this.swayTime;
     this.ground.scale.set(tiny(e.ground), tiny(e.ground), 1);
     this.groundMat.opacity = e.ground;
-    if (this.moundMesh) this.moundMesh.scale.set(0.13 * tiny(e.ground), 0.055 * tiny(e.ground), 0.11 * tiny(e.ground));
 
-    // The stem pushes up through the earth, and the whole plant bends a little in the air.
+    // The stem pushes up, and the whole plant bends a little in the air.
     this.sproutGroup.scale.set(1, tiny(e.trunk), 1);
     this.sproutGroup.rotation.z = Math.sin(t * 0.8) * sway * 1.4 + Math.sin(t * 2.1) * sway * 0.3;
     this.sproutGroup.rotation.x = Math.sin(t * 0.6 + 1) * sway * 0.6;
-    if (this.sideStem) this.sideStem.scale.setScalar(tiny(Math.min(1, e.canopy * 1.4)));
 
     // Each leaf opens from upright and folded to its own angle, then flutters.
     const grow = [e.canopy, e.sprout];
@@ -1079,7 +1071,7 @@ class TreeScene {
     }
     this.groundMat.dispose();
     this.leafMesh?.dispose();
-    for (const m of [this.moundMat, this.stemMat, this.seedLeafMat]) {
+    for (const m of [this.stemMat, this.seedLeafMat]) {
       m.matcap?.dispose();
       m.dispose();
     }
