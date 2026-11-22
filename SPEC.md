@@ -229,7 +229,7 @@ Tests marked *(not yet implemented)* have no counterpart in `packages/core/test/
 14. No outcome → nothing can be withdrawn.
 15. Fuzz: across random bids and outcomes, escrow balance always equals what remains owed.
 16. Two resolver runs on the same data produce the same `dataSha256` and outcome.
-17. The validator rejects a brief containing a number not in the JSON. *(not yet implemented)*
+17. The validator rejects a brief containing a number not in the JSON.
 
 **Exposure (D24)**
 18. A request with `limit > declaredValue` reverts.
