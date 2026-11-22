@@ -6,7 +6,7 @@ import { useWallet } from './WalletProvider';
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 /** Statuses that need no attention; anything else (wrong network, a failed sign-in) is shown, not only announced. */
-const QUIET = new Set(['Not connected.', 'Simulated wallet: enter the address to act as.', 'Simulated wallet (in-memory escrow only).', 'Signed in with Varial on Test Net.']);
+const QUIET = new Set(['Not connected.', 'Simulated wallet: enter the address to act as.', 'Simulated wallet (in-memory escrow only).', 'Signed in with Varial on Test Net.', 'Simulated wallet (in-memory escrow only), using your Varial address.']);
 
 /** Wallet status for screen readers (always) and on screen (problems only); a `title` tooltip alone reaches neither. */
 function WalletStatus({ status }: { status: string }) {
