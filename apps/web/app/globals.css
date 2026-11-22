@@ -445,3 +445,11 @@ samp {
   z-index: -1;
   pointer-events: none;
 }
+
+/* Content above the constellation: the page layers sit over the background (z-index 1 > -1), so the dots and lines
+   always pass behind headings, text and controls. */
+.ps-main,
+.ps-footer {
+  position: relative;
+  z-index: 1;
+}

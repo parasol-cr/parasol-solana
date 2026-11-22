@@ -341,6 +341,7 @@
 }
 
 
+
 /* The hero sculpture's canvas reaches past the right edge at some widths; keep it from widening the page. */
 .home-hero {
   overflow-x: clip;

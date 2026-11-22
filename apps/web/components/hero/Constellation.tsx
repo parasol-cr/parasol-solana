@@ -20,14 +20,14 @@ const DEFAULTS = {
   line: '#B5B5B5',
   dotHover: '#FFBE00',
   lineHover: '#FFBE00',
-  nodes: 10,
+  nodes: 8,
   reach: 1,
   lineWidth: 1,
   lineGlow: 20,
-  dotSize: 20,
-  drift: 10,
-  parallax: 20,
-  cursor: 14,
+  dotSize: 10,
+  drift: 7,
+  parallax: 6,
+  cursor: 20,
 };
 
 type Config = typeof DEFAULTS;
@@ -430,16 +430,19 @@ class ConstellationScene {
       if (p[k + 1]! < -BOX.y || p[k + 1]! > BOX.y) v[k + 1] = -v[k + 1]!;
       if (p[k + 2]! < -BOX.z || p[k + 2]! > BOX.z) v[k + 2] = -v[k + 2]!;
     }
-    // Scroll parallax: the field moves at a quarter of the page's speed, wrapping top to bottom just outside the
-    // visible band (BOX.y is past VIEW), so a long page never runs out of nodes.
+    // Scroll parallax by depth: as the page scrolls, every node moves up slower than the content, and nearer nodes
+    // (larger z) faster than farther ones (from about 15 % to 55 % of the page's speed), so the field reads as layers
+    // behind the page. Nodes wrap top to bottom just outside the visible band (BOX.y is past VIEW), so a long page
+    // never runs out of them.
     if (!frozen) {
       const sy = window.scrollY;
-      const dy = ((sy - this.lastScroll) / Math.max(1, this.height)) * 2 * VIEW * 0.25;
+      const page = ((sy - this.lastScroll) / Math.max(1, this.height)) * 2 * VIEW;
       this.lastScroll = sy;
-      if (dy !== 0) {
+      if (page !== 0) {
         for (let i = 0; i < this.count; i++) {
           const k = i * 3 + 1;
-          let y = p[k]! + dy;
+          const depth = (p[k + 1]! + BOX.z) / (2 * BOX.z); // 0 far … 1 near
+          let y = p[k]! + page * (0.15 + 0.4 * Math.min(1, Math.max(0, depth)));
           if (y > BOX.y) y -= 2 * BOX.y;
           else if (y < -BOX.y) y += 2 * BOX.y;
           p[k] = y;
