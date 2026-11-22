@@ -2,8 +2,7 @@ import Link from 'next/link';
 import { BPS, impliedAnnualPercent, protectionPrice } from '@parasol/core';
 import { ButtonLink } from '../components/Button';
 import { GlyphIcon } from '../components/Badge';
-import { ParasolMark } from '../components/ParasolMark';
-import { HeroTree } from '../components/hero/HeroTree';
+import { HeroMark } from '../components/hero/HeroMark';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
 
@@ -61,53 +60,29 @@ export default function Home() {
   return (
     <main>
       <section className="home-hero" aria-labelledby="promise">
-        <div className="ps-container home-hero__inner">
+        <div className="ps-container">
           <div className="home-hero__copy">
-            <span className="ps-eyebrow home-hero__eyebrow">
-              <ParasolMark size={16} tone="on-light" /> Costa Rica vacation rentals · Stellar test network
-            </span>
+            <span className="home-hero__eyebrow">Open Risk Market</span>
             <h1 id="promise" className="home-hero__title">
-              Heavy rain empties a vacation rental. <em>Let an open market price that risk.</em>
+              Cover what matters.<span>Let the bids price the risk.</span>
             </h1>
             <p className="home-hero__lede">
-              Owners and property managers list protection against rainfall anyone can measure. Strangers back it with
-              collateral in escrow. Parasol is not an insurer: the operator publishes the result using public data, and an
-              arbiter signs the testnet payout.
+              Choose a measurable event and a payout amount. Backers bid to fund it, and public data shows whether the trigger was met.
             </p>
-            <div className="home-hero__ctas">
-              <ButtonLink href="/scenarios/vacation-rental" size="lg">
-                Explore a vacation rental scenario
+            <div className="home-hero__action">
+              <ButtonLink href="/scenarios/vacation-rental" size="lg" className="home-hero__cta">
+                Explore the vacation rental scenario
               </ButtonLink>
-              <ButtonLink href="#open-requests" variant="secondary" size="lg">
-                Back a request
-              </ButtonLink>
+              <small className="home-hero__note">Illustrative scenario · Stellar testnet</small>
+              <HeroMark />
             </div>
-            <p className="home-hero__more">
-              Ready to list one? <Link href="/request/new">Request protection</Link>
-            </p>
           </div>
-          <div className="home-hero__art">
-            <HeroTree />
-          </div>
-          <ul className="home-hero__proofs" aria-label="What you can check yourself">
-            <li>
-              <GlyphIcon glyph="eye" size={18} />
-              <span>
-                <strong>Public data source</strong> named on every screen, with its licence.
-              </span>
-            </li>
-            <li>
-              <GlyphIcon glyph="lock" size={18} />
-              <span>
-                <strong>Collateral in escrow</strong>, never in Parasol&apos;s hands. Inspect each one on Stellar Expert.
-              </span>
-            </li>
-            <li>
-              <GlyphIcon glyph="check" size={18} />
-              <span>
-                <strong>Evidence with a hash</strong>, so anyone can recheck the outcome.
-              </span>
-            </li>
+        </div>
+        <div className="ps-container">
+          <ul className="home-trust" aria-label="What you can check yourself">
+            <li>Public data source</li>
+            <li>Collateral in escrow</li>
+            <li>Verifiable evidence</li>
           </ul>
         </div>
       </section>
@@ -115,10 +90,10 @@ export default function Home() {
       <div className="ps-container">
         <OpenRequests />
 
-        <section className="home-section" aria-labelledby="how">
+        <section className="home-section" aria-labelledby="how" data-reveal>
           <span className="ps-eyebrow">How it works</span>
           <h2 id="how">Three steps, all in public</h2>
-          <ol className="home-steps">
+          <ol className="home-steps" data-reveal-group>
             {STEPS.map((s) => (
               <li key={s.n} className="home-step">
                 <span className="home-step__n" aria-hidden="true">
@@ -138,10 +113,10 @@ export default function Home() {
           </p>
         </section>
 
-        <section className="home-section" aria-labelledby="risks">
+        <section className="home-section" aria-labelledby="risks" data-reveal>
           <span className="ps-eyebrow">Same market, different risks</span>
           <h2 id="risks">Any asset, any risk you can measure</h2>
-          <div className="home-risks">
+          <div className="home-risks" data-reveal-group>
             {RISKS.map((r) => (
               <article key={r.title} className="home-risk" aria-labelledby={`risk-${r.title.toLowerCase().replace(/\s+/g, '-')}`}>
                 <h3 id={`risk-${r.title.toLowerCase().replace(/\s+/g, '-')}`}>{r.title}</h3>

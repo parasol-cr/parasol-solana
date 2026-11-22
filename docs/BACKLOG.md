@@ -706,6 +706,32 @@
 **Test plan:** manual walkthrough; read-only HTTP checks.
 **Agent notes:** report Decision / Why / Alternatives rejected / Trade-off / Revisit when for the shipped changes.
 
+### [E11] Approved hero and site visual language (22 Nov 2026)
+**Goal:** ship the approved hero (`Parasol_Hero_Viewport.html` reference) and carry its language across the site.
+
+### [E11] E11-S1: Ship the approved hero
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/design`
+**Acceptance criteria (Given / When / Then):**
+- Given the landing, When it loads, Then it shows the approved copy exactly (H1 "Cover what matters." / "Let the bids price the risk."; the subheadline; CTA "Explore the vacation rental scenario" to the scenario without a wallet; note "Illustrative scenario · Stellar testnet") and the trust card below the hero (public data source, collateral in escrow, verifiable evidence).
+- Given the logo, When drawn, Then its original silhouette is kept, the canopy uses the trust card's surface token, the sprout keeps its original amber, and its visible bottom edge aligns with the end of the copy block (the note); on mobile the full mark and the copy read without clipping.
+- Given 390, 820, 1280 and 1920 px, When viewed, Then heading, CTA, note, card and logo are complete with no overflow.
+
+### [E11] E11-S2: Fixed rain and embers behind every page
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/design`
+**Acceptance criteria (Given / When / Then):**
+- Given any page, When it scrolls, Then one fixed full-viewport layer keeps thin diagonal rain and gently rising amber embers in view, while the hero logo scrolls away with the hero; navigation, cards, forms and dialogs stay above it and work normally.
+- Given the layer, When inspected, Then it has `pointer-events: none`, is outside the accessibility tree, pauses while the tab is hidden, shows a static frame under `prefers-reduced-motion`, and is lighter where text sits.
+
+### [E11] E11-T1: Carry the hero's language across the site
+`Type: task   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/web, area/design`
+**Acceptance criteria (Given / When / Then):**
+- Given shared tokens and components, When pages render, Then landing, navigation, market, templates and forms use the same surfaces, borders, radii, shadows and type hierarchy in both themes.
+- Given a section or card group entering the viewport, When it appears, Then it fades in with a short upward offset (cards staggered); content stays visible with reduced motion or without the script, with no layout shift.
+- Given clickable cards, buttons and links, When hovered, focused or pressed, Then colour, border and plum or amber shadows change smoothly, elevation is reserved for interactive elements, and keyboard focus stays evident on its own.
+
 ---
 
 ## Epic table
@@ -723,6 +749,7 @@
 | E8 | Risk brief (AI) | 3 | M3 | no |
 | E9 | Access controls and hardening | 4 | M4 | no |
 | E10 | Hackathon submission | 6 | Hackathon (22 Nov 2026) | yes |
+| E11 | Approved hero and site visual language | 3 | Hackathon (22 Nov 2026) | no |
 
 ## Milestones
 

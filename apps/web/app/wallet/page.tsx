@@ -27,7 +27,7 @@ export default function WalletPage() {
         </p>
       </header>
 
-      <ol className="wal__steps">
+      <ol className="wal__steps" data-reveal-group>
         <li className="wal__step">
           <span className="wal__n" aria-hidden="true">
             1
