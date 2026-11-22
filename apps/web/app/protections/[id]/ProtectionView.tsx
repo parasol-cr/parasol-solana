@@ -1,0 +1,331 @@
+// The protection screen (E1-S6, SPEC §9 screen 4): status, money, escrows and evidence in plain sight.
+// Layout: header with status, key figures, a timeline from clearing to settlement, then the outcome with its
+// evidence, the backers' escrows and the point on the map.
+import Link from 'next/link';
+import { templateInfo } from '@parasol/core';
+import type { ProtectionView as View } from '../../../lib/protection-view';
+import { explorerContract, explorerTx, onChain, utc } from '../../../lib/format';
+import { Address } from '../../../components/Address';
+import { Badge, StatusPill, type Glyph, type Tone } from '../../../components/Badge';
+import { Callout } from '../../../components/Callout';
+import { Card } from '../../../components/Card';
+import { Map } from '../../../components/Map';
+import { Money, Rate } from '../../../components/Money';
+import { Stat, StatGroup } from '../../../components/Stat';
+import { Countdown } from './Countdown';
+import './protection.css';
+
+const STATUS_TEXT: Record<string, string> = {
+  active: 'Active',
+  triggered: 'Triggered: paid to the buyer',
+  expired: 'Ended without a trigger: capital returned to backers',
+  disputed: 'Disputed',
+};
+
+const ESCROW: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
+  created: { label: 'Created', tone: 'warn', glyph: 'clock' },
+  funded: { label: 'Funded', tone: 'ok', glyph: 'lock' },
+  disputed: { label: 'Waiting for the arbiter', tone: 'warn', glyph: 'clock' },
+  released_to_backer: { label: 'Returned to backer', tone: 'neutral', glyph: 'arrow' },
+  paid_to_buyer: { label: 'Paid to buyer', tone: 'accent', glyph: 'arrow' },
+  resolved: { label: 'Split by the arbiter', tone: 'neutral', glyph: 'check' },
+};
+
+const TEMPLATE_BADGE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
+  'wildfire.perimeter': { label: 'Wildfire', tone: 'warn', glyph: 'bolt' },
+  'rain.rolling_max': { label: 'Rain', tone: 'info', glyph: 'info' },
+  'quake.magnitude_radius': { label: 'Earthquake', tone: 'accent', glyph: 'alert' },
+};
+const KIND: Record<string, string> = { home: 'Home', farm: 'Farm', business: 'Business' };
+
+function EscrowPill({ status }: { status: string }) {
+  const e = ESCROW[status] ?? { label: status.replace(/_/g, ' '), tone: 'neutral' as Tone, glyph: 'dot' as Glyph };
+  return (
+    <Badge tone={e.tone} glyph={e.glyph}>
+      {e.label}
+    </Badge>
+  );
+}
+
+function EscrowLink({ id }: { id: string }) {
+  return onChain(id) ? (
+    <a href={explorerContract(id)} target="_blank" rel="noreferrer" className="pv-code">
+      <code>{id.slice(0, 5)}…{id.slice(-4)}</code>
+    </a>
+  ) : (
+    <code className="pv-code">{id}</code>
+  );
+}
+
+function TxLink({ hash }: { hash: string }) {
+  return onChain(hash) ? (
+    <a href={explorerTx(hash)} target="_blank" rel="noreferrer" className="pv-code">
+      <code>{hash.slice(0, 6)}…{hash.slice(-4)}</code>
+    </a>
+  ) : (
+    <code className="pv-code">{hash}</code>
+  );
+}
+
+const day = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
+const micro = (v: number) => (v / 1_000_000).toFixed(4);
+
+export function ProtectionView({ view, now }: { view: View; now: number }) {
+  const { request, protection, shares, source, deposit, disputeWindowEndsAt, arbiterActions } = view;
+  const o = protection.outcome;
+  const id = request.id.toString();
+  const tb = TEMPLATE_BADGE[request.templateId] ?? { label: request.templateId, tone: 'neutral' as Tone, glyph: 'dot' as Glyph };
+  let info: ReturnType<typeof templateInfo> | null = null;
+  try {
+    info = templateInfo(request.templateId);
+  } catch {
+    info = null;
+  }
+  const lat = request.latMicro / 1_000_000;
+  const lon = request.lonMicro / 1_000_000;
+  const settled = protection.status === 'triggered' || protection.status === 'expired';
+
+  // Term progress, in whole percent.
+  const span = request.termEnd - request.termStart;
+  const termPct = now <= request.termStart ? 0 : now >= request.termEnd ? 100 : Math.floor(((now - request.termStart) * 100) / span);
+
+  const timeline: { label: string; when: string; state: 'done' | 'current' | 'todo' }[] = [
+    { label: 'Auction cleared', when: day(request.auctionEnd), state: 'done' },
+    { label: 'Term starts', when: day(request.termStart), state: now >= request.termStart ? 'done' : 'current' },
+    {
+      label: 'Term ends',
+      when: day(request.termEnd),
+      state: now >= request.termEnd || o ? 'done' : now >= request.termStart ? 'current' : 'todo',
+    },
+    { label: 'Outcome posted', when: o ? day(o.postedAt) : 'from public data', state: o ? 'done' : 'todo' },
+    { label: 'Settled', when: settled ? STATUS_TEXT[protection.status]!.split(':')[0]! : 'payout or return', state: settled ? 'done' : o ? 'current' : 'todo' },
+  ];
+
+  return (
+    <main className="ps-container pv">
+      <Link href={`/requests/${id}`} className="pv-back">
+        ← Request #{id}
+      </Link>
+
+      <header className="pv-head">
+        <div className="pv-head__badges">
+          <Badge tone={tb.tone} glyph={tb.glyph}>
+            {tb.label}
+          </Badge>
+          <StatusPill status={protection.status} label={STATUS_TEXT[protection.status]} />
+        </div>
+        <h1 className="pv-head__title">
+          {KIND[request.exposure.kind] ?? request.exposure.kind} protection <span className="pv-head__id">#{id}</span>
+        </h1>
+        <p className="pv-head__sub">
+          {info?.title ?? request.templateId} v{request.templateVersion} · {micro(request.latMicro)}, {micro(request.lonMicro)} · buyer{' '}
+          <Address value={request.buyer} kind="account" />
+        </p>
+      </header>
+
+      <StatGroup label="Key figures" className="pv-stats">
+        <Stat
+          label="Filled limit"
+          value={<Money value={protection.filledLimit} maxFraction={0} />}
+          hint={
+            <>
+              of <Money value={request.limit} maxFraction={0} /> requested
+            </>
+          }
+        />
+        <Stat label="Clearing rate" value={<Rate bps={protection.clearingRateBps} suffix={null} />} hint={`a year (${protection.clearingRateBps} bps)`} />
+        <Stat label="Price paid" value={<Money value={protection.price} maxFraction={0} />} hint="by the buyer, to the backers" />
+        <Stat label="Backers" value={String(shares.length)} hint="each in their own escrow" />
+      </StatGroup>
+
+      <Card title="Timeline" eyebrow={`Term ${day(request.termStart)} → ${day(request.termEnd)} · ${termPct} % elapsed`} headingId="timeline" className="pv-timeline-card">
+        <div className="pv-term" aria-label={`Term ${termPct} % elapsed`}>
+          <span style={{ width: `${termPct}%` }} />
+        </div>
+        <ol className="pv-timeline">
+          {timeline.map((t) => (
+            <li key={t.label} className={`is-${t.state}`}>
+              <span className="pv-timeline__dot" aria-hidden="true" />
+              <span className="pv-timeline__label">{t.label}</span>
+              <span className="pv-timeline__when">{t.when}</span>
+            </li>
+          ))}
+        </ol>
+      </Card>
+
+      <div className="pv-grid">
+        <div className="pv-main">
+          <Card title="Outcome and evidence" eyebrow="Public data decides" headingId="outcome">
+            {info ? <p className="pv-question">{info.question}</p> : null}
+            {!o ? (
+              <Callout tone="info" title="No outcome posted yet.">
+                Nothing moves without one. When the term ends or an event happens, the resolver reads the stored public data and posts the
+                result with its evidence and hash.
+              </Callout>
+            ) : (
+              <>
+                <div className={`pv-result ${o.triggered ? 'is-triggered' : ''}`}>
+                  <span className="pv-result__label">Result</span>
+                  <strong>{o.triggered ? 'Triggered' : 'Not triggered'}</strong>
+                  {o.observedValue !== undefined ? <span>Observed value {o.observedValue}</span> : null}
+                </div>
+                <dl className="pv-dl">
+                  {o.windowStartUtc && (
+                    <div>
+                      <dt>Window</dt>
+                      <dd>
+                        {o.windowStartUtc} to {o.windowEndUtc}
+                      </dd>
+                    </div>
+                  )}
+                  <div>
+                    <dt>Source</dt>
+                    <dd>
+                      {source ? (
+                        <a href={source.url} target="_blank" rel="noreferrer">
+                          {source.name}
+                        </a>
+                      ) : null}{' '}
+                      ({o.dataVersion})
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Evidence</dt>
+                    <dd>
+                      <code className="pv-hash">{o.evidenceRef}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Data SHA-256</dt>
+                    <dd>
+                      <code className="pv-hash">{o.dataSha256}</code>
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Data retrieved</dt>
+                    <dd>{o.retrievedAtUtc}</dd>
+                  </div>
+                  <div>
+                    <dt>Posted</dt>
+                    <dd>{utc(o.postedAt)}</dd>
+                  </div>
+                  {disputeWindowEndsAt !== undefined && (
+                    <div>
+                      <dt>Dispute window</dt>
+                      <dd>
+                        ends {utc(disputeWindowEndsAt)}: <Countdown endsAt={disputeWindowEndsAt} now={now} />
+                      </dd>
+                    </div>
+                  )}
+                </dl>
+              </>
+            )}
+            {source && !o ? (
+              <p className="pv-small">
+                Data source:{' '}
+                <a href={source.url} target="_blank" rel="noreferrer">
+                  {source.name}
+                </a>{' '}
+                · {source.publisher} · {source.licence}
+              </p>
+            ) : null}
+          </Card>
+
+          <Card title="Backers and escrows" eyebrow="Collateral, never in Parasol's hands" headingId="shares">
+            <div className="pv-table-wrap">
+              <table className="pv-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Backer</th>
+                    <th scope="col" className="pv-num">
+                      Share
+                    </th>
+                    <th scope="col">Escrow</th>
+                    <th scope="col">State</th>
+                    <th scope="col">Payouts</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shares.map((s) => (
+                    <tr key={s.bidId.toString()}>
+                      <td>
+                        <Address value={s.backer} kind="account" />
+                      </td>
+                      <td className="pv-num">
+                        <Money value={s.amount} maxFraction={0} />
+                      </td>
+                      <td>{s.escrow ? <EscrowLink id={s.escrow.contractId} /> : '—'}</td>
+                      <td>{s.escrow ? <EscrowPill status={s.escrow.status} /> : 'no escrow recorded'}</td>
+                      <td>
+                        {s.payouts.length === 0
+                          ? '—'
+                          : s.payouts.map((p) => (
+                              <div key={p.to}>
+                                <Money value={p.amount} maxFraction={0} /> to {p.to === request.buyer ? 'buyer' : <Address value={p.to} kind="account" />}
+                              </div>
+                            ))}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays (D23).</p>
+          </Card>
+        </div>
+
+        <aside className="pv-aside">
+          <Card title="Where" eyebrow="Trigger point" headingId="where" headingLevel={2}>
+            <div className="pv-map">
+              <Map
+                markers={[{ id, lat, lon, text: tb.label, label: `${tb.label} protection #${id}`, tone: tb.tone }]}
+                center={[lon, lat]}
+                zoom={11}
+                ariaLabel={`Map of the protected point at ${micro(request.latMicro)}, ${micro(request.lonMicro)}`}
+              />
+            </div>
+          </Card>
+
+          {deposit ? (
+            <Card title="Buyer deposit" headingId="deposit" headingLevel={2}>
+              <p className="pv-row">
+                <EscrowLink id={deposit.contractId} /> <EscrowPill status={deposit.status} />
+              </p>
+              <p className="pv-small">
+                Holds <Money value={deposit.amount} maxFraction={0} />. At clearing it pays the price and fee; the rest returns to the buyer.
+              </p>
+            </Card>
+          ) : null}
+
+          {arbiterActions.length > 0 && (
+            <Card title="Arbiter resolutions" headingId="arbiter" headingLevel={2}>
+              <ul className="pv-actions">
+                {arbiterActions.map((a) => (
+                  <li key={a.id.toString()}>
+                    <span className="pv-actions__what">
+                      {a.purpose.charAt(0).toUpperCase() + a.purpose.slice(1).replace(/_/g, ' ')} · <EscrowLink id={a.escrowId} />
+                    </span>
+                    {a.status === 'submitted' && a.txHash ? (
+                      <Badge tone="ok" glyph="check">
+                        Signed · <TxLink hash={a.txHash} />
+                      </Badge>
+                    ) : a.status === 'pending' ? (
+                      <Badge tone="warn" glyph="clock">
+                        Waiting for signature
+                      </Badge>
+                    ) : (
+                      <Badge>{a.status}</Badge>
+                    )}
+                  </li>
+                ))}
+              </ul>
+              <Link href="/ops/arbiter" className="pv-small">
+                Open the arbiter panel →
+              </Link>
+            </Card>
+          )}
+        </aside>
+      </div>
+    </main>
+  );
+}

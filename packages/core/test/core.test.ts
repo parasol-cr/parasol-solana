@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   clear, protectionPrice, validateBid, distributePrice, settleShare, rollingSums,
-  evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, validateRequestTerms, validateExposure,
+  evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, assertDistributions, validateRequestTerms, validateExposure,
   type Bid, type AuctionRequest, type FirePerimeter, type Outcome, type ExposureRequest,
 } from '../src/index';
 
@@ -154,15 +154,49 @@ describe('settlement (tests 12–14)', () => {
   });
 });
 
-describe('in-memory escrow mirrors the Trustless Work lifecycle', () => {
-  it('fund → pay buyer; cannot release twice', async () => {
-    const e = new InMemoryEscrow();
-    const id = await e.create({ protectionId: 'p1', backer: 'b1', buyer: 'buyer', amount: 10n, resolver: 'r', platform: 'f' });
-    await expect(e.payBuyer(id, 'x')).rejects.toThrow();
-    await e.fund(id, 'b1', 10n);
-    await e.payBuyer(id, 'TEST-PERIM-1');
+describe('in-memory escrow mirrors the Trustless Work lifecycle (D27)', () => {
+  const spec = (receiver: string) => ({ engagementId: 'bid:1', kind: 'bid' as const, receiver, amount: 10n, title: 't' });
+  const fund = async (e: InMemoryEscrow, id: string, from: string, amount: bigint) => {
+    const tx = await e.prepareFund(id, from, amount);
+    return e.submitSigned(tx, InMemoryEscrow.sign(tx, from));
+  };
+
+  it('fund → dispute → arbiter routes to the buyer; cannot release afterwards', async () => {
+    const e = new InMemoryEscrow(0, 'arb');
+    const id = await e.create(spec('b1'));
+    await expect(e.openDispute(id, 'x')).rejects.toThrow();
+    await fund(e, id, 'b1', 10n);
+    await e.openDispute(id, 'TEST-PERIM-1');
+    const tx = await e.prepareResolve(id, [{ to: 'buyer', amount: 10n }]);
+    expect(tx.signer).toBe('arb');
+    await expect(e.submitSigned(tx, InMemoryEscrow.sign(tx, 'b1'))).rejects.toThrow(/expected signer/);
+    await e.submitSigned(tx, InMemoryEscrow.sign(tx, 'arb'));
     expect(e.balances.get('buyer')).toBe(10n);
-    await expect(e.releaseToBacker(id, 'x')).rejects.toThrow();
+    expect((await e.get(id)).status).toBe('resolved');
+    await expect(e.releaseToReceiver(id, 'x')).rejects.toThrow();
+  });
+
+  it('release pays the receiver; the simulated 0.30 % fee comes out of what it receives (D23)', async () => {
+    const e = new InMemoryEscrow(30);
+    const id = await e.create({ ...spec('b1'), amount: 10_000_000n });
+    await fund(e, id, 'b1', 10_000_000n);
+    await e.releaseToReceiver(id, 'no trigger');
+    expect(e.balances.get('b1')).toBe(9_970_000n);
+  });
+
+  it('funding must be the full amount, and a resolution must sum to the balance', async () => {
+    const e = new InMemoryEscrow();
+    const id = await e.create(spec('b1'));
+    await expect(e.prepareFund(id, 'b1', 5n)).rejects.toThrow(/full amount/);
+    await fund(e, id, 'b1', 10n);
+    await e.openDispute(id, 'e');
+    await expect(e.prepareResolve(id, [{ to: 'buyer', amount: 9n }])).rejects.toThrow(/DistributionsMustEqualEscrowBalance/);
+  });
+
+  it('assertDistributions rejects recipients that are not parties and bad sums (SPEC §13)', () => {
+    expect(() => assertDistributions([{ to: 'stranger', amount: 10n }], 10n, ['buyer', 'b1'])).toThrow(/not a party/);
+    expect(() => assertDistributions([{ to: 'buyer', amount: 9n }], 10n, ['buyer'])).toThrow(/must equal/);
+    expect(() => assertDistributions([{ to: 'buyer', amount: 6n }, { to: 'b1', amount: 4n }], 10n, ['buyer', 'b1'])).not.toThrow();
   });
 });
 

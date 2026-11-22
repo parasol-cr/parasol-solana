@@ -12,7 +12,7 @@ const CASES = 1_000;
 const DAY = 86_400;
 const T0 = Date.UTC(2026, 0, 1) / 1000;
 const BUYER = 'buyer';
-const RESOLVER = 'resolver';
+const ARBITER = 'arbiter';
 const PLATFORM = 'platform';
 const BACKERS = ['b1', 'b2', 'b3', 'b4', 'b5'];
 
@@ -116,11 +116,12 @@ async function runCase(i: number, s: Scenario): Promise<'unfilled' | 'cleared'> 
   expect(ledger.total() + filledLimit, `${where}: after clearing, paid out + held in escrow = deposits`).toBe(deposits);
 
   // Each accepted share sits in its own escrow, funded by its backer (D19).
-  const escrow = new InMemoryEscrow();
+  const escrow = new InMemoryEscrow(0, ARBITER);
   const open: Open[] = [];
   for (const share of shares) {
-    const id = await escrow.create({ protectionId: `p${i}`, backer: share.backer, buyer: BUYER, amount: share.amount, resolver: RESOLVER, platform: PLATFORM });
-    await escrow.fund(id, share.backer, share.amount);
+    const id = await escrow.create({ engagementId: `bid:${i}:${share.bidId}`, kind: 'bid', receiver: share.backer, amount: share.amount, title: `p${i}` });
+    const fundTx = await escrow.prepareFund(id, share.backer, share.amount);
+    await escrow.submitSigned(fundTx, InMemoryEscrow.sign(fundTx, share.backer));
     open.push({ id, share, settled: false });
   }
 
@@ -128,7 +129,7 @@ async function runCase(i: number, s: Scenario): Promise<'unfilled' | 'cleared'> 
     let held = 0n;
     for (const o of open) {
       const e = await escrow.get(o.id);
-      const stillHeld = e.status === 'funded' ? e.funded : 0n;
+      const stillHeld = e.status === 'funded' || e.status === 'disputed' ? e.funded : 0n;
       expect(stillHeld, `${where} ${at}: escrow ${o.id} holds exactly what it still owes`).toBe(o.settled ? 0n : o.share.amount);
       held += stillHeld;
     }
@@ -156,11 +157,13 @@ async function runCase(i: number, s: Scenario): Promise<'unfilled' | 'cleared'> 
       expect(st.transfer.amount, `${where} t=${now}: settlement moves the whole share`).toBe(o.share.amount);
       if (st.triggered) {
         expect(st.transfer).toEqual({ to: BUYER, amount: o.share.amount, reason: 'payout' });
-        await escrow.payBuyer(o.id, visible!.evidenceRef);
+        await escrow.openDispute(o.id, visible!.evidenceRef);
+        const resolveTx = await escrow.prepareResolve(o.id, [{ to: BUYER, amount: o.share.amount }]);
+        await escrow.submitSigned(resolveTx, InMemoryEscrow.sign(resolveTx, ARBITER));
       } else {
         expect(now >= req.termEnd, `${where} t=${now}: no collateral return before term end`).toBe(true);
         expect(st.transfer).toEqual({ to: o.share.backer, amount: o.share.amount, reason: 'collateral_return' });
-        await escrow.releaseToBacker(o.id, visible!.evidenceRef);
+        await escrow.releaseToReceiver(o.id, visible!.evidenceRef);
       }
       o.settled = true;
     }
