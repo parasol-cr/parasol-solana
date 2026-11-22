@@ -3,7 +3,13 @@
 import Link from 'next/link';
 import { listPendingArbiterActions } from '@parasol/db';
 import { getDb } from '../../../lib/db';
-import { shortAddr, usdc, utc } from '../../../lib/format';
+import { utc } from '../../../lib/format';
+import { Address } from '../../../components/Address';
+import { Badge } from '../../../components/Badge';
+import { Card } from '../../../components/Card';
+import { EmptyState } from '../../../components/EmptyState';
+import { Money } from '../../../components/Money';
+import '../ops.css';
 import { arbiterAddress, escrowAdapterName } from '../../../lib/ops-config';
 import { ArbiterPanel } from './ArbiterPanel';
 
@@ -12,42 +18,74 @@ export const dynamic = 'force-dynamic';
 export default async function ArbiterPage() {
   const actions = await listPendingArbiterActions(await getDb());
   return (
-    <main style={{ maxWidth: 900, margin: '0 auto', padding: '32px 16px', display: 'grid', gap: 16 }}>
-      <p><Link href="/ops">← Operations</Link></p>
-      <h1>Arbiter: pending resolutions</h1>
-      <p>
-        Each resolution sends an escrow to the parties listed. Check the evidence on the protection page before
-        signing. The transaction is built when you sign, because it expires within minutes.
-      </p>
+    <main className="ps-container ops">
+      <Link href="/ops" className="ops-back">
+        ← Operations
+      </Link>
+      <header className="ops-head">
+        <span className="ps-eyebrow">Operations · arbiter</span>
+        <h1>Pending resolutions</h1>
+        <p>
+          Each resolution sends an escrow to the parties listed. Check the evidence on the protection page before signing. The transaction is
+          built when you sign, because it expires within minutes.
+        </p>
+      </header>
       {actions.length === 0 ? (
-        <p>Nothing is waiting for a signature.</p>
+        <EmptyState title="Nothing to sign">Nothing is waiting for a signature.</EmptyState>
       ) : (
         <>
-          <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-            <thead>
-              <tr>
-                <th align="left">Action</th><th align="left">Kind</th><th align="left">Protection</th>
-                <th align="left">Escrow</th><th align="left">Send to</th><th align="left">Evidence</th><th align="left">Queued</th>
-              </tr>
-            </thead>
-            <tbody>
-              {actions.map((a) => (
-                <tr key={a.id.toString()} style={{ borderTop: '1px solid #ddd' }}>
-                  <td>{a.id.toString()}</td>
-                  <td>{a.purpose}</td>
-                  <td><Link href={`/protections/${a.requestId}`}>#{a.requestId.toString()}</Link></td>
-                  <td><code>{shortAddr(a.escrowId)}</code></td>
-                  <td>
-                    {a.distributions.map((d) => (
-                      <div key={d.to}><code title={d.to}>{shortAddr(d.to)}</code>: {usdc(d.amount)}</div>
-                    ))}
-                  </td>
-                  <td><code title={a.evidenceRef}>{a.evidenceRef.slice(0, 12)}…</code></td>
-                  <td>{utc(a.createdAt)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <Card
+            title="Waiting for a signature"
+            headingId="pending"
+            actions={
+              <Badge tone="warn" glyph="clock">
+                {actions.length} pending
+              </Badge>
+            }
+          >
+            <div className="ops-table-wrap">
+              <table className="ops-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Action</th>
+                    <th scope="col">Kind</th>
+                    <th scope="col">Protection</th>
+                    <th scope="col">Escrow</th>
+                    <th scope="col">Send to</th>
+                    <th scope="col">Evidence</th>
+                    <th scope="col">Queued</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {actions.map((a) => (
+                    <tr key={a.id.toString()}>
+                      <td>{a.id.toString()}</td>
+                      <td>
+                        <Badge tone="info">{a.purpose.replace(/_/g, ' ')}</Badge>
+                      </td>
+                      <td>
+                        <Link href={`/protections/${a.requestId}`}>#{a.requestId.toString()}</Link>
+                      </td>
+                      <td>
+                        <Address value={a.escrowId} kind="contract" link={/^C[A-Z2-7]{55}$/.test(a.escrowId)} />
+                      </td>
+                      <td>
+                        {a.distributions.map((d) => (
+                          <div key={d.to} className="ops-nowrap">
+                            <Address value={d.to} kind="account" link={/^G[A-Z2-7]{55}$/.test(d.to)} />: <Money value={d.amount} maxFraction={0} />
+                          </div>
+                        ))}
+                      </td>
+                      <td>
+                        <code title={a.evidenceRef}>{a.evidenceRef.slice(0, 12)}…</code>
+                      </td>
+                      <td className="ops-nowrap">{utc(a.createdAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
           <ArbiterPanel arbiter={arbiterAddress()} actionIds={actions.map((a) => a.id.toString())} inMemory={escrowAdapterName() === 'memory'} />
         </>
       )}

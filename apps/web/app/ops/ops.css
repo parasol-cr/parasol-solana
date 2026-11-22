@@ -1,0 +1,101 @@
+/* Operations screens (resolver queue, arbiter). Tokens only. */
+.ops {
+  padding-block: var(--s-6) var(--s-16);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-6);
+}
+.ops-back {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  text-decoration: none;
+}
+.ops-head h1 {
+  font-size: var(--text-3xl);
+  line-height: var(--leading-tight);
+  margin: var(--s-2) 0;
+}
+.ops-head p {
+  color: var(--ink-2);
+  max-width: var(--prose-max);
+  margin: 0;
+}
+.ops-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--s-4);
+}
+.ops-toolbar .ps-field {
+  margin: 0;
+  min-width: 16rem;
+}
+.ops-table-wrap {
+  overflow-x: auto;
+  margin-inline: calc(-1 * var(--s-2));
+}
+.ops-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+.ops-table th {
+  text-align: left;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+  padding: var(--s-2);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.ops-table td {
+  padding: var(--s-3) var(--s-2);
+  border-bottom: 1px solid var(--line);
+  vertical-align: top;
+}
+.ops-table tr:last-child td {
+  border-bottom: 0;
+}
+.ops-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.ops-nowrap {
+  white-space: nowrap;
+}
+.ops-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.ops-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding: var(--s-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.ops-kv {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--s-2) var(--s-4);
+  font-size: var(--text-sm);
+  margin: 0;
+}
+.ops-kv dt {
+  color: var(--ink-2);
+}
+.ops-kv dd {
+  margin: 0;
+  word-break: break-all;
+}

@@ -4,6 +4,11 @@
 import { useState } from 'react';
 import { getAddress, getNetworkDetails, requestAccess, signTransaction } from '@stellar/varial-sdk';
 import { prepareResolution, simulateSignature, submitResolution } from './actions';
+import { Badge } from '../../../components/Badge';
+import { Button } from '../../../components/Button';
+import { Callout } from '../../../components/Callout';
+import { Card } from '../../../components/Card';
+import { Field, Input } from '../../../components/Field';
 
 const TESTNET = 'Test SDF Network ; September 2015';
 
@@ -64,34 +69,57 @@ export function ArbiterPanel({ arbiter, actionIds, inMemory }: { arbiter: string
     setBusy(false);
   }
 
+  const failed = /failed|Could not|not the arbiter|Switch Varial/.test(status);
   return (
-    <section aria-labelledby="sign-heading" style={{ display: 'grid', gap: 12 }}>
-      <h2 id="sign-heading">Arbiter signature</h2>
-      <p>Expected arbiter: <code>{arbiter}</code></p>
-      <p>Connected: <code>{address || '—'}</code></p>
-      <div><button type="button" onClick={connect} disabled={busy}>Connect Varial</button></div>
-      {inMemory && (
-        <label style={{ display: 'grid', gap: 4, maxWidth: 360 }}>
-          In-memory escrow: resolver token to simulate the wallet signature
-          <input type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />
-        </label>
-      )}
-      <ul style={{ display: 'grid', gap: 8, padding: 0, listStyle: 'none' }}>
+    <Card title="Arbiter signature" headingId="sign-heading" description="Parasol never sees the arbiter's key. Each resolution is signed in the wallet.">
+      <dl className="ops-kv">
+        <dt>Expected arbiter</dt>
+        <dd>
+          <code>{arbiter}</code>
+        </dd>
+        <dt>Connected</dt>
+        <dd>
+          <code>{address || '—'}</code>
+        </dd>
+      </dl>
+      <div className="ops-toolbar" style={{ margin: 'var(--s-4) 0' }}>
+        <Button variant="secondary" onClick={connect} busy={busy && !address}>
+          Connect Varial
+        </Button>
+        {inMemory && (
+          <Field label="Resolver token" hint="In-memory escrow: simulates the wallet signature.">
+            {(p) => <Input {...p} type="password" value={token} onChange={(e) => setToken(e.target.value)} autoComplete="off" />}
+          </Field>
+        )}
+      </div>
+      <ul className="ops-list">
         {actionIds.map((id) => (
-          <li key={id} style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-            <span>Action {id}</span>
+          <li key={id}>
+            <strong>Action {id}</strong>
             {done[id] ? (
-              <span>Done: <code>{done[id]}</code></span>
+              <Badge tone="ok" glyph="check">
+                Done · <code>{done[id]}</code>
+              </Badge>
             ) : (
-              <>
-                <button type="button" onClick={() => sign(id)} disabled={busy || !ready}>Sign and submit</button>
-                {inMemory && <button type="button" onClick={() => simulate(id)} disabled={busy || !token}>Simulate signature</button>}
-              </>
+              <span className="ops-actions">
+                <Button size="sm" onClick={() => sign(id)} disabled={busy || !ready}>
+                  Sign and submit
+                </Button>
+                {inMemory && (
+                  <Button size="sm" variant="secondary" onClick={() => simulate(id)} disabled={busy || !token}>
+                    Simulate signature
+                  </Button>
+                )}
+              </span>
             )}
           </li>
         ))}
       </ul>
-      <p role="status" aria-live="polite"><strong>Status:</strong> {status}</p>
-    </section>
+      <div style={{ marginTop: 'var(--s-4)' }} aria-live="polite">
+        <Callout tone={failed ? 'danger' : 'info'} role="status" title="Status:">
+          {status}
+        </Callout>
+      </div>
+    </Card>
   );
 }
