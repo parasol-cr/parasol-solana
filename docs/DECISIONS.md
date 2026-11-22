@@ -157,6 +157,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** funding only at clearing (bids are promises until then; a winner who does not fund leaves the protection short); a pooled escrow per request (Trustless Work lacks per-depositor accounting, D9).
 - **Trade-off:** backers' capital is locked during the auction even if their bid loses, and returning the unused part of a partial fill needs a split resolution (confirmed on testnet: one resolution can pay several addresses).
 - **Revisit when:** Trustless Work supports partial releases or multi-depositor escrows, or auctions get long enough that locked losing bids hurt participation.
+- **Status:** partly superseded by D28 (the unused capacity of a partially filled bid stays locked until settlement instead of returning at clearing).
 
 ---
 
@@ -225,3 +226,17 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** keeping the interface and passing XDR through a side channel (hides who signs); the browser calling Trustless Work directly (SPEC §13 keeps the Trustless Work API key on the server).
 - **Trade-off:** changes a working core interface; existing tests are adapted without changing what they check.
 - **Revisit when:** Trustless Work offers a client-safe key, or escrow moves to our own contracts.
+
+### D28. A partially filled bid keeps its unused capacity locked until settlement
+- **Decision:** the escrow of the marginal bid (the last one accepted, only partly filled) stays whole after clearing. At settlement one resolution pays its accepted share (to the buyer if triggered, otherwise back to the backer) and returns the unused part to the backer. The bid screen warns the backer before bidding. Supersedes the "returned at clearing" part of D19.
+- **Why:** a Trustless Work resolution always pays out the whole escrow balance (spike E0-S1), so part of an escrow cannot be returned at clearing while the rest stays locked.
+- **Alternatives rejected:** routing the accepted share into a new escrow at clearing (resolution recipients must be `G…` accounts, and it would change `EscrowPort`); returning everything and asking the backer to fund their share again (a second signature, and the protection is short if they never sign).
+- **Trade-off:** at most one backer per auction keeps idle capital locked for the term.
+- **Revisit when:** Trustless Work supports partial releases or multi-release escrows we can use for bids.
+
+### D29. An On/Off demo clock replays recorded events on the test network
+- **Decision:** on the test network, behind `DEMO_CLOCK_ENABLED=1`, an On/Off widget on every page shifts the clock Parasol's rules use to a chosen past date (stored as an offset from real time, so it keeps running). Off means real time. While On, every page shows "REPLAY — demo clock: <date>" and new requests are marked REPLAY. Stellar and Trustless Work transactions always use real time.
+- **Why:** recorded events (Palisades 2025, Tarrazú 2024, Nicoya 2012) can only trigger a protection whose term covers them, and a request created on real time always has a future term. Shifting the rule clock keeps every rule intact, including D7's 14-day wait, and shows the app working on real evidence.
+- **Alternatives rejected:** skipping time rules for replayed requests (hides real rule checks); synthetic future events (not real evidence).
+- **Trade-off:** one global clock for the whole test-network instance; never available on mainnet.
+- **Revisit when:** the pilot runs on live data only.

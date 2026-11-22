@@ -160,14 +160,14 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 2. Accept bids in order until their capacity sums to `limit`. The last accepted bid may be partially filled.
 3. `filledLimit` = accepted capacity (≤ `limit`). If `filledLimit < minFill` → `unfilled`: all deposits refunded.
 4. `clearingRateBps` = rate of the last accepted bid. Every accepted backer earns this rate on their share.
-5. `price = filledLimit × clearingRateBps × (termEnd − termStart) / (10,000 × 365 days)`, rounded down. The excess deposit is refunded to the buyer; escrows of bids not accepted are released to their backers, and the unused part of a partially filled bid is returned to its backer.
+5. `price = filledLimit × clearingRateBps × (termEnd − termStart) / (10,000 × 365 days)`, rounded down. The excess deposit is refunded to the buyer; escrows of bids not accepted are released to their backers, and the unused part of a partially filled bid stays in its escrow and returns to its backer at settlement (D28).
 6. Emit `Cleared(requestId, templateId, filledLimit, clearingRateBps)`; the price map reads this event.
 
 **Implied probability shown in the UI:** `clearingRateBps / 100` % per year, labelled "market price of this risk (upper bound on the implied annual probability; includes the backers' margin)".
 
 ## 7. Settlement
 
-- **At clearing:** the buyer's deposit escrow is resolved in one split (D21): the protocol fee to the platform address, the rest of the price to the backers pro rata (rounding remainder to the first share), and the excess back to the buyer. Each accepted bid's escrow now holds that backer's share of the limit; unused capacity goes back to its backer (D19).
+- **At clearing:** the buyer's deposit escrow is resolved in one split (D21): the protocol fee to the platform address, the rest of the price to the backers pro rata (rounding remainder to the first share), and the excess back to the buyer. Each accepted bid's escrow now holds that backer's share of the limit; a partially filled bid's escrow also keeps its unused capacity until settlement, when one resolution pays the share (to the buyer if triggered, otherwise back to the backer) and returns the unused part to the backer (D28).
 - **Outcome:** the resolver runs the template's adapter over the term and records an `Outcome` with its evidence.
 - **Dispute window:** 72 h after the outcome is posted. Anyone can challenge it with counter-evidence; nothing moves during the window. On the test network the window can be shortened to minutes.
 - **After the window**, for each accepted bid's escrow:
@@ -189,7 +189,7 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 
 1. **Map:** open requests (time left, best rate) and cleared protections coloured by clearing rate, filterable by template; trigger evidence (perimeters, rainfall windows).
 2. **Request:** pick a template, click a location, set threshold, limit, term and max rate. Shows the template's question and basis-risk note in plain words before signing. Asks "What is exposed" (home / farm / business), "Declared value" and the checkbox "I am exposed to this asset" (D24).
-3. **Request detail / bid:** risk brief, bid book (rate and capacity, anonymised addresses), bid form, countdown, "Clear" when the auction is over. Shows the badge "Exposure declared, not verified" (or "Verified" at L1) and "Active protection within 100 m: X USDC".
+3. **Request detail / bid:** risk brief, bid book (rate and capacity, anonymised addresses), bid form, countdown, "Clear" when the auction is over. Shows the badge "Exposure declared, not verified" (or "Verified" at L1) and "Active protection within 100 m: X USDC". Before a bid, warns that if it is the last one accepted and only partly filled, its unused capacity stays locked until settlement (D28).
 4. **Protection:** status, filled limit, clearing rate, shares, outcome with evidence, payouts.
 5. **Templates:** the three templates, their sources, basis-risk notes and how many protections use each.
 
@@ -200,6 +200,7 @@ At or after `auctionEnd`, anyone can call `clear(requestId)`:
 - **A shop in Nicoya (earthquake):** a shop owner lists `quake.magnitude_radius`, magnitude ≥ 7.0 (threshold 70 tenths) within 50 km, term 2012-01-01 to 2012-12-31, replayed against the 5 September 2012 Nicoya earthquake (USGS catalog).
 - **Bids:** 4–5 test backer wallets with different rates; at least one request clears partially and one goes unfilled.
 - **Resolution:** the resolver runs the three adapters, posts outcomes, the dispute window is minutes long, payouts execute.
+- **Replays (D29):** the reference scenarios run on the test network with the demo clock On, so their terms cover the recorded events; every rule applies on the demo clock, Stellar transactions keep real time, and replayed requests are marked REPLAY.
 - **Out of scope for v1:** real money, secondary market, templates beyond these three (D20), third-party template publishing, decentralized oracle network.
 
 **Walkthrough:** "Insurers say no to Palisades homes" → a homeowner posts a request → three strangers bid → it clears at the last accepted rate → the map shows a price for that street → replay January 2025 → the perimeter touches the homes inside it → they are paid in seconds, with evidence → "same market, different risk": a Tarrazú coffee farmer an insurer turned down lists storm protection, strangers bid, and the November 2024 storms trigger the payout → a shop in Nicoya replays the 2012 earthquake → "any asset, any risk you can measure, anyone can back."
