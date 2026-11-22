@@ -14,8 +14,15 @@
 }
 .hero-tree__canvas {
   position: absolute;
-  inset: 0;
+  /* On phones the figure already spans the column, so the canvas uses the side gutters too. */
+  inset: 0 -16px;
   overflow: hidden;
+}
+@media (min-width: 960px) {
+  /* The figure is drawn 20% larger than the column: the canvas reaches 10% past each side. */
+  .hero-tree__canvas {
+    inset: 0 -10%;
+  }
 }
 .hero-tree__fallback {
   display: block;
