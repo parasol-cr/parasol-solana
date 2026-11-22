@@ -283,6 +283,10 @@ html {
   color: var(--ink-2);
   border-color: var(--line);
 }
+.ps-header .ps-wallet__btn--quiet {
+  color: var(--brand-band-ink-2);
+  border-color: var(--brand-band-line);
+}
 .ps-wallet__btn:disabled {
   opacity: 0.6;
   cursor: progress;
