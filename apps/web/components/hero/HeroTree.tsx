@@ -20,13 +20,13 @@ const ParasolTree = dynamic(() => import('./ParasolTree'), {
 export function HeroTree(props: Omit<ParasolTreeProps, 'onFail'>) {
   const [failed, setFailed] = useState(false);
   /*
-   * ?tree=leaves or ?tree=solid picks the canopy for a preview, so both
-   * variants can be compared on the live page before one is chosen.
+   * ?tree=leaves, ?tree=rim or ?tree=solid picks the canopy for a preview, so
+   * the variants can be compared on the live page before one is chosen.
    */
   const [canopy, setCanopy] = useState<CanopyStyle>(props.canopy ?? 'leaves');
   useEffect(() => {
     const asked = new URLSearchParams(window.location.search).get('tree');
-    if (asked === 'leaves' || asked === 'solid') setCanopy(asked);
+    if (asked === 'leaves' || asked === 'solid' || asked === 'rim') setCanopy(asked);
   }, []);
   return (
     <div className="hero-tree" role="img" aria-label="Parasol logo: a tree whose canopy shades a young plant">

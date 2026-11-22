@@ -18,6 +18,7 @@ import {
   entranceAt,
   foliage,
   leafOpen,
+  rimLeaves,
   type CanopyStyle,
   type Leaf,
   groundDisc,
@@ -50,6 +51,8 @@ import {
 const LOGO_PURPLE = '#280324';
 const LOGO_AMBER = '#FCA921';
 const LOGO_CREAM = '#FEF3E2';
+/** The ground line: cream, a few shades deeper than the hero behind it. */
+const GROUND_LINE = '#E3CFAE';
 
 /** Radians the pointer turns the sculpture, per pixel of travel. */
 const DRAG_SENSITIVITY = 0.008;
@@ -417,7 +420,8 @@ class TreeScene {
       mat.matcap = paintMatcap(colour);
       mat.needsUpdate = true;
     }
-    this.groundMat.color.set(this.cfg.tint);
+    // A soft line, a few shades darker than the cream it sits on.
+    this.groundMat.color.set(GROUND_LINE);
     const leafPairs: Array<[THREE.MeshMatcapMaterial, string]> = [
       // A touch lighter than the logo purple, so the darkest leaves land on it exactly.
       [this.leafMat, mix(this.cfg.tint, '#7a3a72', 0.35)],
@@ -457,7 +461,7 @@ class TreeScene {
     const disc = groundDisc();
 
     // Ground: only its outline, a fine ring on the ground plane, as the logo draws a single line.
-    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(disc.radius, 0.007, 8, 160)), this.groundMat);
+    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(disc.radius, 0.009, 8, 160)), this.groundMat);
     this.ground.rotation.x = Math.PI / 2;
     this.ground.position.set(disc.x, 0, 0);
     this.model.add(this.ground);
@@ -478,6 +482,9 @@ class TreeScene {
     this.model.add(this.canopyGroup);
     if (this.cfg.canopy === 'leaves') {
       this.buildLeaves();
+    } else if (this.cfg.canopy === 'rim') {
+      this.buildSolidCanopy();
+      this.buildRim();
     } else {
       this.buildSolidCanopy();
     }
@@ -587,6 +594,22 @@ class TreeScene {
     this.colourLeaves();
   }
 
+  /** Leaves around the solid canopy's edge only: the smooth form keeps its inside, the leaves move. */
+  private buildRim() {
+    this.leaves = rimLeaves(OUTLINES.canopy, {
+      spacing: 0.07,
+      size: 0.17,
+      depth: canopyDepth,
+      from: CROWN_PIVOT,
+      seed: 3,
+    });
+    const mesh = new THREE.InstancedMesh(this.track(buildLeafSheet(0.5)), this.leafMat, this.leaves.length);
+    mesh.frustumCulled = false;
+    this.canopyGroup.add(mesh);
+    this.leafMesh = mesh;
+    this.colourLeaves();
+  }
+
   /**
    * Every leaf this frame. Each flutters on its own phase and speed, and a gust
    * runs across the canopy from the crown to the tip, lifting the leaves it
@@ -616,7 +639,7 @@ class TreeScene {
     const sway = clamp(this.cfg.sway, 0, 20, 4) * 0.004;
 
     this.ground.scale.set(tiny(e.ground), tiny(e.ground), 1);
-    this.groundMat.opacity = 0.55 * e.ground;
+    this.groundMat.opacity = e.ground;
     this.trunk.scale.set(1, tiny(e.trunk), 1);
 
     if (this.cfg.canopy === 'leaves') {
@@ -633,6 +656,10 @@ class TreeScene {
       this.canopyGroup.scale.set(tiny(0.15 + 0.85 * e.canopy), tiny(e.canopy * breath), 1);
       this.canopyGroup.rotation.z = (1 - Math.min(1, e.canopy)) * 0.45 + Math.sin(this.swayTime) * sway;
       this.streakGroup.scale.set(tiny(e.streak), tiny(0.4 + 0.6 * e.streak), 1);
+      if (this.cfg.canopy === 'rim') {
+        const strength = this.reducedMotion ? 0 : clamp(this.cfg.sway, 0, 20, 4) / 4;
+        this.placeLeaves(this.leafMesh, this.leaves, e.canopy, this.swayTime, strength);
+      }
     }
 
     // The young plant sprouts last and sways less: it is sheltered.

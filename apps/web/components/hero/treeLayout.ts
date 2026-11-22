@@ -24,7 +24,13 @@ export const AUTO_ROTATE_AMPLITUDE = Math.PI / 12;
  */
 export const CROWN_PIVOT = { x: 0.08, y: 0.66 } as const;
 export const STREAK_PIVOT = { x: 0.23, y: 0.44 } as const;
-export const SPROUT_PIVOT = { x: 0.57, y: 0 } as const;
+/*
+ * Further from the trunk than in the flat logo, so in 3D the young plant has
+ * room of its own under the sweep instead of crowding the trunk.
+ */
+export const SPROUT_PIVOT = { x: 0.8, y: 0 } as const;
+/** Half the young plant's spread, leaf tip to leaf tip. */
+export const SPROUT_HALF_WIDTH = 0.16;
 
 /** How far in front of the tree the young plant stands, so it reads as under the canopy when the tree turns. */
 export const SPROUT_FORWARD = 0.1;
@@ -82,9 +88,8 @@ export const SPROUT_DEPTH = 0.07;
 /** The ground disc, centred between the foot of the trunk and the young plant. */
 export function groundDisc() {
   const trunk = boundsOf(TRUNK);
-  const sprout = boundsOf(SPROUT);
   const minX = trunk.minX - 0.35;
-  const maxX = sprout.maxX + 0.35;
+  const maxX = SPROUT_PIVOT.x + SPROUT_HALF_WIDTH + 0.3;
   return { x: (minX + maxX) / 2, radius: (maxX - minX) / 2 };
 }
 
@@ -135,7 +140,7 @@ export function clamp(v: number, lo: number, hi: number, fallback: number): numb
 }
 
 /** Which canopy the tree wears: the logo's solid form, or the same silhouette filled with leaves. */
-export type CanopyStyle = 'solid' | 'leaves';
+export type CanopyStyle = 'solid' | 'leaves' | 'rim';
 
 /** True when (x, y) is inside the closed outline (even-odd rule). */
 export function insideOutline(outline: Outline, x: number, y: number): boolean {
@@ -221,4 +226,62 @@ export function foliage(
 /** How far a leaf has opened, given the canopy's entrance and how far it is from the trunk. */
 export function leafOpen(canopy: number, delay: number): number {
   return Math.min(1, Math.max(0, (canopy * 1.6 - delay * 0.6)));
+}
+
+/**
+ * Leaves along an outline's edge only, pointing outward: the smooth canopy keeps
+ * its solid inside and the leaves make its silhouette. Each leaf's stem sits a
+ * little inside the edge so the leaves grow out of the solid, and they sit in a
+ * front and a back row so the edge has leaves whichever way the tree turns.
+ */
+export function rimLeaves(
+  outline: Outline,
+  opts: { spacing: number; size: number; depth: (x: number) => number; from: { x: number; y: number }; seed: number },
+): Leaf[] {
+  const rand = seeded(opts.seed);
+  // Signed area tells which side of each edge is outside.
+  let area = 0;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    area += (outline[j]![0] - outline[i]![0]) * (outline[j]![1] + outline[i]![1]);
+  }
+  const outward = area > 0 ? 1 : -1;
+  const b = boundsOf(outline);
+  const maxDist = Math.hypot(Math.max(b.maxX - opts.from.x, opts.from.x - b.minX), b.maxY - b.minY);
+  const leaves: Leaf[] = [];
+  let carry = 0;
+  for (let i = 0; i < outline.length; i++) {
+    const [x0, y0] = outline[i]!;
+    const [x1, y1] = outline[(i + 1) % outline.length]!;
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len === 0) continue;
+    // Outward normal of this edge.
+    const nx = (outward * (y1 - y0)) / len;
+    const ny = (outward * -(x1 - x0)) / len;
+    let d = carry;
+    while (d < len) {
+      const f = d / len;
+      const size = opts.size * (0.8 + rand() * 0.45);
+      const inset = size * 0.35;
+      const x = x0 + (x1 - x0) * f - nx * inset;
+      const y = y0 + (y1 - y0) * f - ny * inset;
+      const depth = opts.depth(x);
+      for (const side of [-1, 1]) {
+        leaves.push({
+          x,
+          y,
+          z: side * depth * (0.25 + rand() * 0.2),
+          angle: Math.atan2(ny, nx) - Math.PI / 2 + (rand() - 0.5) * 0.7,
+          tilt: side * (0.25 + rand() * 0.35),
+          size,
+          shade: rand(),
+          delay: Math.min(1, Math.hypot(x - opts.from.x, y - opts.from.y) / maxDist),
+          phase: rand() * Math.PI * 2,
+          speed: 2.2 + rand() * 1.8,
+        });
+      }
+      d += opts.spacing * (0.8 + rand() * 0.4);
+    }
+    carry = d - len;
+  }
+  return leaves;
 }
