@@ -129,6 +129,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Why:** Next.js gives a fast, polished web experience and shares TypeScript with the core; MapLibre is open with no licence fees; Varial (as Freighter) is the standard Stellar wallet recommended by Trustless Work, and spike E0-S2 signed a Trustless Work resolution with it.
 - **Trade-off:** buyers new to crypto must install a wallet; to reduce later with embedded wallets.
 - **Revisit when:** onboarding tests show drop-off at the wallet step.
+- **Note (22 Nov 2026):** to shorten onboarding, the app may build the test USDC trustline and a test XLM → test USDC swap for the user's own wallet to sign (`/wallet`, E10-S5); Friendbot funding is used on the test network only. Parasol still never sees or holds a key or funds. A passkey smart wallet is left for a later decision.
 
 ### D17. AI only writes the risk brief, and is validated
 - **Decision:** an LLM drafts a short risk brief for backers from a JSON of public facts; every number must exist in that JSON or a template text is shown.
@@ -169,6 +170,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** a catalogue of ten or more templates at launch (most would be untested designs); a single template (would not prove the engine is general).
 - **Trade-off:** some buyers (drought, hurricanes, heat, flights) have to wait; the vision still describes them as the expansion path.
 - **Revisit when:** the three templates have real bids, or a buyer segment with a reliable public data source asks for a fourth.
+- **Status:** partly superseded by D31 (`quake.magnitude_radius` is retired from the public catalog and closed to new requests; existing earthquake requests keep their terms). The registry and the other two templates stand.
 
 ### D24. Backers are open to anyone; buyers protect only what they are exposed to
 - **Decision:** anyone with a wallet can back a request. A buyer can only request protection for an asset they are exposed to: at request time they declare its kind (`home`, `farm`, `business`) and value, and the limit is capped at that value (L0, on from the test network). One wallet cannot hold active protections on the same template and location whose limits add up to more than the declared value. Above `kycThreshold`, identity and exposure are verified by an approved verifier (L1, before real money; SPEC §14). Backers see the total active limit near the location.
@@ -240,3 +242,35 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** skipping time rules for replayed requests (hides real rule checks); synthetic future events (not real evidence).
 - **Trade-off:** one global clock for the whole test-network instance; never available on mainnet.
 - **Revisit when:** the pilot runs on live data only.
+
+---
+
+## Hackathon submission (22 Nov 2026)
+
+### D30. Focus the submission on short-term rentals in Costa Rica
+- **Decision:** the hackathon entry is positioned for owners and property managers of Costa Rican vacation rentals (Airbnb hosts among them). The app leads with **Explore a vacation rental scenario**, a clearly labeled guided example on the existing `rain.rolling_max` template: heavy rain can cut access and bookings while operating costs keep running. A public historical measurement is shown only when its source, location and observation window can be verified (the ERA5 cell for Liberia, Guanacaste: 213.9 mm in 72 h, October 2017). Tarrazú stays as a separately labeled historical rainfall case for the market evidence.
+- **Why:** a judge and Trustless Work co-founder recommended Costa Rican real estate; vacation rentals give a concrete buyer, exposure and cash-flow problem. This is the initial market hypothesis.
+- **Alternatives rejected:** leading with agriculture or earthquakes; inventing a rental loss; promising reimbursement for cancellations; implying a booking-platform integration or partnership.
+- **Trade-off:** one event and one evaluator; the trigger measures rainfall and can fire without a booking loss or miss a real interruption. The threshold shows the mechanism, not commercial suitability or pricing.
+- **Revisit when:** hosts and property managers confirm which disruptions create cash-flow gaps and which measurable triggers track them.
+
+### D31. Retire earthquakes from the public catalog
+- **Decision:** `quake.magnitude_radius` and the Nicoya example leave the public flow (home, Templates, the request selector, market filters, list and map, judge materials). The server rejects new earthquake requests. Existing earthquake requests stay readable and resolve and settle under their original terms; evaluator code, fixtures and tests stay for compatibility. Two templates are open: `rain.rolling_max` and `wildfire.perimeter`.
+- **Why:** the submission should make the first use case obvious while honouring existing request state.
+- **Alternatives rejected:** hiding only the selector while new requests stay possible; deleting legacy data; creating a third evaluator only to fill the slot.
+- **Trade-off:** old earthquake links still open by id, outside public discovery.
+- **Revisit when:** the team validates a new peril for the chosen buyers, with test coverage and reliable source data.
+
+### D32. Describe the observable workflow
+- **Decision:** the app says "The operator publishes the result using public data. An arbiter signs the testnet payout." instead of claiming automatic payment. Where validated evidence exists, the measurement, its window, the threshold and the source appear together (Tarrazú: 462.4 mm over 72 hours against 400 mm, ERA5 via Open-Meteo); a pending result is labeled apart from a historical measurement.
+- **Why:** D2 makes the trigger data-based and D22 gives settlement signatures to the arbiter; a reader should see where evidence enters and where a person acts.
+- **Alternatives rejected:** claiming that a threshold crossing sends funds by itself; advancing the public demo clock for every visitor.
+- **Trade-off:** one more sentence to explain the operator and the arbiter.
+- **Revisit when:** the adjudication and signing workflow changes and can be shown end to end.
+
+### D33. Show the auction price and the transfer state separately
+- **Decision:** request and protection views show requested limit, filled limit, annual clearing rate, **Price set at auction** for the term (up to six fractional digits of test USDC) and a settlement status. **Transfer confirmed** appears only with the arbiter's submitted transaction hash for that transfer; a triggered outcome alone never says paid. A partially filled bid reads filled of offered, with the unused capacity locked until settlement (D28).
+- **Why:** the Tarrazú clearing prices 3.989041 test USDC at 4.00 % a year for 100 filled, and an audited page showed 3 USDC as paid; D4, D21 and D28 explain the figures.
+- **Alternatives rejected:** rounding every amount to whole USDC; using a clearing hash as proof of transfer; changing bid or escrow rules to simplify the display.
+- **Trade-off:** more than one monetary figure on screen; the three key figures stay together and detail stays in existing views.
+- **Revisit when:** there is a dedicated receipt backed by independently reconciled transfer data.

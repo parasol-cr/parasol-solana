@@ -130,7 +130,7 @@ type Outcome = {
 
 ## 4. Trigger templates
 
-v1 has exactly these three templates (D20):
+v1 has these three templates (D20). Two are open for new requests: `rain.rolling_max` and `wildfire.perimeter`. `quake.magnitude_radius` is retired from the public catalog and rejects new requests; existing earthquake requests still resolve and settle under their original terms (D31).
 
 | Template | Question | Data |
 |---|---|---|
@@ -142,7 +142,7 @@ v1 has exactly these three templates (D20):
 
 **Anti-manipulation rules (moral hazard):** the payout depends on a public measurement, not on the buyer's loss, so damaging one's own property never triggers anything. Each template must also state why the buyer cannot move the measurement. `wildfire.perimeter` defaults: `minAcres` 100 (a house fire never gets a wildland perimeter), `minIgnitionDistanceM` 2,000 (a fire started near the property does not count), and a `waitingDays` of 14 between the end of the auction and the start of the term (enforced when the request is created). Weather and earthquake templates cannot be influenced by the buyer. A dispute can also reject an outcome with evidence that the fire was set by the buyer.
 
-**Template registry:** in v1 the registry holds the three templates above and rejects any other id. Templates are versioned and immutable; a fix is a new version. After v1, anyone will be able to publish a template with its description, source, adapter id and fixture hash; it becomes usable once a resolver runs its adapter and its fixtures pass (open decision 3).
+**Template registry:** in v1 the registry holds the three templates above and rejects any other id; new requests are also rejected on a retired template (D31). Templates are versioned and immutable; a fix is a new version. After v1, anyone will be able to publish a template with its description, source, adapter id and fixture hash; it becomes usable once a resolver runs its adapter and its fixtures pass (open decision 3).
 
 **Rainfall rules:** Open-Meteo timestamps mark the end of each hour, so timestamp `T` covers `[T−1h, T)`; a window exists only if all its hours are present; pin `models=era5`, `timezone=GMT`.
 
