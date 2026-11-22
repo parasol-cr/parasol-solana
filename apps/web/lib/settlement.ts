@@ -1,7 +1,7 @@
 // Outcome posting (E1-S4) and escrow routing after the dispute window (E1-S5): SPEC §7, D11, D19, D22.
 // The rules live in @parasol/core (`settleShare`, `assertDistributions`); this file wires them to the
 // database and the escrow port. Fail closed everywhere: no data → no outcome; not 'final' → nothing moves.
-import { assertDistributions, settleShare, type Distribution, type EscrowPort, type Outcome } from '@parasol/core';
+import { assertDistributions, payoutWaitReason, settleShare, type AccessRules, type Distribution, type EscrowPort, type Outcome } from '@parasol/core';
 import {
   createArbiterAction,
   getEscrowByBid,
@@ -9,17 +9,21 @@ import {
   getProtection,
   getRequest,
   listArbiterActions,
+  listDisputes,
   listEscrows,
   postOutcome,
   updateEscrow,
   updateProtectionStatus,
   type Db,
+  type DisputeRecord,
   type EscrowRecord,
   type EscrowStatus,
   type OutcomeRecord,
   type ProtectionRequestRecord,
 } from '@parasol/db';
 import { resolveProtection, type Resolution, type ResolverFixtures } from '@parasol/resolver';
+import { accessConfig, verifyStellarSignature } from './config';
+import { logEvent, type Step } from './log';
 
 const iso = (unixSeconds: number) => new Date(unixSeconds * 1000).toISOString();
 
@@ -77,12 +81,22 @@ export async function postProtectionOutcome(
   if (r.windowStartUtc !== undefined) outcome.windowStartUtc = r.windowStartUtc;
   if (r.windowEndUtc !== undefined) outcome.windowEndUtc = r.windowEndUtc;
   const stored = await postOutcome(db, requestId, outcome, now + disputeWindowSeconds);
+  logEvent('outcome.posted', { protectionId: requestId, triggered: stored.triggered, evidenceRef: stored.dataSha256 });
   return { ok: true, outcome: stored, sourceUrl: r.sourceUrl };
 }
 
 /** The dispute window that applies to a stored outcome: the one fixed at posting, else the current setting. */
 export function windowOf(outcome: OutcomeRecord, fallbackSeconds: number): number {
   return outcome.disputeWindowEndsAt === undefined ? fallbackSeconds : outcome.disputeWindowEndsAt - outcome.postedAt;
+}
+
+/**
+ * The outcome settlement acts on (E4-S4): the posted one, or its opposite once the arbiter upheld a
+ * challenge. Undefined while any challenge is still open, so nothing moves until the arbiter decides.
+ */
+export function effectiveOutcome(outcome: OutcomeRecord | undefined, disputes: DisputeRecord[]): OutcomeRecord | undefined {
+  if (!outcome || disputes.some((d) => d.status === 'open')) return undefined;
+  return disputes.some((d) => d.status === 'upheld') ? { ...outcome, triggered: !outcome.triggered } : outcome;
 }
 
 export type ShareSettlement = {
@@ -102,14 +116,37 @@ export type SettlementReport = { requestId: bigint; shares: ShareSettlement[]; p
  * 'final' decision acts: not triggered → the resolver releases the escrow to its backer; triggered → the
  * resolver opens a dispute carrying the evidence hash and queues an arbiter payout to the buyer (D22).
  */
-export async function settleProtection(db: Db, escrow: EscrowPort, requestId: bigint, now: number, fallbackWindowSeconds: number): Promise<SettlementReport> {
+export async function settleProtection(
+  db: Db,
+  escrow: EscrowPort,
+  requestId: bigint,
+  now: number,
+  fallbackWindowSeconds: number,
+  opts: { access?: AccessRules } = {},
+): Promise<SettlementReport> {
   const request = await getRequest(db, requestId);
   const protection = request && (await getProtection(db, requestId));
   if (!request || !protection) throw new Error(`protection ${requestId} not found`);
-  const outcome = protection.outcome;
+  const disputes = await listDisputes(db, requestId);
+  const report: SettlementReport = { requestId, shares: [] };
+  if (disputes.some((d) => d.status === 'open')) {
+    // A challenge is open (E4-S4): settlement waits for the arbiter's decision.
+    for (const share of protection.shares) {
+      report.shares.push({ bidId: share.bidId, backer: share.backer, amount: share.amount, result: 'waiting', reason: 'challenged' });
+    }
+    report.protectionStatus = protection.status;
+    return report;
+  }
+  const outcome = effectiveOutcome(protection.outcome, disputes);
   const window = outcome ? windowOf(outcome, fallbackWindowSeconds) : fallbackWindowSeconds;
   const actions = await listArbiterActions(db, { requestId });
-  const report: SettlementReport = { requestId, shares: [] };
+  // E9-S2: a payout above KYC_THRESHOLD waits while the buyer's attestation is missing or expired (off by default).
+  const payoutTotal = protection.shares.reduce((sum, s) => sum + s.amount, 0n);
+  const attestationWait = payoutWaitReason(
+    opts.access ?? accessConfig(),
+    { wallet: request.buyer, amount: payoutTotal, attestation: request.exposure.attestation, now },
+    verifyStellarSignature,
+  );
 
   for (const share of protection.shares) {
     const row: ShareSettlement = { bidId: share.bidId, backer: share.backer, amount: share.amount, result: 'waiting' };
@@ -120,6 +157,11 @@ export async function settleProtection(db: Db, escrow: EscrowPort, requestId: bi
       if (esc) row.escrowId = esc.contractId;
       if (decision.state === 'waiting') {
         row.reason = decision.reason;
+        continue;
+      }
+      if (decision.triggered && attestationWait) {
+        row.reason = attestationWait;
+        logShare('settlement.waiting', requestId, row);
         continue;
       }
       if (!esc) throw new Error('no escrow recorded for this share');
@@ -136,12 +178,14 @@ export async function settleProtection(db: Db, escrow: EscrowPort, requestId: bi
         row.txHash = await escrow.releaseToReceiver(esc.contractId, evidence);
         await updateEscrow(db, esc.contractId, { status: 'released_to_backer', funded: 0n, evidenceRef: evidence });
         row.result = 'released_to_backer';
+        logShare('settlement.released_to_backer', requestId, row);
         continue;
       }
 
       if (state.status === 'funded') {
         row.txHash = await escrow.openDispute(esc.contractId, evidence);
         await updateEscrow(db, esc.contractId, { status: 'disputed', evidenceRef: evidence });
+        logShare('settlement.dispute_opened', requestId, row, evidence);
         state = await escrow.get(esc.contractId);
       }
       if (state.status !== 'disputed') throw new Error(`escrow is ${state.status}, expected disputed`);
@@ -156,14 +200,29 @@ export async function settleProtection(db: Db, escrow: EscrowPort, requestId: bi
       assertDistributions(distributions, state.funded, allowedRecipients(esc, protection.shares.map((s) => s.backer)));
       await createArbiterAction(db, { purpose: 'payout', requestId, escrowId: esc.contractId, distributions, evidenceRef: evidence });
       row.result = 'queued_for_arbiter';
+      logShare('settlement.queued_for_arbiter', requestId, row, evidence);
     } catch (e) {
       row.result = 'error';
       row.reason = (e as Error).message;
+      logShare('settlement.error', requestId, row);
     }
   }
   const status = await refreshProtectionStatus(db, requestId);
   if (status) report.protectionStatus = status;
   return report;
+}
+
+function logShare(step: Step, requestId: bigint, row: ShareSettlement, evidenceRef?: string): void {
+  logEvent(step, {
+    protectionId: requestId,
+    txHash: row.txHash,
+    bidId: row.bidId,
+    escrowId: row.escrowId,
+    amount: row.amount,
+    status: row.result,
+    evidenceRef,
+    reason: row.reason,
+  });
 }
 
 /**
@@ -188,7 +247,7 @@ export function statusAfterResolution(esc: EscrowRecord, distributions: Distribu
  */
 export async function refreshProtectionStatus(db: Db, requestId: bigint): Promise<string | undefined> {
   const protection = await getProtection(db, requestId);
-  const outcome = await getOutcome(db, requestId);
+  const outcome = effectiveOutcome(await getOutcome(db, requestId), await listDisputes(db, requestId));
   if (!protection || !outcome || protection.status !== 'active' || protection.shares.length === 0) return undefined;
   const escrows = await listEscrows(db, requestId);
   const shareEscrows = protection.shares.map((s) => escrows.find((e) => e.kind === 'bid' && e.bidId === s.bidId));
@@ -196,5 +255,6 @@ export async function refreshProtectionStatus(db: Db, requestId: bigint): Promis
   if (!shareEscrows.every((e) => e?.status === want)) return undefined;
   const next = outcome.triggered ? 'triggered' : 'expired';
   await updateProtectionStatus(db, requestId, next);
+  logEvent('protection.status', { protectionId: requestId, status: next, triggered: outcome.triggered });
   return next;
 }

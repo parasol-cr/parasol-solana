@@ -21,7 +21,12 @@ import { Map } from '../../../../components/Map';
 import { Money, Rate } from '../../../../components/Money';
 import { Stat, StatGroup } from '../../../../components/Stat';
 import { countdown, utc } from './format';
+import { LifecycleActions } from './LifecycleActions';
 import { useWallet } from './useWallet';
+import { BidCurveChart } from '../../../../components/charts/BidCurveChart';
+import { MarketVsHistory, type MarketRate } from '../../../../components/charts/MarketVsHistory';
+import { buildBidCurve } from '../../../../lib/charts/bid-curve';
+import type { HistoryView } from '../../../../lib/charts/history';
 import './request.css';
 
 export type RequestDetailData = {
@@ -103,7 +108,10 @@ function safeTemplate(id: string) {
 /** Integer percentage (0–100) of part over whole, rounded down. */
 const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 100n) / whole));
 
-export function RequestDetail({ initial }: { initial: RequestDetailData }) {
+/** While the auction is open the book refreshes on its own; funded bids from other backers appear without a reload. */
+const POLL_MS = 5_000;
+
+export function RequestDetail({ initial, history = null }: { initial: RequestDetailData; history?: HistoryView | null }) {
   const [data, setData] = useState(initial);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -139,6 +147,14 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
   const auctionOpen = r.status === 'open' && now < r.auctionEnd;
   const canClear = (r.status === 'open' && now >= r.auctionEnd) || data.clearing !== null;
 
+  useEffect(() => {
+    if (!auctionOpen) return;
+    const t = setInterval(() => {
+      if (document.visibilityState === 'visible') void refresh();
+    }, POLL_MS);
+    return () => clearInterval(t);
+  }, [auctionOpen, refresh]);
+
   // ---- book: what would happen if the auction cleared now (same function as the server) ----
   const limit = BigInt(r.limit);
   const book = useMemo(() => {
@@ -146,7 +162,7 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
     const total = bids.reduce((s, b) => s + b.capacity, 0n);
     const preview = bids.length
       ? clearAuctionPreview(
-          { limit, minFill: BigInt(r.minFill), maxRateBps: r.maxRateBps, termStart: r.termStart, termEnd: r.termEnd },
+          { limit, minFill: BigInt(r.minFill), maxRateBps: r.maxRateBps, termStart: r.termStart, termEnd: r.termEnd, auctionEnd: r.auctionEnd },
           r.buyer,
           bids,
         )
@@ -161,8 +177,31 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
       return { ...b, cumulative: cum, fill: accepted.get(b.id) ?? 0n, width: pct(BigInt(b.capacity), maxCap) };
     });
     return { total, preview, rows };
-  }, [data.bids, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.buyer]);
+  }, [data.bids, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.auctionEnd, r.buyer]);
   const coverage = Math.min(100, pct(book.total, limit));
+
+  // ---- live bid curve: stored shares once cleared, the core's preview while open ----
+  const curve = useMemo(() => {
+    const final = data.protection !== null || r.status !== 'open';
+    const accepted = new globalThis.Map<string, bigint>();
+    if (data.protection) for (const s of data.protection.shares) accepted.set(s.bidId, BigInt(s.amount));
+    else if (!final && book.preview?.status === 'cleared') for (const s of book.preview.shares) accepted.set(s.bidId.toString(), s.amount);
+    return buildBidCurve({
+      bids: data.bids.map((b) => ({ id: b.id, capacity: BigInt(b.capacity), rateBps: b.rateBps, placedAt: b.placedAt })),
+      limit,
+      maxRateBps: r.maxRateBps,
+      accepted,
+      final,
+    });
+  }, [data.bids, data.protection, r.status, r.maxRateBps, limit, book.preview]);
+
+  const marketRate: MarketRate = data.protection
+    ? { bps: data.protection.clearingRateBps, kind: 'clearing' }
+    : book.preview?.status === 'cleared'
+      ? { bps: book.preview.clearingRateBps, kind: 'indicative' }
+      : data.bids.length > 0
+        ? { bps: Math.min(...data.bids.map((b) => b.rateBps)), kind: 'best_bid' }
+        : null;
 
   // ---- deposit ----
   const fundDeposit = () =>
@@ -322,6 +361,14 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
             headingId="book"
             description="Every accepted backer earns the rate of the last bid needed to fill the limit."
           >
+            <div className="rq-curve">
+              {auctionOpen ? (
+                <p className="pc-live">
+                  <span className="pc-live__dot" aria-hidden="true" /> Live: refreshes every {POLL_MS / 1000} s while the auction is open
+                </p>
+              ) : null}
+              <BidCurveChart curve={curve} idPrefix={`bc${r.id}`} />
+            </div>
             <div className="rq-coverage" aria-label={`Book covers ${coverage} % of the limit`}>
               <div className="rq-coverage__bar">
                 <span style={{ width: `${coverage}%` }} />
@@ -386,6 +433,15 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
                 </table>
               </div>
             )}
+          </Card>
+
+          <Card
+            title="Market price vs history"
+            eyebrow="What the market asks, next to the public record"
+            headingId="price-history"
+            description="Both in % a year: the rate backers ask, and how often the trigger happened in the stored data the risk brief reads."
+          >
+            <MarketVsHistory market={marketRate} history={history} />
           </Card>
 
           <Card title="Where" eyebrow="Trigger circle" headingId="where">
@@ -575,6 +631,17 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
               </div>
             ) : null}
 
+            <LifecycleActions
+              base={base}
+              status={r.status}
+              buyer={r.buyer}
+              auctionOpen={auctionOpen}
+              cleared={data.clearing !== null}
+              bids={data.bids}
+              walletAddress={wallet.address}
+              busy={busy}
+              run={run}
+            />
             {message ? (
               <Callout tone={failed ? 'danger' : busy ? 'info' : 'ok'} role="status">
                 {message}

@@ -7,7 +7,7 @@ import { createHash } from 'node:crypto';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import type { PgDatabase } from 'drizzle-orm/pg-core';
 import * as schema from './schema';
-import { arbiterActions, bids, clearingResults, escrows, outcomes, protections, requests, settings, shares } from './schema';
+import { arbiterActions, bids, clearingResults, disputes, escrows, outcomes, protections, requests, settings, shares } from './schema';
 
 // Any Drizzle Postgres database built with this schema (PGlite in tests, hosted Postgres later).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -633,4 +633,55 @@ export async function setDemoClockSetting(db: Db, s: { enabled: boolean; offsetS
     .returning();
   const row = one(rows, 'demo clock setting');
   return { ...value, updatedAt: toUnix(row.updatedAt) };
+}
+
+// ---------- disputes (E4-S4) ----------
+
+export type DisputeStatus = (typeof schema.disputeStatus.enumValues)[number];
+
+export type NewDispute = { requestId: bigint; text: string; url?: string; fileSha256?: string; submittedBy?: string; submittedAt: number };
+
+export type DisputeRecord = NewDispute & { id: bigint; status: DisputeStatus; resolvedAt?: number };
+
+type DisputeRow = typeof disputes.$inferSelect;
+
+function disputeFromRow(d: DisputeRow): DisputeRecord {
+  const rec: DisputeRecord = { id: d.id, requestId: d.requestId, text: d.text, status: d.status, submittedAt: toUnix(d.submittedAt) };
+  if (d.url !== null) rec.url = d.url;
+  if (d.fileSha256 !== null) rec.fileSha256 = d.fileSha256;
+  if (d.submittedBy !== null) rec.submittedBy = d.submittedBy;
+  if (d.resolvedAt !== null) rec.resolvedAt = toUnix(d.resolvedAt);
+  return rec;
+}
+
+/** Stores a challenge to a posted outcome. The caller checks the dispute window. */
+export async function createDispute(db: Db, d: NewDispute): Promise<DisputeRecord> {
+  const rows = await db
+    .insert(disputes)
+    .values({
+      requestId: d.requestId,
+      text: d.text,
+      url: d.url ?? null,
+      fileSha256: d.fileSha256 ?? null,
+      submittedBy: d.submittedBy ?? null,
+      submittedAt: toDate(d.submittedAt),
+    })
+    .returning();
+  return disputeFromRow(one(rows, 'inserted dispute'));
+}
+
+/** Challenges of one protection, oldest first. */
+export async function listDisputes(db: Db, requestId: bigint): Promise<DisputeRecord[]> {
+  const rows = await db.select().from(disputes).where(eq(disputes.requestId, requestId)).orderBy(asc(disputes.id));
+  return rows.map(disputeFromRow);
+}
+
+/** Closes every open challenge of a protection with the arbiter's decision. Returns the closed ones. */
+export async function resolveOpenDisputes(db: Db, requestId: bigint, status: 'dismissed' | 'upheld', resolvedAt: number): Promise<DisputeRecord[]> {
+  const rows = await db
+    .update(disputes)
+    .set({ status, resolvedAt: toDate(resolvedAt) })
+    .where(and(eq(disputes.requestId, requestId), eq(disputes.status, 'open')))
+    .returning();
+  return rows.map(disputeFromRow);
 }

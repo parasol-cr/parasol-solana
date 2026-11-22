@@ -8,6 +8,8 @@ import { TransactionBuilder, Networks } from '@stellar/stellar-sdk';
 const ROOT = join(process.cwd(), '../..');
 
 function rootEnv(): Record<string, string> {
+  // Development only: server actions are public endpoints, and a deployment has no root .env.local.
+  if (process.env.NODE_ENV === 'production') throw new Error('the spike is only available in development');
   const out: Record<string, string> = {};
   for (const line of readFileSync(join(ROOT, '.env.local'), 'utf8').split(/\r?\n/)) {
     const m = /^([A-Z0-9_]+)=(.*)$/.exec(line);

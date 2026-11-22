@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { NavLinks } from './NavLinks';
 import { ParasolMark } from './ParasolMark';
+import { WalletButton } from './wallet/WalletButton';
 
 export function SiteHeader() {
   return (
@@ -15,12 +16,14 @@ export function SiteHeader() {
         <div className="ps-container ps-header__inner">
           <Link href="/" className="ps-brand">
             <span className="ps-brand__mark">
-              <ParasolMark size={26} />
+              <ParasolMark size={28} tone="on-dark" />
             </span>
             <span className="ps-brand__name">Parasol</span>
-            <span className="ps-brand__by">by Avantus</span>
           </Link>
-          <NavLinks />
+          <div className="ps-header__end">
+            <NavLinks />
+            <WalletButton />
+          </div>
         </div>
       </div>
     </header>

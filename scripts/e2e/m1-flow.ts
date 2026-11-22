@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Keypair, Networks, TransactionBuilder } from '@stellar/stellar-sdk';
+import { walletCookie } from './wallet-login.ts';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const env: Record<string, string> = {};
@@ -17,10 +18,10 @@ if (env.STELLAR_NETWORK !== 'testnet') throw new Error('refusing: not testnet');
 const BASE = process.argv[2] ?? 'http://localhost:3000';
 const U = 1_000_000n;
 
-async function call(method: string, path: string, body?: unknown): Promise<any> {
+async function call(method: string, path: string, body?: unknown, cookie?: string): Promise<any> {
   const res = await fetch(BASE + path, {
     method,
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', ...(cookie ? { cookie } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body, (_, v) => (typeof v === 'bigint' ? v.toString() : v)),
   });
   const json = await res.json().catch(() => ({}));
@@ -44,7 +45,7 @@ const created = await call('POST', '/api/requests', {
   buyer: env.BUYER_TEST_ADDRESS, templateId: 'wildfire.perimeter', lat: '34.0459', lon: '-118.5265',
   limit: (100n * U).toString(), maxRateBps: 1000, termStart, termEnd, auctionEnd,
   exposure: { kind: 'home', declaredValue: (500n * U).toString() }, exposed: true,
-});
+}, await walletCookie(BASE, env.BUYER_TEST_SECRET!));
 const id: string = created.request?.id ?? created.id;
 console.log(`   request ${id}`);
 
@@ -56,7 +57,7 @@ console.log(`   deposit escrow ${dep.deposit?.contractId ?? dep.deposit?.id} tx 
 const bids: [string, bigint, number][] = [['BACKER1_TEST', 60n, 300], ['BACKER2_TEST', 60n, 400]];
 for (const [who, capacity, rate] of bids) {
   console.log(`3. ${who} bids ${capacity} USDC at ${rate} bps and funds its escrow (D19)`);
-  const placed = await call('POST', `/api/requests/${id}/bids`, { backer: env[`${who}_ADDRESS`], capacity: (capacity * U).toString(), rateBps: rate });
+  const placed = await call('POST', `/api/requests/${id}/bids`, { backer: env[`${who}_ADDRESS`], capacity: (capacity * U).toString(), rateBps: rate }, await walletCookie(BASE, env[`${who}_SECRET`]!));
   const done = await call('POST', `/api/requests/${id}/bids/${placed.bid.id}/confirm`, { tx: placed.tx, signedXdr: sign(placed.tx, `${who}_SECRET`) });
   console.log(`   bid ${placed.bid.id} escrow ${placed.escrow?.contractId ?? placed.escrow?.id} tx ${done.txHash}`);
 }

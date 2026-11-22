@@ -1,0 +1,169 @@
+'use client';
+// Wallet login for the whole app (D8, D16, D27). Connecting the wallet is signing in: Varial signs a short
+// message, the server checks it and keeps the address in an HttpOnly cookie, and every screen (new request,
+// deposit, bids) uses that address. Parasol never sees a key.
+// - Real escrow: Varial (formerly Freighter) on Test Net.
+// - In-memory escrow (dev, tests): a simulated wallet that acts as any address with InMemoryEscrow.sign.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { getNetworkDetails, requestAccess, signMessage, signTransaction } from '@stellar/varial-sdk';
+import { InMemoryEscrow, type UnsignedTx } from '@parasol/core';
+
+export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
+const G_ADDRESS = /^G[A-Z2-7]{55}$/;
+
+export type WalletMode = 'varial' | 'dev';
+
+export type Wallet = {
+  mode: WalletMode;
+  /** The signed-in address ('' when signed out). In dev mode, also what is being typed. */
+  address: string;
+  /** True once the server holds a session for `address` (and Varial is on Test Net). */
+  ready: boolean;
+  status: string;
+  busy: boolean;
+  /** Connects Varial and signs in. */
+  connect: () => Promise<void>;
+  disconnect: () => Promise<void>;
+  /** Dev mode only: act as any address (signs in once the address is complete). */
+  setDevAddress: (address: string) => void;
+  /** Signs the transaction exactly as built; the caller must have prepared it a moment ago. */
+  sign: (tx: UnsignedTx) => Promise<string>;
+};
+
+const WalletContext = createContext<Wallet | null>(null);
+
+async function api(method: string, path: string, body?: unknown): Promise<{ ok: boolean; json: Record<string, unknown> }> {
+  const res = await fetch(path, {
+    method,
+    headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+    body: body === undefined ? undefined : JSON.stringify(body),
+    cache: 'no-store',
+  });
+  return { ok: res.ok, json: ((await res.json().catch(() => ({}))) ?? {}) as Record<string, unknown> };
+}
+
+/** Varial answers with a base64 string (current) or a Buffer (older versions). */
+function signatureText(signed: unknown): string {
+  if (typeof signed === 'string') return signed;
+  if (signed && typeof signed === 'object') {
+    const data = (signed as { data?: number[] }).data ?? Array.from(signed as Uint8Array);
+    return btoa(String.fromCharCode(...data));
+  }
+  throw new Error('the wallet returned no signature');
+}
+
+/**
+ * `escrowAdapter` is only a first guess: pages can be prerendered at build time, so the server's answer
+ * (GET /api/session → devWallets) decides the mode at runtime.
+ */
+export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: string; children: ReactNode }) {
+  const [mode, setMode] = useState<WalletMode>(escrowAdapter === 'memory' ? 'dev' : 'varial');
+  const [address, setAddress] = useState('');
+  const [ready, setReady] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [status, setStatus] = useState(mode === 'dev' ? 'Simulated wallet: enter the address to act as.' : 'Not connected.');
+
+  // A session survives reloads and navigation: ask the server who is signed in.
+  useEffect(() => {
+    let live = true;
+    void api('GET', '/api/session').then(({ json }) => {
+      if (!live) return;
+      const dev = json.devWallets === true;
+      setMode(dev ? 'dev' : 'varial');
+      if (typeof json.address !== 'string') {
+        setStatus(dev ? 'Simulated wallet: enter the address to act as.' : 'Not connected.');
+        return;
+      }
+      setAddress(json.address);
+      setReady(true);
+      setStatus(dev ? 'Simulated wallet (in-memory escrow only).' : 'Signed in with Varial on Test Net.');
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
+  const connect = useCallback(async () => {
+    if (mode === 'dev') return;
+    setBusy(true);
+    try {
+      const access = await requestAccess();
+      if (access.error) throw new Error(String(access.error.message ?? access.error));
+      const net = await getNetworkDetails();
+      if (net.networkPassphrase !== TESTNET_PASSPHRASE) {
+        setReady(false);
+        setStatus(`Varial is on "${net.network}". Switch it to Test Net and connect again.`);
+        return;
+      }
+      const challenge = await api('POST', '/api/session/challenge', { address: access.address });
+      if (!challenge.ok) throw new Error(String(challenge.json.error ?? 'could not start sign-in'));
+      setStatus('Approve the sign-in message in Varial…');
+      const signed = await signMessage(String(challenge.json.message), { networkPassphrase: TESTNET_PASSPHRASE, address: access.address });
+      if (signed.error) throw new Error(String(signed.error.message ?? signed.error));
+      const session = await api('POST', '/api/session', { token: challenge.json.token, signature: signatureText(signed.signedMessage) });
+      if (!session.ok) throw new Error(String(session.json.error ?? 'sign-in was refused'));
+      setAddress(String(session.json.address));
+      setReady(true);
+      setStatus('Signed in with Varial on Test Net.');
+    } catch (e) {
+      setReady(false);
+      setStatus(`Could not connect: ${(e as Error).message}. Is Varial installed and unlocked?`);
+    } finally {
+      setBusy(false);
+    }
+  }, [mode]);
+
+  const disconnect = useCallback(async () => {
+    setBusy(true);
+    try {
+      await api('DELETE', '/api/session');
+      setAddress('');
+      setReady(false);
+      setStatus(mode === 'dev' ? 'Simulated wallet: enter the address to act as.' : 'Not connected.');
+    } finally {
+      setBusy(false);
+    }
+  }, [mode]);
+
+  const setDevAddress = useCallback(
+    (a: string) => {
+      if (mode !== 'dev') return;
+      const v = a.trim();
+      setAddress(v);
+      setReady(false);
+      if (!G_ADDRESS.test(v)) {
+        setStatus('Enter a G… address (56 characters).');
+        return;
+      }
+      void api('POST', '/api/session', { devAddress: v }).then(({ ok, json }) => {
+        setReady(ok);
+        setStatus(ok ? 'Simulated wallet (in-memory escrow only).' : String(json.error ?? 'Could not sign in.'));
+      });
+    },
+    [mode],
+  );
+
+  const sign = useCallback(
+    async (tx: UnsignedTx): Promise<string> => {
+      if (!ready) throw new Error('Connect a wallet first.');
+      if (tx.signer !== address) throw new Error(`This transaction must be signed by ${tx.signer}, not ${address}.`);
+      if (mode === 'dev') return InMemoryEscrow.sign(tx, address);
+      const signed = await signTransaction(tx.xdr, { networkPassphrase: TESTNET_PASSPHRASE, address });
+      if (signed.error) throw new Error(String(signed.error.message ?? signed.error));
+      return signed.signedTxXdr;
+    },
+    [address, mode, ready],
+  );
+
+  const value = useMemo<Wallet>(
+    () => ({ mode, address, ready, status, busy, connect, disconnect, setDevAddress, sign }),
+    [mode, address, ready, status, busy, connect, disconnect, setDevAddress, sign],
+  );
+  return <WalletContext.Provider value={value}>{children}</WalletContext.Provider>;
+}
+
+export function useWallet(): Wallet {
+  const w = useContext(WalletContext);
+  if (!w) throw new Error('useWallet must be used inside <WalletProvider>');
+  return w;
+}

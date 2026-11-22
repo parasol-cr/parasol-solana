@@ -2,6 +2,7 @@
 // Throwaway: delete after E1 (docs/BACKLOG.md). Test network only.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { notFound } from 'next/navigation';
 import { SignPanel } from './SignPanel';
 
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,8 @@ function load() {
 }
 
 export default function SpikePage() {
+  // Development only: it reads the root .env.local, which a deployment does not have.
+  if (process.env.NODE_ENV === 'production') notFound();
   const { unsignedXdr, dispute, arbiter } = load();
   return (
     <main style={{ maxWidth: 760, margin: '0 auto', padding: '32px 16px', display: 'grid', gap: 16 }}>

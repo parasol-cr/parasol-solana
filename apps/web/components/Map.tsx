@@ -16,6 +16,10 @@ export type MapMarker = {
   /** Full accessible name, e.g. "Wildfire request #3, max rate 4.20 %, 2 days left". */
   label: string;
   tone?: Tone;
+  /** Extra marker classes, e.g. the price map's `ps-marker--price`. */
+  className?: string;
+  /** A colour disc before the text (price map); the text stays ink on the surface. */
+  swatch?: string;
 };
 
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
@@ -92,10 +96,17 @@ export function Map({ markers = [], selectedId, onSelect, onPick, picked, center
     pins.current = markers.map((mk) => {
       const el = document.createElement('button');
       el.type = 'button';
-      el.className = `ps-marker ps-marker--${mk.tone ?? 'info'}${mk.id === selectedId ? ' is-selected' : ''}`;
+      el.className = `ps-marker ps-marker--${mk.tone ?? 'info'}${mk.className ? ` ${mk.className}` : ''}${mk.id === selectedId ? ' is-selected' : ''}`;
       el.setAttribute('aria-label', mk.label);
       el.setAttribute('aria-pressed', String(mk.id === selectedId));
-      el.textContent = mk.text;
+      if (mk.swatch !== undefined) {
+        el.style.setProperty('--m-fill', mk.swatch);
+        const sw = document.createElement('span');
+        sw.className = 'ps-marker__swatch';
+        sw.setAttribute('aria-hidden', 'true');
+        el.append(sw);
+      }
+      el.append(document.createTextNode(mk.text));
       el.addEventListener('click', (ev) => {
         ev.stopPropagation();
         handlers.current.onSelect?.(mk.id);

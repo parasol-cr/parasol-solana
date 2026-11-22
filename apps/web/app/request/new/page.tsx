@@ -7,6 +7,7 @@ import { Callout } from '../../../components/Callout';
 import { Card } from '../../../components/Card';
 import { Checkbox, Field, Fieldset, Input, Select } from '../../../components/Field';
 import { Map } from '../../../components/Map';
+import { useWallet } from '../../../components/wallet/WalletProvider';
 import { REQUEST_TEMPLATES, tenthsText, termsLine, type RequestTemplate } from '../../../lib/request-templates';
 import { USDC_DECIMALS, parseScaled } from '../../../lib/units';
 import { useDemoClock } from '../../_demo/useDemoClock';
@@ -54,7 +55,8 @@ export default function NewRequestPage() {
   const [templateId, setTemplateId] = useState('wildfire.perimeter');
   const [threshold, setThreshold] = useState('');
   const [paramText, setParamText] = useState<Record<string, string>>({});
-  const [buyer, setBuyer] = useState('');
+  // The buyer is the signed-in wallet (wallet login in the header); the server checks it too.
+  const wallet = useWallet();
   const [lat, setLat] = useState('34.0522');
   const [lon, setLon] = useState('-118.5000');
   const [limit, setLimit] = useState('100000');
@@ -94,10 +96,14 @@ export default function NewRequestPage() {
     e.preventDefault();
     setError(null);
     setCreated(null);
+    if (!wallet.ready) {
+      setError('Connect your wallet first: the request is opened in its name.');
+      return;
+    }
     let body: unknown;
     try {
       body = {
-        buyer: buyer.trim(),
+        buyer: wallet.address,
         templateId,
         lat: lat.trim(),
         lon: lon.trim(),
@@ -214,12 +220,21 @@ export default function NewRequestPage() {
             </div>
           )}
 
-          {/* TODO(E0-S2): replace with the address of the connected Varial wallet, which signs the request. */}
-          <Field label="Buyer wallet address (test network)" hint="Your Stellar account, starting with G.">
-            {(p) => (
-              <Input {...p} className="req__mono" value={buyer} onChange={(e) => setBuyer(e.target.value)} placeholder="G…" required autoComplete="off" spellCheck={false} />
+          <div className="req__buyer" aria-live="polite">
+            <p className="ps-field__label">Buyer wallet</p>
+            {wallet.ready ? (
+              <p className="req__mono">{wallet.address}</p>
+            ) : wallet.mode === 'dev' ? (
+              <p className="ps-field__hint">Sign in with a simulated wallet in the header (in-memory escrow).</p>
+            ) : (
+              <p>
+                <Button type="button" variant="secondary" onClick={() => void wallet.connect()} busy={wallet.busy}>
+                  Connect wallet
+                </Button>{' '}
+                <span className="ps-field__hint">The request opens in the name of your Varial wallet.</span>
+              </p>
             )}
-          </Field>
+          </div>
 
           <div className="req__location">
             <p className="ps-field__label">Location</p>
@@ -328,8 +343,7 @@ export default function NewRequestPage() {
               The demo clock is on: this request is checked against demo time and will be tagged REPLAY.
             </Callout>
           )}
-          {/* TODO(D21, E1-S3): this becomes "Sign and fund deposit" once the Varial wallet and deposit escrow land. */}
-          <Button type="submit" size="lg" busy={busy}>
+          <Button type="submit" size="lg" busy={busy} disabled={!wallet.ready}>
             {busy ? 'Submitting…' : 'Submit request'}
           </Button>
           <p className="ps-field__hint">Test network, test USDC only. Parasol never holds your funds or keys.</p>

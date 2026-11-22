@@ -87,7 +87,9 @@
 
 /* The question */
 .rq-question {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  letter-spacing: -0.01em;
   font-size: var(--text-xl);
   line-height: var(--leading-snug);
   margin: var(--s-2) 0 var(--s-3);
@@ -273,10 +275,12 @@ tr.is-out .rq-depth__bar {
   font-size: var(--text-sm);
 }
 .rq-quote strong {
-  font-family: var(--font-serif);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
   font-size: var(--text-2xl);
   line-height: 1.2;
-  color: var(--accent);
+  color: var(--ink);
 }
 .rq-form .ps-btn--lg {
   width: 100%;
@@ -358,4 +362,11 @@ li:not(.is-done):not(.is-current) .rq-steps__label {
   color: var(--ink-2);
   font-size: var(--text-xs);
   text-align: right;
+}
+
+/* Live bid curve above the book */
+.rq-curve {
+  display: grid;
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
 }

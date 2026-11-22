@@ -27,6 +27,32 @@ node scripts/e2e/palisades-replay.ts setup
 node scripts/e2e/palisades-replay.ts clear
 ```
 
+## Public deployment (testnet)
+
+The demo can run on **https://parasol-six.vercel.app** (Vercel + Neon, `ESCROW_ADAPTER=trustless-work`, deployed from `m1-foundations`). The three scenarios are already seeded there up to clearing (22 Nov 2026):
+
+| Request | Scenario | State |
+|---|---|---|
+| `/requests/1` | Palisades wildfire | Cleared at 4 %; outcome and payout to show live |
+| `/requests/2` | Tarrazú rainfall | Cleared; outcome and payout to show live |
+| `/requests/3` | Nicoya earthquake | Cleared; outcome and payout to show live |
+
+Before the demo, sign the three pending `deposit_split` actions at `/ops/arbiter` (Varial, **Arbiter** account, **Test Net**). The live steps run against the public URL by setting `PARASOL_BASE_URL` in the same PowerShell window first:
+
+```powershell
+$env:PARASOL_BASE_URL = 'https://parasol-six.vercel.app'
+```
+
+```powershell
+node scripts/e2e/palisades-replay.ts outcome
+```
+
+```powershell
+node scripts/e2e/palisades-replay.ts settle
+```
+
+Then sign the payouts at `https://parasol-six.vercel.app/ops/arbiter` and turn the clock off with `node scripts/e2e/palisades-replay.ts off`. The demo clock on the public app needs the operator token (`RESOLVER_TOKEN`), which the scripts send. After any new merge, production must be redeployed (Vercel's production branch is still `main`). The local replay state from the 21 Nov runs is backed up in `.local-data/replay-state-local/`.
+
 ## The 90 seconds
 
 | Time | Screen | What you do | What you say |
@@ -74,6 +100,26 @@ Each arbiter action is signed one at a time at `/ops/arbiter`; the page builds t
 | Nicoya shop, earthquake M ≥ 7.0 within 50 km (`scripts/e2e/nicoya-replay.ts`) | USGS event `usp000jrsw` (M7.6, 5 Sep 2012), data SHA-256 `f4456ad5c1b0c4fcf053b13a8c606ac289979cd1b6fabe301b8389f214fc467b` | `6eb254c2b24ae9c808b5febc32e0e2f571f6e66115f8905732b42e9370f0f6a9`, `cc2fee8e3f9371ab1dcc6a4a6a013afb4def029e4d72392a518ac5a815da07c4`, `de9317c130ea46e7e93ff28a42310f76da524db5a207496e89d0fdb6e4cdf3a8` | +105.68 USDC |
 
 Transactions can be opened at `https://stellar.expert/explorer/testnet/tx/<hash>`.
+
+### Check it yourself (E5-S1, E5-S2)
+
+Recompute any clearing from its published inputs and match its SHA-256 (exit 0 match, 1 mismatch):
+
+```powershell
+corepack pnpm recompute http://localhost:3000/requests/34
+```
+
+Reconcile every escrow movement on testnet with what the core says is owed, net of the 0.30 % Trustless Work fee (read-only; with no ids it reads the replay state files in `scripts/e2e/`; exit 1 on any mismatch):
+
+```powershell
+corepack pnpm reconcile 34 67 68
+```
+
+On 22 Nov 2026 all three replays (Palisades 34, Tarrazú 67, Nicoya 68) recomputed to MATCH and reconciled CLEAN: every deposit split, payout and partial-fill refund equals `depositSplit` / `settleShare` net of the fee.
+
+### Disputes (E4-S4)
+
+During the dispute window anyone can challenge an outcome with a short explanation plus a URL or a file's SHA-256: `POST /api/protections/<id>/disputes` with `{ "text", "url"?, "fileSha256"?, "from"? }` (400 once the window has closed). The challenge shows on `/protections/<id>` and settlement waits. The arbiter's decision is recorded with the resolver token: `POST /api/ops/disputes` with `{ "requestId", "decision": "outcome_stands" | "outcome_overturned" }`; the next settlement run then moves the money (an overturned outcome routes by its opposite).
 
 ## If something goes wrong
 

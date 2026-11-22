@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  clear, protectionPrice, validateBid, distributePrice, settleShare, rollingSums,
+  clear, protectionPrice, maxPriceDeposit, validateBid, distributePrice, settleShare, rollingSums,
   evaluateRainRollingMax, evaluateWildfire, evaluateQuake, InMemoryEscrow, assertDistributions, validateRequestTerms, validateExposure,
   type Bid, type AuctionRequest, type FirePerimeter, type Outcome, type ExposureRequest,
 } from '../src/index';
@@ -8,7 +8,7 @@ import {
 const U = 1_000_000n; // 1 USDC in base units
 const DAY = 86_400;
 const T0 = Date.UTC(2024, 6, 1) / 1000;
-const req = (limit: bigint, minFill = 0n): AuctionRequest => ({ limit: limit * U, minFill: minFill * U, maxRateBps: 1000, termStart: T0, termEnd: T0 + 365 * DAY });
+const req = (limit: bigint, minFill = 0n): AuctionRequest => ({ limit: limit * U, minFill: minFill * U, maxRateBps: 1000, termStart: T0, termEnd: T0 + 365 * DAY, auctionEnd: 100 });
 const bid = (id: number, capacity: bigint, rateBps: number, placedAt = id): Bid => ({ id: BigInt(id), backer: `b${id}`, capacity: capacity * U, rateBps, placedAt });
 const BIDS = [bid(1, 40_000n, 300), bid(2, 50_000n, 350), bid(3, 30_000n, 420), bid(4, 20_000n, 500)];
 
@@ -42,9 +42,26 @@ describe('clearing (SPEC §11, tests 1–5)', () => {
 
   it('5. rejects bids above max rate or after the auction', () => {
     const r = req(1_000n);
-    expect(() => validateBid(r, bid(1, 1n, 1001), 100)).toThrow();
-    expect(() => validateBid(r, bid(1, 1n, 500, 101), 100)).toThrow();
-    expect(() => validateBid(r, bid(1, 1n, 500, 100), 100)).not.toThrow();
+    expect(() => validateBid(r, bid(1, 1n, 1001))).toThrow();
+    expect(() => validateBid(r, bid(1, 1n, 500, 101))).toThrow();
+    expect(() => validateBid(r, bid(1, 1n, 500, 100))).not.toThrow();
+  });
+
+  it('E3-T1. clearing throws on a bid above the maximum rate or placed after the auction', () => {
+    const r = req(100_000n);
+    expect(() => clear(r, 'buyer', [...BIDS, bid(9, 10_000n, 1001)])).toThrow(/invalid bid 9.*rate above buyer maximum/);
+    expect(() => clear(r, 'buyer', [...BIDS, bid(9, 10_000n, 200, 101)])).toThrow(/invalid bid 9.*auction closed/);
+    expect(() => clear(r, 'buyer', [...BIDS, bid(9, 0n, 200)])).toThrow(/capacity must be positive/);
+    expect(() => clear(r, 'buyer', [...BIDS, bid(1, 1n, 200)])).toThrow(/duplicate bid id 1/);
+    expect(() => clear(r, 'buyer', [bid(1, 10_000n, 1000, 100)])).not.toThrow(); // at the maximum, at auctionEnd
+  });
+
+  it('E3-T1. a valid book never prices above the deposit, even when every bid asks the maximum', () => {
+    const r = req(100_000n);
+    const res = clear(r, 'buyer', [bid(1, 60_000n, 1000), bid(2, 60_000n, 1000)]);
+    expect(res.status).toBe('cleared');
+    if (res.status !== 'cleared') return;
+    expect(res.price).toBe(maxPriceDeposit(r));
   });
 
   it('5. rejects requests with an unknown template', () => {

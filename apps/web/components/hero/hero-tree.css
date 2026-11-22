@@ -1,0 +1,35 @@
+/* The hero sculpture's frame. Tokens only. */
+
+.hero-tree {
+  position: relative;
+  width: 100%;
+  height: 320px;
+}
+@media (min-width: 960px) {
+  .hero-tree {
+    height: auto;
+    min-height: 520px;
+    aspect-ratio: 1 / 1;
+  }
+}
+.hero-tree__canvas {
+  position: absolute;
+  /* On phones the figure already spans the column, so the canvas uses the side gutters too. */
+  inset: 0 -16px;
+  overflow: hidden;
+}
+@media (min-width: 960px) {
+  /* The figure is drawn 20% larger than the column: the canvas reaches 10% past each side. */
+  .hero-tree__canvas {
+    inset: 0 -10%;
+  }
+}
+.hero-tree__fallback {
+  display: block;
+  height: 100%;
+  width: auto;
+  max-width: 100%;
+  margin-inline: auto;
+  object-fit: contain;
+  border-radius: var(--radius-md);
+}

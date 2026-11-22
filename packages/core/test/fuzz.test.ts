@@ -46,14 +46,15 @@ function scenario(r: Rng): Scenario {
   const termStart = T0 + int(r, 0, 30) * DAY;
   const termEnd = termStart + int(r, 1, 3 * 365 * DAY);
   const limit = amount(r);
+  const auctionEnd = termStart - 1;
   const req: AuctionRequest = {
+    auctionEnd,
     limit,
     minFill: r() < 0.3 ? 0n : big(r, 0n, limit),
     maxRateBps: int(r, 1, 3_000),
     termStart,
     termEnd,
   };
-  const auctionEnd = termStart - 1;
   const bids: Bid[] = Array.from({ length: int(r, 0, 8) }, (_, i) => ({
     id: BigInt(i + 1),
     backer: BACKERS[int(r, 0, BACKERS.length - 1)]!,
@@ -61,7 +62,7 @@ function scenario(r: Rng): Scenario {
     rateBps: int(r, 1, req.maxRateBps),
     placedAt: auctionEnd - int(r, 0, 5), // few distinct times: ties on rate and time are common
   }));
-  for (const b of bids) validateBid(req, b, auctionEnd);
+  for (const b of bids) validateBid(req, b);
   const outcome: Outcome | undefined = r() < 0.1 ? undefined : {
     triggered: r() < 0.5,
     evidenceRef: 'fixture',

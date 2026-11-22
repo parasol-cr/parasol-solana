@@ -13,12 +13,15 @@ import { GET as detailRoute } from '../app/api/requests/[id]/route';
 import { POST as bidsRoute } from '../app/api/requests/[id]/bids/route';
 import { POST as confirmBidRoute } from '../app/api/requests/[id]/bids/[bidId]/confirm/route';
 import { POST as fundBidRoute } from '../app/api/requests/[id]/bids/[bidId]/fund/route';
+import { DELETE as withdrawRoute } from '../app/api/requests/[id]/bids/[bidId]/route';
+import { POST as cancelRoute } from '../app/api/requests/[id]/cancel/route';
 import { POST as clearRoute } from '../app/api/requests/[id]/clear/route';
 import { GET as clearingRoute } from '../app/api/requests/[id]/clearing/route';
 import { POST as depositRoute } from '../app/api/requests/[id]/deposit/route';
 import { POST as confirmDepositRoute } from '../app/api/requests/[id]/deposit/confirm/route';
 import { setDbForTests } from '../lib/db';
 import { setEscrowForTests } from '../lib/escrow';
+import { SESSION_COOKIE, sessionToken } from '../lib/wallet-session';
 
 const DAY = 86_400;
 const USDC = 1_000_000n;
@@ -456,5 +459,146 @@ describe('arbiter actions', () => {
     expect(ok.body.action).toMatchObject({ status: 'submitted' });
     expect((await call(prepareArbiter(req(`/api/arbiter/actions/${a.id}/prepare`, { method: 'POST' }), p({ id: a.id })))).status).toBe(409);
     expect((await call(listArbiter(req('/api/arbiter/actions?status=bogus')))).status).toBe(400);
+  });
+});
+
+// ---------- withdraw a bid (E3-S1) and cancel a request (E3-S2) ----------
+
+const withdraw = (id: string, bidId: string, headers: Record<string, string> = {}) =>
+  call(withdrawRoute(req(`/api/requests/${id}/bids/${bidId}`, { method: 'DELETE', headers }), p({ id, bidId })));
+const cancel = (id: string, headers: Record<string, string> = {}) =>
+  call(cancelRoute(req(`/api/requests/${id}/cancel`, { method: 'POST', headers }), p({ id })));
+
+/** A real escrow adapter (wallet login applies) with `who` signed in; the port stays in memory for the test. */
+function signedInAs(who: string): Record<string, string> {
+  process.env.ESCROW_ADAPTER = 'trustless-work';
+  process.env.SESSION_SECRET = 'x'.repeat(40);
+  return { cookie: `${SESSION_COOKIE}=${sessionToken(who, clock)}` };
+}
+
+describe('wallet-gated lifecycle', () => {
+  const saved = { ...process.env };
+  afterEach(() => {
+    process.env = { ...saved };
+  });
+
+  describe('DELETE /api/requests/:id/bids/:bidId (E3-S1)', () => {
+    it('before auctionEnd: releases the escrow to the backer and the bid leaves the book and clearing', async () => {
+      const id = await createRequest(100_000n, 10_000n);
+      await fundDeposit(id);
+      const bA = await bid(id, A, 40_000n, 300);
+      const bB = await bid(id, B, 50_000n, 350);
+      const res = await withdraw(id, bA);
+      expect(res.status).toBe(200);
+      expect(res.body.bid).toEqual({ id: bA, withdrawn: true });
+      expect(res.body.escrow.status).toBe('released');
+      expect(res.body.txHash).toEqual(expect.any(String));
+      expect(bal(A)).toBe(40_000n * USDC);
+      const contractId = (await getEscrowByBid(db, BigInt(bA)))!.contractId;
+      expect((await escrow.get(contractId)).payouts).toEqual([{ to: A, amount: 40_000n * USDC }]);
+      expect((await detail(id)).body.bids.map((b: { id: string }) => b.id)).toEqual([bB]);
+      expect((await withdraw(id, bA)).status).toBe(409);
+
+      clock = auctionEnd;
+      const cleared = await clearIt(id);
+      expect(cleared.body.clearing.inputs.bids.map((b: { id: string }) => b.id)).toEqual([bB]);
+      expect(cleared.body.clearing.result).toMatchObject({ status: 'cleared', clearingRateBps: 350 });
+      expect(bal(A)).toBe(40_000n * USDC); // nothing moved twice
+    });
+
+    it('at or after auctionEnd: 400 and the escrow stays funded', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      const bA = await bid(id, A, 40_000n, 300);
+      clock = auctionEnd;
+      const res = await withdraw(id, bA);
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/auction has ended/);
+      expect((await getEscrowByBid(db, BigInt(bA)))?.status).toBe('funded');
+      expect(bal(A)).toBe(0n);
+    });
+
+    it('404 for a bid of another request; 400 for a bid never funded', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      const other = await createRequest(100_000n);
+      await fundDeposit(other);
+      const bA = await bid(id, A, 40_000n, 300);
+      expect((await withdraw(other, bA)).status).toBe(404);
+      const placed = await placeBid(id, B, 10_000n, 300);
+      expect((await withdraw(id, placed.body.bid.id)).status).toBe(400);
+    });
+
+    it('on a real escrow: 401 without a wallet, 403 for another wallet, 200 for the backer', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      const bA = await bid(id, A, 40_000n, 300);
+      process.env.ESCROW_ADAPTER = 'trustless-work';
+      process.env.SESSION_SECRET = 'x'.repeat(40);
+      expect((await withdraw(id, bA)).status).toBe(401);
+      expect((await withdraw(id, bA, signedInAs(B))).status).toBe(403);
+      expect((await withdraw(id, bA, signedInAs(BUYER))).status).toBe(403);
+      expect((await withdraw(id, bA, signedInAs(A))).status).toBe(200);
+      expect(bal(A)).toBe(40_000n * USDC);
+    });
+  });
+
+  describe('POST /api/requests/:id/cancel (E3-S2)', () => {
+    it('with zero bids: the request is cancelled and the deposit escrow goes back to the buyer', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      const res = await cancel(id);
+      expect(res.status).toBe(200);
+      expect(res.body.request.status).toBe('cancelled');
+      expect(res.body.deposit.status).toBe('released');
+      expect(bal(BUYER)).toBe(5_000n * USDC);
+      expect((await getRequest(db, BigInt(id)))?.status).toBe('cancelled');
+      // Nothing else can happen to a cancelled request.
+      expect((await cancel(id)).status).toBe(400);
+      expect((await placeBid(id, A, 10_000n, 300)).status).toBe(400);
+      clock = auctionEnd;
+      expect((await clearIt(id)).status).toBe(400);
+      expect(bal(BUYER)).toBe(5_000n * USDC);
+    });
+
+    it('with at least one bid: 400 and the deposit stays funded', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      await bid(id, A, 40_000n, 300);
+      const res = await cancel(id);
+      expect(res.status).toBe(400);
+      expect(res.body.error).toMatch(/before the first bid/);
+      expect((await getRequest(db, BigInt(id)))?.status).toBe('open');
+      expect(bal(BUYER)).toBe(0n);
+    });
+
+    it('once every bid is withdrawn the book is empty again and the buyer may cancel', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      const bA = await bid(id, A, 40_000n, 300);
+      expect((await withdraw(id, bA)).status).toBe(200);
+      expect((await cancel(id)).status).toBe(200);
+      expect(bal(A)).toBe(40_000n * USDC);
+      expect(bal(BUYER)).toBe(5_000n * USDC);
+    });
+
+    it('cancels a request whose deposit was never funded without touching any escrow', async () => {
+      const id = await createRequest(100_000n);
+      const res = await cancel(id);
+      expect(res.status).toBe(200);
+      expect(res.body.request.status).toBe('cancelled');
+      expect(res.body.txHash).toBeNull();
+    });
+
+    it('on a real escrow: 401 without a wallet, 403 for another wallet, 200 for the buyer', async () => {
+      const id = await createRequest(100_000n);
+      await fundDeposit(id);
+      process.env.ESCROW_ADAPTER = 'trustless-work';
+      process.env.SESSION_SECRET = 'x'.repeat(40);
+      expect((await cancel(id)).status).toBe(401);
+      expect((await cancel(id, signedInAs(A))).status).toBe(403);
+      expect((await cancel(id, signedInAs(BUYER))).status).toBe(200);
+      expect(bal(BUYER)).toBe(5_000n * USDC);
+    });
   });
 });

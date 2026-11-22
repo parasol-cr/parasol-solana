@@ -1,9 +1,24 @@
-/** The Parasol mark: a canopy over a single stem. Decorative; give it a label where it stands alone. */
-export function ParasolMark({ size = 24, title }: { size?: number; title?: string }) {
+/* eslint-disable @next/next/no-img-element */
+// The Parasol mark from the founder's artwork (public/brand): an umbrella-tree sheltering an amber seedling.
+// `size` is the height in px; the mark is 917:557. `tone="on-dark"` always uses the cream mark (header, footer,
+// aubergine plates), `tone="on-light"` always uses the aubergine mark (cream plates); the default follows the theme: aubergine mark on light surfaces, cream mark on dark ones.
+// Decorative unless `title` is given.
+
+const RATIO = 917 / 557;
+
+export function ParasolMark({ size = 24, title, tone = 'auto' }: { size?: number; title?: string; tone?: 'auto' | 'on-dark' | 'on-light' }) {
+  const width = Math.round(size * RATIO);
+  const common = { width, height: size, alt: title ?? '', 'aria-hidden': title ? undefined : true, decoding: 'async' as const };
+  if (tone === 'on-dark') {
+    return <img {...common} src="/brand/parasol-mark-on-dark.png" className="ps-mark" />;
+  }
+  if (tone === 'on-light') {
+    return <img {...common} src="/brand/parasol-mark-on-light.png" className="ps-mark" />;
+  }
   return (
-    <svg width={size} height={size} viewBox="0 0 32 32" role={title ? 'img' : undefined} aria-hidden={title ? undefined : true} aria-label={title} focusable="false">
-      <path d="M3 15.5C3 8.6 8.8 3 16 3s13 5.6 13 12.5c-1.9-1.6-4.2-1.6-6.1 0-1.9-1.6-4.6-1.6-6.9 0-2.3-1.6-5-1.6-6.9 0-1.9-1.6-4.2-1.6-6.1 0z" fill="currentColor" />
-      <path d="M16 15.5v10a3 3 0 01-6 0" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
+    <span className="ps-mark ps-mark--auto" style={{ width, height: size }}>
+      <img {...common} src="/brand/parasol-mark-on-light.png" className="ps-mark__light" />
+      <img {...common} alt="" aria-hidden src="/brand/parasol-mark-on-dark.png" className="ps-mark__dark" />
+    </span>
   );
 }
