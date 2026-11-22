@@ -1,0 +1,73 @@
+/* Vacation rental scenario (E10-S2). Tokens only. */
+
+.scn {
+  max-width: 64rem;
+}
+.scn__back {
+  font-size: var(--text-sm);
+  margin-bottom: var(--s-4);
+}
+.scn__section {
+  margin-top: var(--s-8);
+}
+.scn__card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--s-5) var(--s-6);
+}
+.scn__figure {
+  font-size: var(--text-lg);
+  margin: 0 0 var(--s-3);
+}
+.scn__terms,
+.scn__dl {
+  display: grid;
+  gap: var(--s-4);
+  margin: var(--s-4) 0 0;
+}
+.scn__terms > div,
+.scn__dl > div {
+  display: grid;
+  grid-template-columns: minmax(8rem, 12rem) 1fr;
+  gap: var(--s-3);
+}
+.scn__terms dt,
+.scn__dl dt {
+  font-weight: 600;
+}
+.scn__terms dd,
+.scn__dl dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.scn__dl--figures {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+.scn__dl--figures > div {
+  grid-template-columns: 1fr;
+  gap: var(--s-1);
+}
+.scn__hash {
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+.scn__links {
+  margin: var(--s-4) 0 0;
+}
+.scn__ctas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+}
+@media (max-width: 40rem) {
+  .scn__terms > div,
+  .scn__dl > div {
+    grid-template-columns: 1fr;
+    gap: var(--s-1);
+  }
+  .scn__card {
+    padding: var(--s-4);
+  }
+}

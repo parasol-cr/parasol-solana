@@ -29,14 +29,33 @@ const STEPS = [
   {
     n: '3',
     title: 'Public data decides',
-    body: 'When the term ends or an event happens, the template reads public data. If it triggers, the payout goes straight to the buyer.',
-    proof: 'Evidence and its hash published with the outcome',
+    body: 'When the term ends or an event happens, the operator publishes the result using public data. An arbiter signs the testnet payout.',
+    proof: 'Evidence and its hash published with the result',
   },
 ] as const;
 
 const RISKS = [
-  { title: 'Wildfire', place: 'Pacific Palisades, California', source: 'NIFC WFIGS fire perimeters', q: 'Does an official fire perimeter reach the circle around the home?' },
-  { title: 'Extreme rainfall', place: 'Tarrazú, Costa Rica', source: 'ERA5 via Open-Meteo', q: 'Does rain over 72 hours pass the threshold at the farm?' },] as const;
+  {
+    title: 'Vacation rental',
+    place: 'Guanacaste, Costa Rica · guided example',
+    source: 'ERA5 via Open-Meteo',
+    q: 'Does rain over 72 hours pass the threshold at the rental, while bookings stop and costs keep running?',
+    href: '/scenarios/vacation-rental',
+    link: 'Explore the scenario',
+  },
+  {
+    title: 'Extreme rainfall',
+    place: 'Tarrazú, Costa Rica · separate historical case',
+    source: 'ERA5 via Open-Meteo',
+    q: 'Does rain over 72 hours pass the threshold at the farm?',
+  },
+  {
+    title: 'Wildfire',
+    place: 'Pacific Palisades, California',
+    source: 'NIFC WFIGS fire perimeters',
+    q: 'Does an official fire perimeter reach the circle around the home?',
+  },
+] as const satisfies readonly { title: string; place: string; source: string; q: string; href?: string; link?: string }[];
 
 export default function Home() {
   return (
@@ -45,23 +64,27 @@ export default function Home() {
         <div className="ps-container home-hero__inner">
           <div className="home-hero__copy">
             <span className="ps-eyebrow home-hero__eyebrow">
-              <ParasolMark size={16} tone="on-light" /> Open risk market · Stellar test network
+              <ParasolMark size={16} tone="on-light" /> Costa Rica vacation rentals · Stellar test network
             </span>
             <h1 id="promise" className="home-hero__title">
-              Parasol is not an insurer. <em>It is an open risk market.</em>
+              Heavy rain empties a vacation rental. <em>Let an open market price that risk.</em>
             </h1>
             <p className="home-hero__lede">
-              People turned away by insurers list protection against an event anyone can measure. Strangers back it with
-              collateral in escrow. Public data, not a person, decides the payout.
+              Owners and property managers list protection against rainfall anyone can measure. Strangers back it with
+              collateral in escrow. Parasol is not an insurer: the operator publishes the result using public data, and an
+              arbiter signs the testnet payout.
             </p>
             <div className="home-hero__ctas">
-              <ButtonLink href="/request/new" size="lg">
-                Request protection
+              <ButtonLink href="/scenarios/vacation-rental" size="lg">
+                Explore a vacation rental scenario
               </ButtonLink>
               <ButtonLink href="#open-requests" variant="secondary" size="lg">
                 Back a request
               </ButtonLink>
             </div>
+            <p className="home-hero__more">
+              Ready to list one? <Link href="/request/new">Request protection</Link>
+            </p>
           </div>
           <div className="home-hero__art">
             <HeroTree />
@@ -120,11 +143,16 @@ export default function Home() {
           <h2 id="risks">Any asset, any risk you can measure</h2>
           <div className="home-risks">
             {RISKS.map((r) => (
-              <article key={r.title} className="home-risk" aria-labelledby={`risk-${r.title}`}>
-                <h3 id={`risk-${r.title}`}>{r.title}</h3>
+              <article key={r.title} className="home-risk" aria-labelledby={`risk-${r.title.toLowerCase().replace(/\s+/g, '-')}`}>
+                <h3 id={`risk-${r.title.toLowerCase().replace(/\s+/g, '-')}`}>{r.title}</h3>
                 <p className="home-risk__place">{r.place}</p>
                 <p>{r.q}</p>
                 <p className="home-risk__source">Data: {r.source}</p>
+                {'href' in r ? (
+                  <p>
+                    <Link href={r.href}>{r.link}</Link>
+                  </p>
+                ) : null}
               </article>
             ))}
           </div>

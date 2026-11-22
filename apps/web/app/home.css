@@ -334,3 +334,9 @@
   color: var(--ink-2);
   margin: 0;
 }
+
+/* Secondary entry under the hero CTAs (E10-S2). */
+.home-hero__more {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+}
