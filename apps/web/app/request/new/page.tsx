@@ -8,7 +8,7 @@ import { Card } from '../../../components/Card';
 import { Checkbox, Field, Fieldset, Input, Select } from '../../../components/Field';
 import { Map } from '../../../components/Map';
 import { useWallet } from '../../../components/wallet/WalletProvider';
-import { REQUEST_TEMPLATES, tenthsText, termsLine, type RequestTemplate } from '../../../lib/request-templates';
+import { OPEN_REQUEST_TEMPLATES, REQUEST_TEMPLATES, tenthsText, termsLine, type RequestTemplate } from '../../../lib/request-templates';
 import { USDC_DECIMALS, parseScaled } from '../../../lib/units';
 import { useDemoClock } from '../../_demo/useDemoClock';
 import './request.css';
@@ -172,7 +172,7 @@ export default function NewRequestPage() {
           <Field label="Template" hint="Each template answers one yes/no question from public data.">
             {(p) => (
               <Select {...p} value={templateId} onChange={(e) => pickTemplate(e.target.value)}>
-                {Object.values(REQUEST_TEMPLATES).map((t) => (
+                {OPEN_REQUEST_TEMPLATES.map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
                   </option>

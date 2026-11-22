@@ -37,12 +37,6 @@ export function SiteFooter() {
               (public domain).
             </li>
             <li>
-              <a href="https://earthquake.usgs.gov/" rel="noreferrer">
-                USGS earthquake catalog
-              </a>{' '}
-              (public domain).
-            </li>
-            <li>
               Map tiles:{' '}
               <a href="https://openfreemap.org/" rel="noreferrer">
                 OpenFreeMap

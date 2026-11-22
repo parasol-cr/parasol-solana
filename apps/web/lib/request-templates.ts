@@ -127,6 +127,16 @@ export const REQUEST_TEMPLATES: Readonly<Record<string, RequestTemplate>> = {
   },
 };
 
+/**
+ * Templates retired from the public catalog (E10-S1, hackathon submission). New requests are rejected and they are
+ * left out of public discovery (home, Templates, selector, market). Existing requests keep reading and resolving
+ * under their original terms, so the template entry above, its evaluator and its fixtures stay.
+ */
+export const RETIRED_TEMPLATE_IDS: ReadonlySet<string> = new Set(['quake.magnitude_radius']);
+export const isRetiredTemplate = (id: string): boolean => RETIRED_TEMPLATE_IDS.has(id);
+/** The templates a buyer can open a new request on. */
+export const OPEN_REQUEST_TEMPLATES: readonly RequestTemplate[] = Object.values(REQUEST_TEMPLATES).filter((t) => !isRetiredTemplate(t.id));
+
 /** An integer in tenths as a one-decimal string: 4624 → "462.4", 70 → "7.0". */
 export function tenthsText(v: number): string {
   const neg = v < 0;

@@ -36,9 +36,7 @@ const STEPS = [
 
 const RISKS = [
   { title: 'Wildfire', place: 'Pacific Palisades, California', source: 'NIFC WFIGS fire perimeters', q: 'Does an official fire perimeter reach the circle around the home?' },
-  { title: 'Extreme rainfall', place: 'Tarrazú, Costa Rica', source: 'ERA5 via Open-Meteo', q: 'Does rain over 72 hours pass the threshold at the farm?' },
-  { title: 'Earthquake', place: 'Nicoya, Costa Rica', source: 'USGS earthquake catalog', q: 'Does a large enough earthquake strike within the radius of the shop?' },
-] as const;
+  { title: 'Extreme rainfall', place: 'Tarrazú, Costa Rica', source: 'ERA5 via Open-Meteo', q: 'Does rain over 72 hours pass the threshold at the farm?' },] as const;
 
 export default function Home() {
   return (
@@ -131,7 +129,7 @@ export default function Home() {
             ))}
           </div>
           <p>
-            <Link href="/templates">Read the three trigger templates</Link>: what each one measures, its data source and its
+            <Link href="/templates">Read the two trigger templates</Link>: what each one measures, its data source and its
             basis risk.
           </p>
         </section>

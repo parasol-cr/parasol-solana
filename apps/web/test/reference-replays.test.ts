@@ -23,6 +23,8 @@ import { setDbForTests } from '../lib/db';
 import { clearDemoClockCache, ruleNow } from '../lib/demo-clock';
 import { getEscrow, setEscrowForTests } from '../lib/escrow';
 import { loadProtectionView } from '../lib/protection-view';
+import { isRetiredTemplate } from '../lib/request-templates';
+import { createRequestApi } from '../lib/requests-api';
 
 const USDC = 1_000_000n;
 const TOKEN = 'test-resolver-token';
@@ -143,7 +145,11 @@ const NICOYA: Scenario = {
 /** Request, deposit, two bids and clearing on the demo clock; returns the protection id. */
 async function listAndClear(s: Scenario, request: Record<string, unknown> = s.request): Promise<string> {
   expect((await setClock(s.clockAt)).status).toBe(200);
-  const created = await call(createRequestRoute(req('/api/requests', json({ buyer: BUYER, ...request }))));
+  // Earthquake is retired for new requests (E10-S1): seed it as a legacy record, then run the rest over HTTP to
+  // prove existing earthquake protections still clear, resolve and settle under their original terms.
+  const created = isRetiredTemplate(String(request.templateId))
+    ? await createRequestApi(db, { buyer: BUYER, ...request }, await ruleNow(), { replay: true, allowRetired: true })
+    : await call(createRequestRoute(req('/api/requests', json({ buyer: BUYER, ...request }))));
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   expect(created.body.request.replay).toBe(true);
   const id = created.body.request.id as string;

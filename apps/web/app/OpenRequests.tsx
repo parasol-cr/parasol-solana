@@ -37,7 +37,6 @@ type OpenRequest = {
 const TEMPLATES: { id: string; label: string; tone: Tone; glyph: Glyph }[] = [
   { id: 'wildfire.perimeter', label: 'Wildfire', tone: 'warn', glyph: 'bolt' },
   { id: 'rain.rolling_max', label: 'Rain', tone: 'info', glyph: 'info' },
-  { id: 'quake.magnitude_radius', label: 'Earthquake', tone: 'accent', glyph: 'alert' },
 ];
 const templateOf = (id: string) => TEMPLATES.find((t) => t.id === id) ?? { id, label: id, tone: 'neutral' as Tone, glyph: 'dot' as Glyph };
 

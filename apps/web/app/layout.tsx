@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   applicationName: 'Parasol',
   openGraph: {
     title: 'Parasol · Open Risk Market',
-    description: 'Let the bids price the risk. Protection against wildfire, extreme rain and earthquakes, backed by anyone, on the Stellar test network.',
+    description: 'Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on the Stellar test network.',
     siteName: 'Parasol',
     type: 'website',
   },
