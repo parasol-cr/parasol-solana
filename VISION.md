@@ -1,6 +1,6 @@
 # Parasol — Product Vision
 
-**Version:** 5.1 (21 Nov 2026) · **Team:** Avantus Digital · **Scope:** any parametric risk; three at launch (wildfire, extreme rainfall, earthquake) · **First markets:** homes, farms and businesses exposed to those three risks
+**Version:** 5.1 (21 Nov 2026) · **Scope:** any parametric risk; three at launch (wildfire, extreme rainfall, earthquake) · **First markets:** homes, farms and businesses exposed to those three risks
 
 ## 1. Vision
 
@@ -128,7 +128,6 @@ Parasol runs on a test network with test money until each step below is in place
 
 ## 12. Team and advisors
 
-- **Avantus Digital:** product and engineering.
 - **Parametric risk advisor (to recruit):** an actuary, reinsurance or climate-modelling professional to review templates, thresholds and basis risk.
 - **Legal advisor (to recruit):** fintech and digital-asset counsel to lead the path in §11.
 
