@@ -221,6 +221,8 @@
 
 /* Table */
 .pv-table-wrap {
+  /* Contains the absolutely positioned .sr-only cells, which otherwise widen the page (WCAG 1.4.10). */
+  position: relative;
   overflow-x: auto;
   margin-inline: calc(-1 * var(--s-2));
 }
