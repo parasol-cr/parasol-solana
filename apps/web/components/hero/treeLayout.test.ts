@@ -15,6 +15,8 @@ import {
   insideOutline,
   leafOpen,
   rimLeaves,
+  clumpLayout,
+  distanceToOutline,
   sceneBounds,
 } from './treeLayout';
 
@@ -121,5 +123,28 @@ describe('Leaf-rimmed canopy variant', () => {
     // Most leaf tips land outside the solid: the leaves make the silhouette.
     const outsideTips = rim.filter((l) => !insideOutline(OUTLINES.canopy, l.x - Math.sin(l.angle) * l.size, l.y + Math.cos(l.angle) * l.size));
     expect(outsideTips.length / rim.length).toBeGreaterThan(0.7);
+  });
+});
+
+describe('Illustrated clump canopy', () => {
+  const { clumps, lobes } = clumpLayout(OUTLINES.canopy, { spacing: 0.22, depth: canopyDepth, from: CROWN_PIVOT, seed: 5 });
+
+  it('fills the canopy with rounded clumps centred inside it, big at the crown and small at the tip', () => {
+    expect(clumps.length).toBeGreaterThan(15);
+    expect(clumps.every((c) => insideOutline(OUTLINES.canopy, c.x, c.y))).toBe(true);
+    const c = boundsOf(OUTLINES.canopy);
+    const nearTip = clumps.filter((k) => k.x > c.maxX - 0.3);
+    const nearCrown = clumps.filter((k) => k.x < c.minX + 0.9);
+    expect(Math.max(...nearCrown.map((k) => k.r))).toBeGreaterThan(Math.max(...nearTip.map((k) => k.r)));
+  });
+
+  it('gives every clump several lobes', () => {
+    for (let i = 0; i < clumps.length; i++) expect(lobes.filter((l) => l.clump === i).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('measures distance to the outline', () => {
+    const [x0, y0] = OUTLINES.canopy[0]!;
+    expect(distanceToOutline(OUTLINES.canopy, x0, y0)).toBe(0);
+    expect(distanceToOutline(OUTLINES.canopy, x0, y0 + 0.5)).toBeGreaterThan(0.3);
   });
 });

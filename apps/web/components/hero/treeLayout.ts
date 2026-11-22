@@ -140,7 +140,7 @@ export function clamp(v: number, lo: number, hi: number, fallback: number): numb
 }
 
 /** Which canopy the tree wears: the logo's solid form, or the same silhouette filled with leaves. */
-export type CanopyStyle = 'solid' | 'leaves' | 'rim';
+export type CanopyStyle = 'solid' | 'leaves' | 'rim' | 'clusters';
 
 /** True when (x, y) is inside the closed outline (even-odd rule). */
 export function insideOutline(outline: Outline, x: number, y: number): boolean {
@@ -284,4 +284,95 @@ export function rimLeaves(
     carry = d - len;
   }
   return leaves;
+}
+
+/** Shortest distance from (x, y) to the outline's edge. */
+export function distanceToOutline(outline: Outline, x: number, y: number): number {
+  let best = Infinity;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [ax, ay] = outline[j]!;
+    const [bx, by] = outline[i]!;
+    const dx = bx - ax;
+    const dy = by - ay;
+    const len2 = dx * dx + dy * dy || 1e-12;
+    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / len2));
+    best = Math.min(best, Math.hypot(x - (ax + t * dx), y - (ay + t * dy)));
+  }
+  return best;
+}
+
+export type Clump = {
+  x: number;
+  y: number;
+  z: number;
+  /** Rough radius of the clump. */
+  r: number;
+  /** 0..1, entrance order: clumps near the trunk open first. */
+  delay: number;
+  phase: number;
+};
+
+/** One rounded lobe of a clump, offset from the clump's centre. */
+export type Lobe = { clump: number; dx: number; dy: number; dz: number; r: number; shade: number };
+
+/**
+ * Foliage as an illustrator draws a tree: rounded clumps, each a cluster of
+ * cloud-like lobes, puffed up on top and flatter underneath, packed to fill
+ * the outline. Clumps are sized to the room they have, so big ones fill the
+ * crown and small ones carry the silhouette out to the hooked tip.
+ */
+export function clumpLayout(
+  outline: Outline,
+  opts: { spacing: number; depth: (x: number) => number; from: { x: number; y: number }; seed: number },
+): { clumps: Clump[]; lobes: Lobe[] } {
+  const rand = seeded(opts.seed);
+  const b = boundsOf(outline);
+  const maxDist = Math.hypot(Math.max(b.maxX - opts.from.x, opts.from.x - b.minX), b.maxY - b.minY);
+  // Candidates on a fine grid, largest room first: big clumps claim the crown,
+  // then smaller ones fill what is left, down into the thin sweep and its tip.
+  const fine = opts.spacing / 4;
+  const candidates: Array<{ x: number; y: number; r: number }> = [];
+  for (let y = b.minY; y <= b.maxY; y += fine) {
+    for (let x = b.minX; x <= b.maxX; x += fine) {
+      const jx = x + (rand() - 0.5) * fine;
+      const jy = y + (rand() - 0.5) * fine;
+      if (!insideOutline(outline, jx, jy)) continue;
+      const room = distanceToOutline(outline, jx, jy);
+      candidates.push({ x: jx, y: jy, r: Math.max(0.055, Math.min(opts.spacing, room * 1.15 + 0.03)) });
+    }
+  }
+  candidates.sort((a, b2) => b2.r - a.r);
+  const clumps: Clump[] = [];
+  const lobes: Lobe[] = [];
+  for (const cand of candidates) {
+    if (clumps.some((c) => Math.hypot(c.x - cand.x, c.y - cand.y) < (c.r + cand.r) * 0.62)) continue;
+    const { x, y, r } = cand;
+    const depth = opts.depth(x);
+    const index = clumps.length;
+    clumps.push({
+      x,
+      y,
+      z: (rand() - 0.5) * depth * 0.4,
+      r,
+      delay: Math.min(1, Math.hypot(x - opts.from.x, y - opts.from.y) / maxDist),
+      phase: rand() * Math.PI * 2,
+    });
+    const count = 5 + Math.floor(rand() * 3);
+    for (let k = 0; k < count; k++) {
+      const a = (k / count) * Math.PI * 2 + rand() * 0.6;
+      const spread = r * (0.28 + rand() * 0.18);
+      lobes.push({
+        clump: index,
+        dx: Math.cos(a) * spread,
+        // Puffed up on top, flatter underneath.
+        dy: Math.sin(a) > 0 ? Math.sin(a) * spread * 0.75 : Math.sin(a) * spread * 0.3,
+        dz: (rand() - 0.5) * Math.min(depth, r * 2) * 0.5,
+        r: r * (0.55 + rand() * 0.18),
+        shade: rand(),
+      });
+    }
+    // A crown lobe on top of every clump.
+    lobes.push({ clump: index, dx: 0, dy: r * 0.22, dz: 0, r: r * 0.66, shade: rand() });
+  }
+  return { clumps, lobes };
 }

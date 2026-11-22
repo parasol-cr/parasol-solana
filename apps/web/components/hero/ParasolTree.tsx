@@ -19,6 +19,9 @@ import {
   foliage,
   leafOpen,
   rimLeaves,
+  clumpLayout,
+  type Clump,
+  type Lobe,
   type CanopyStyle,
   type Leaf,
   groundDisc,
@@ -301,6 +304,18 @@ const LIMB_PATHS = [
   [[0.58, 0.7], [0.88, 0.8, 0.03], [1.22, 0.84, 0]],
 ] as const;
 
+/** Roots spreading over the ground from the foot of the trunk, as in a drawn tree. */
+const ROOT_PATHS = [
+  [[-0.02, 0.06], [-0.14, 0.01, 0.04], [-0.32, -0.005, 0.1]],
+  [[0.0, 0.06], [-0.1, 0.01, -0.08], [-0.24, -0.005, -0.2]],
+  [[0.03, 0.06], [0.14, 0.01, 0.06], [0.3, -0.005, 0.14]],
+  [[0.02, 0.06], [0.12, 0.01, -0.07], [0.26, -0.005, -0.18]],
+  [[0.0, 0.05], [0.02, 0.0, 0.14], [0.05, -0.005, 0.3]],
+] as const;
+
+/** The darker line drawn round every lobe of the illustrated canopy. */
+const CLUMP_LINE = '#1a0218';
+
 export type SceneConfig = {
   canopy: CanopyStyle;
   tint: string;
@@ -328,6 +343,9 @@ class TreeScene {
   // Both faces: the young plant's leaves are thin sheets, and their backs show as it turns.
   private plantMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
   private limbs = new THREE.Group();
+  /** The purple canopy's clumps and, separately, the amber band's. */
+  private clumpSets: Array<{ clumps: Clump[]; lobes: Lobe[]; fill: THREE.InstancedMesh; line: THREE.InstancedMesh; entrance: 'canopy' | 'streak' }> = [];
+  private lineMat = new THREE.MeshBasicMaterial({ color: CLUMP_LINE, side: THREE.BackSide });
   private groundMat = new THREE.MeshBasicMaterial({ transparent: true });
   /*
    * Leaves are lit by a matcap painted in their palette colour, and each one
@@ -467,11 +485,14 @@ class TreeScene {
     this.model.add(this.ground);
 
     // Trunk with its fork, grown from the ground up.
-    if (this.cfg.canopy === 'leaves') {
+    if (this.cfg.canopy === 'leaves' || this.cfg.canopy === 'clusters') {
       // A round, tapering trunk and branch: the realistic tree under real leaves.
       const trunk = new THREE.Group();
       trunk.add(new THREE.Mesh(this.track(buildTaperedTube(TRUNK_PATH, 0.085, 0.045, 0.07)), this.treeMat));
       trunk.add(new THREE.Mesh(this.track(buildTaperedTube(BRANCH_PATH, 0.045, 0.02)), this.treeMat));
+      for (const root of ROOT_PATHS) {
+        trunk.add(new THREE.Mesh(this.track(buildTaperedTube(root, 0.03, 0.006)), this.treeMat));
+      }
       this.trunk = trunk;
     } else {
       this.trunk = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.trunk, () => TRUNK_DEPTH, { x: 0, y: 0 })), this.treeMat);
@@ -482,6 +503,8 @@ class TreeScene {
     this.model.add(this.canopyGroup);
     if (this.cfg.canopy === 'leaves') {
       this.buildLeaves();
+    } else if (this.cfg.canopy === 'clusters') {
+      this.buildClumps();
     } else if (this.cfg.canopy === 'rim') {
       this.buildSolidCanopy();
       this.buildRim();
@@ -594,6 +617,90 @@ class TreeScene {
     this.colourLeaves();
   }
 
+  /**
+   * The illustrated canopy: rounded clumps of cloud-like lobes in the parasol's
+   * shape, each lobe drawn with a dark line round it (an inverted hull: the same
+   * sphere a little larger, showing only its back faces), branches fanning from
+   * the crown to every clump, and the amber band under the sweep.
+   */
+  private buildClumps() {
+    const canopy = clumpLayout(OUTLINES.canopy, { spacing: 0.22, depth: canopyDepth, from: CROWN_PIVOT, seed: 5 });
+
+    // Branches first, so they read behind the foliage they carry.
+    for (const c of canopy.clumps) {
+      const start = [0.07 - CROWN_PIVOT.x, 0.6 - CROWN_PIVOT.y, 0] as const;
+      const end = [c.x - CROWN_PIVOT.x, c.y - CROWN_PIVOT.y - c.r * 0.3, c.z * 0.6] as const;
+      const mid = [(start[0] + end[0]) / 2, (start[1] + end[1]) / 2 + 0.05, end[2] * 0.5] as const;
+      this.limbs.add(new THREE.Mesh(this.track(buildTaperedTube([start, mid, end], 0.026, 0.009)), this.treeMat));
+    }
+    this.canopyGroup.add(this.limbs);
+
+    const sphere = this.track(new THREE.SphereGeometry(1, 22, 16));
+    const addSet = (
+      layout: { clumps: Clump[]; lobes: Lobe[] },
+      mat: THREE.MeshMatcapMaterial,
+      entrance: 'canopy' | 'streak',
+    ) => {
+      const fill = new THREE.InstancedMesh(sphere, mat, layout.lobes.length);
+      const line = new THREE.InstancedMesh(sphere, this.lineMat, layout.lobes.length);
+      for (const m of [fill, line]) {
+        m.frustumCulled = false;
+        this.canopyGroup.add(m);
+      }
+      const colour = new THREE.Color();
+      layout.lobes.forEach((l, i) => fill.setColorAt(i, colour.setScalar(0.72 + 0.28 * l.shade)));
+      if (fill.instanceColor) fill.instanceColor.needsUpdate = true;
+      this.clumpSets.push({ ...layout, fill, line, entrance });
+    };
+    addSet(canopy, this.leafMat, 'canopy');
+    // The amber band, drawn in the same clumps, along the underside of the sweep.
+    addSet(
+      clumpLayout(OUTLINES.streak, { spacing: 0.085, depth: () => 0.08, from: STREAK_PIVOT, seed: 9 }),
+      this.streakLeafMat,
+      'streak',
+    );
+  }
+
+  /** Every lobe this frame: each clump bobs on its own phase, and a gust runs from the crown to the tip. */
+  private placeClumps(e: { canopy: number; streak: number }, t: number, strength: number) {
+    for (const set of this.clumpSets) {
+      const open = set.entrance === 'canopy' ? e.canopy : e.streak;
+      const offsets = set.clumps.map((c) => {
+        const o = leafOpen(open, c.delay);
+        const grow = o < 1 ? 1 - Math.pow(1 - o, 3) : 1;
+        const gust = Math.max(0, Math.sin(c.x * 2.2 - t * 1.4));
+        return {
+          grow,
+          dx: (Math.sin(t * 0.9 + c.phase) * 0.008 + gust * 0.018) * strength,
+          dy: Math.cos(t * 1.1 + c.phase) * 0.006 * strength,
+          breath: 1 + Math.sin(t * 1.3 + c.phase) * 0.025 * strength,
+        };
+      });
+      set.lobes.forEach((l, i) => {
+        const c = set.clumps[l.clump]!;
+        const o = offsets[l.clump]!;
+        this.posVec.set(
+          c.x - CROWN_PIVOT.x + (l.dx * o.breath + o.dx) * o.grow,
+          c.y - CROWN_PIVOT.y + (l.dy * o.breath + o.dy) * o.grow,
+          c.z + l.dz * o.grow,
+        );
+        this.quat.identity();
+        const r = Math.max(0.001, l.r * o.grow * o.breath);
+        // Slightly flattened, as foliage clumps are.
+        this.scaleVec.set(r, r * 0.86, r);
+        this.matrix.compose(this.posVec, this.quat, this.scaleVec);
+        set.fill.setMatrixAt(i, this.matrix);
+        // The line: the same lobe a fixed width larger, back faces only.
+        const w = r + (o.grow > 0.01 ? 0.016 : 0);
+        this.scaleVec.set(w, w * 0.86 + 0.002, w);
+        this.matrix.compose(this.posVec, this.quat, this.scaleVec);
+        set.line.setMatrixAt(i, this.matrix);
+      });
+      set.fill.instanceMatrix.needsUpdate = true;
+      set.line.instanceMatrix.needsUpdate = true;
+    }
+  }
+
   /** Leaves around the solid canopy's edge only: the smooth form keeps its inside, the leaves move. */
   private buildRim() {
     this.leaves = rimLeaves(OUTLINES.canopy, {
@@ -642,7 +749,12 @@ class TreeScene {
     this.groundMat.opacity = e.ground;
     this.trunk.scale.set(1, tiny(e.trunk), 1);
 
-    if (this.cfg.canopy === 'leaves') {
+    if (this.cfg.canopy === 'clusters') {
+      const strength = this.reducedMotion ? 0 : clamp(this.cfg.sway, 0, 20, 4) / 4;
+      this.canopyGroup.rotation.z = Math.sin(this.swayTime) * sway * 0.4;
+      this.limbs.scale.setScalar(tiny(Math.min(1, e.canopy * 1.4)));
+      this.placeClumps(e, this.swayTime, strength);
+    } else if (this.cfg.canopy === 'leaves') {
       // Leaves open from the trunk outward; the band's leaves follow a beat later.
       const strength = this.reducedMotion ? 0 : clamp(this.cfg.sway, 0, 20, 4) / 4;
       this.canopyGroup.rotation.z = Math.sin(this.swayTime) * sway * 0.5;
@@ -800,6 +912,11 @@ class TreeScene {
     }
     this.groundMat.dispose();
     this.leafMesh?.dispose();
+    for (const set of this.clumpSets) {
+      set.fill.dispose();
+      set.line.dispose();
+    }
+    this.lineMat.dispose();
     this.streakLeafMesh?.dispose();
     for (const m of [this.leafMat, this.streakLeafMat]) {
       m.matcap?.dispose();
