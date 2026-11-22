@@ -1,4 +1,4 @@
-# Parasol by Avantus — Product Vision
+# Parasol — Product Vision
 
 **Version:** 5.1 (21 Nov 2026) · **Team:** Avantus Digital · **Scope:** any parametric risk; three at launch (wildfire, extreme rainfall, earthquake) · **First markets:** homes, farms and businesses exposed to those three risks
 
