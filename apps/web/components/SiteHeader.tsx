@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { HeaderMenu } from './HeaderMenu';
 import { NavLinks } from './NavLinks';
 import { ParasolMark } from './ParasolMark';
 import { WalletButton } from './wallet/WalletButton';
@@ -20,10 +21,10 @@ export function SiteHeader() {
             </span>
             <span className="ps-brand__name">Parasol</span>
           </Link>
-          <div className="ps-header__end">
+          <HeaderMenu>
             <NavLinks />
             <WalletButton />
-          </div>
+          </HeaderMenu>
         </div>
       </div>
     </header>
