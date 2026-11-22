@@ -363,3 +363,10 @@ li:not(.is-done):not(.is-current) .rq-steps__label {
   font-size: var(--text-xs);
   text-align: right;
 }
+
+/* Live bid curve above the book */
+.rq-curve {
+  display: grid;
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}

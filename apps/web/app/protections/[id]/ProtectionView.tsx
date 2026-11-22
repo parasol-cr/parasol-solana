@@ -14,6 +14,8 @@ import { Map } from '../../../components/Map';
 import { Money, Rate } from '../../../components/Money';
 import { Stat, StatGroup } from '../../../components/Stat';
 import { Countdown } from './Countdown';
+import { TriggerEvidence } from '../../../components/charts/TriggerEvidence';
+import type { Evidence } from '../../../lib/evidence';
 import './protection.css';
 
 const STATUS_TEXT: Record<string, string> = {
@@ -121,7 +123,7 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
 const day = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
 const micro = (v: number) => (v / 1_000_000).toFixed(4);
 
-export function ProtectionView({ view, now }: { view: View; now: number }) {
+export function ProtectionView({ view, now, evidence = null }: { view: View; now: number; evidence?: Evidence | null }) {
   const { request, protection, shares, source, deposit, disputeWindowEndsAt, arbiterActions, disputes } = view;
   const windowOpen = disputeWindowEndsAt !== undefined && now < disputeWindowEndsAt;
   const o = protection.outcome;
@@ -229,6 +231,14 @@ export function ProtectionView({ view, now }: { view: View; now: number }) {
                   <strong>{o.triggered ? 'Triggered' : 'Not triggered'}</strong>
                   {o.observedValue !== undefined ? <span>Observed value {formatMeasured(request.templateId, o.observedValue)}</span> : null}
                 </div>
+                {evidence ? (
+                  <section className="pv-evidence" aria-labelledby="evidence-chart">
+                    <h3 id="evidence-chart" className="pv-evidence__title">
+                      {evidence.kind === 'wildfire' ? 'The fire perimeter and the point' : evidence.kind === 'rain' ? `Rolling ${evidence.series.windowHours} h rainfall over the term` : 'Epicentres around the trigger circle'}
+                    </h3>
+                    <TriggerEvidence evidence={evidence} />
+                  </section>
+                ) : null}
                 <dl className="pv-dl">
                   {o.windowStartUtc && (
                     <div>

@@ -160,10 +160,12 @@
     grid-template-columns: 1.35fr 1fr;
     align-items: start;
   }
-  .home-market__map {
+  .home-market__mapcol {
     position: sticky;
     top: 120px;
-    height: 560px;
+  }
+  .home-market__map {
+    height: 480px;
   }
 }
 

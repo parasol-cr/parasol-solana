@@ -308,3 +308,14 @@
 .pv-challenges__list p {
   margin: 0.25rem 0;
 }
+
+/* Visual trigger evidence */
+.pv-evidence {
+  margin: var(--s-5) 0;
+  padding-top: var(--s-5);
+  border-top: 1px solid var(--line);
+}
+.pv-evidence__title {
+  margin: 0 0 var(--s-3);
+  font-size: var(--text-lg);
+}
