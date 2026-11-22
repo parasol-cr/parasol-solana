@@ -1,6 +1,6 @@
 // Protection requests over HTTP (E1-S1, SPEC §5 "Create request", D7, D24).
 // JSON carries money as decimal strings of USDC base units; inside, money is bigint.
-import { validateExposure, validateRequestTerms, type ActiveLimit } from '@parasol/core';
+import { checkRequestAccess, regionAllowed, validateExposure, validateRequestTerms, type AccessRules, type ActiveLimit } from '@parasol/core';
 import {
   createRequest,
   listActiveLimitsByBuyer,
@@ -10,6 +10,8 @@ import {
   type ProtectionRequestRecord,
 } from '@parasol/db';
 import { z } from 'zod';
+import { accessConfig, attestationHash, verifyStellarSignature } from './config';
+import { logEvent } from './log';
 import { QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
 
@@ -47,10 +49,22 @@ export const createRequestBody = z
     termStart: unixSeconds,
     termEnd: unixSeconds,
     auctionEnd: unixSeconds,
-    exposure: z.object({
-      kind: z.enum(['home', 'farm', 'business'], 'must be home, farm or business'),
-      declaredValue: baseUnits,
-    }),
+    exposure: z
+      .object({
+        kind: z.enum(['home', 'farm', 'business'], 'must be home, farm or business'),
+        declaredValue: baseUnits,
+        // L1 attestation (SPEC §14, E9-S2): required above KYC_THRESHOLD, checked whenever sent.
+        attestation: z
+          .object({
+            verifier: z.string().regex(/^G[A-Z2-7]{55}$/, "must be the verifier's Stellar account address"),
+            level: z.literal(1, 'must be 1'),
+            capValue: baseUnits,
+            expiresAt: unixSeconds,
+            sig: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/, 'must be a base64 signature').max(200, 'is too long'),
+          })
+          .strict()
+          .optional(),
+      }),
     exposed: z.literal(true, 'confirm that you are exposed to this asset'),
     // Template unit, integer (SPEC §1): tenths of mm for rain, tenths of magnitude for quake. Checked per template below.
     threshold: z.unknown().optional(),
@@ -130,11 +144,23 @@ function plainRule(templateId: string, message: string): string {
   }
   if (message === 'declared value must be positive') return 'The declared value must be more than zero.';
   if (message === 'limit must be positive') return 'The limit must be more than zero.';
+  if (message === 'location outside the allowed regions') return 'Parasol is not open for requests at this location yet.';
+  if (message === 'limit above the identity threshold requires an attestation') {
+    return 'A limit this large needs an exposure attestation from an approved verifier.';
+  }
+  if (message.startsWith('attestation') || message === 'amount above the attested cap value') {
+    return `The exposure attestation was not accepted: ${message.replace('amount above', 'the limit is above')}.`;
+  }
   return message;
 }
 
 /** `POST /api/requests`: validates, checks exposure against the wallet's active limits and stores an open request. */
-export async function createRequestApi(db: Db, json: unknown, nowSeconds: number, opts: { replay?: boolean } = {}): Promise<ApiResult> {
+export async function createRequestApi(
+  db: Db,
+  json: unknown,
+  nowSeconds: number,
+  opts: { replay?: boolean; access?: AccessRules } = {},
+): Promise<ApiResult> {
   const parsed = createRequestBody.safeParse(json);
   if (!parsed.success) {
     const issues = parsed.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
@@ -163,6 +189,17 @@ export async function createRequestApi(db: Db, json: unknown, nowSeconds: number
 
   const minFill = b.minFill ?? b.limit;
   if (minFill <= 0n || minFill > b.limit) return badRequest('The minimum fill must be more than zero and no higher than the limit.');
+
+  // Region and identity flags (E9-S1, E9-S2): off unless configured, so the test network sees only L0.
+  try {
+    checkRequestAccess(
+      opts.access ?? accessConfig(),
+      { wallet: b.buyer, lonMicro: b.lon, latMicro: b.lat, limit: b.limit, attestation: b.exposure.attestation, now: nowSeconds },
+      verifyStellarSignature,
+    );
+  } catch (e) {
+    return badRequest(plainRule(b.templateId, (e as Error).message));
+  }
 
   const point: [number, number] = [b.lon / Number(MICRO), b.lat / Number(MICRO)];
   // The exposure check reads this wallet's active limits; the lock keeps a concurrent request from
@@ -205,12 +242,21 @@ export async function createRequestApi(db: Db, json: unknown, nowSeconds: number
     if (e instanceof RuleError) return badRequest(e.message);
     throw e;
   }
+  const att = record.exposure.attestation;
+  logEvent('request.created', {
+    protectionId: record.id,
+    amount: record.limit,
+    status: record.status,
+    replay: record.replay,
+    ...(att ? { attestationHash: attestationHash(record.buyer, att) } : {}),
+  });
   return { status: 201, body: { request: toJson(record) } };
 }
 
 /** `GET /api/requests`: every open request. */
-export async function listOpenRequestsApi(db: Db): Promise<ApiResult> {
-  const open = await listRequestsByStatus(db, 'open');
+export async function listOpenRequestsApi(db: Db, access: AccessRules = accessConfig()): Promise<ApiResult> {
+  // With a region filter on, markets outside it are hidden (SPEC §14).
+  const open = (await listRequestsByStatus(db, 'open')).filter((r) => regionAllowed(access, r.lonMicro, r.latMicro));
   return { status: 200, body: { requests: open.map(toJson) } };
 }
 
@@ -235,7 +281,22 @@ export function toJson(r: ProtectionRequestRecord) {
     termEnd: r.termEnd,
     auctionEnd: r.auctionEnd,
     depositEscrowId: r.depositEscrowId,
-    exposure: { kind: r.exposure.kind, declaredValue: r.exposure.declaredValue.toString() },
+    exposure: {
+      kind: r.exposure.kind,
+      declaredValue: r.exposure.declaredValue.toString(),
+      // Only the attestation's public terms and hash (SPEC §14); never documents.
+      ...(r.exposure.attestation
+        ? {
+            attestation: {
+              verifier: r.exposure.attestation.verifier,
+              level: r.exposure.attestation.level,
+              capValue: r.exposure.attestation.capValue.toString(),
+              expiresAt: r.exposure.attestation.expiresAt,
+              hash: attestationHash(r.buyer, r.exposure.attestation),
+            },
+          }
+        : {}),
+    },
     replay: r.replay,
   };
 }
