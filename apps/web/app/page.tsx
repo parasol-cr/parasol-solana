@@ -3,6 +3,7 @@ import { BPS, impliedAnnualPercent, protectionPrice } from '@parasol/core';
 import { ButtonLink } from '../components/Button';
 import { GlyphIcon } from '../components/Badge';
 import { ParasolMark } from '../components/ParasolMark';
+import { HeroTree } from '../components/hero/HeroTree';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
 
@@ -63,6 +64,9 @@ export default function Home() {
                 Back a request
               </ButtonLink>
             </div>
+          </div>
+          <div className="home-hero__art">
+            <HeroTree />
           </div>
           <ul className="home-hero__proofs" aria-label="What you can check yourself">
             <li>

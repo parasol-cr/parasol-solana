@@ -15,7 +15,14 @@
 }
 @media (min-width: 960px) {
   .home-hero__inner {
-    grid-template-columns: 1.6fr 1fr;
+    grid-template-columns: 1.15fr 1fr;
+    align-items: center;
+    row-gap: var(--s-8);
+  }
+  /* The proofs run as one strip under the copy and the sculpture. */
+  .home-hero__proofs {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 .home-hero__eyebrow {
