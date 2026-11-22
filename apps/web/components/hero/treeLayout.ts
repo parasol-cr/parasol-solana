@@ -381,3 +381,63 @@ export function clumpLayout(
   }
   return { clumps, lobes };
 }
+
+/** One leaf of the logo's young plant, by the base and tip of its midrib (logo figure units). */
+export type LeafAxis = { base: [number, number]; bend: [number, number]; tip: [number, number] };
+
+/** A vein as a polyline, with the half-width it is drawn at (logo figure units). */
+export type Vein = { points: Array<[number, number]>; radius: number };
+
+/** The two leaves of the traced plant (logoFigure.ts FIGURE_SPROUT): left and right. */
+export const SPROUT_LEAF_AXES: LeafAxis[] = [
+  { base: [0.9, 0.2], bend: [0.69, 0.38], tip: [0.5, 0.51] },
+  { base: [1.0, 0.24], bend: [1.22, 0.44], tip: [1.44, 0.59] },
+];
+
+function bezier(a: LeafAxis, t: number): [number, number] {
+  const u = 1 - t;
+  return [
+    u * u * a.base[0] + 2 * u * t * a.bend[0] + t * t * a.tip[0],
+    u * u * a.base[1] + 2 * u * t * a.bend[1] + t * t * a.tip[1],
+  ];
+}
+
+/**
+ * Subtle leaf veins for the plant: a midrib down each leaf and side veins that
+ * leave it toward the tip, each stopping well short of the edge so it never
+ * touches the bevel. Every point lies inside the outline.
+ */
+export function sproutVeins(outline: Outline, axes: LeafAxis[] = SPROUT_LEAF_AXES): Vein[] {
+  const veins: Vein[] = [];
+  for (const axis of axes) {
+    const mid: Array<[number, number]> = [];
+    for (let i = 0; i <= 16; i++) mid.push(bezier(axis, 0.04 + (0.84 * i) / 16));
+    veins.push({ points: mid, radius: 0.0036 });
+    for (const t of [0.24, 0.42, 0.6, 0.76]) {
+      const p = bezier(axis, t);
+      const q = bezier(axis, t + 0.01);
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+      const tx = (q[0] - p[0]) / len;
+      const ty = (q[1] - p[1]) / len;
+      for (const side of [1, -1]) {
+        // Out to the side and forward, toward the tip.
+        const dx = -ty * side * 0.78 + tx * 0.62;
+        const dy = tx * side * 0.78 + ty * 0.62;
+        let reach = 0;
+        while (reach < 0.6 && insideOutline(outline, p[0] + dx * (reach + 0.005), p[1] + dy * (reach + 0.005))) reach += 0.005;
+        const l = reach * 0.62;
+        if (l < 0.02) continue;
+        const pts: Array<[number, number]> = [];
+        for (let k = 0; k <= 6; k++) {
+          const s = k / 6;
+          // A slight curve toward the tip as the vein runs out.
+          const fx = dx * l * s + tx * l * 0.18 * s * s;
+          const fy = dy * l * s + ty * l * 0.18 * s * s;
+          pts.push([p[0] + fx, p[1] + fy]);
+        }
+        veins.push({ points: pts, radius: 0.0022 });
+      }
+    }
+  }
+  return veins;
+}

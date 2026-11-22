@@ -27,6 +27,7 @@ import {
   type Leaf,
   groundDisc,
   sceneBounds,
+  sproutVeins,
 } from './treeLayout';
 
 /**
@@ -461,6 +462,8 @@ class TreeScene {
   private accentMat = new THREE.MeshMatcapMaterial();
   // Both faces: the young plant's leaves are thin sheets, and their backs show as it turns.
   private plantMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
+  /** The plant's veins: a few shades deeper than its amber, so they read only up close. */
+  private veinMat = new THREE.MeshMatcapMaterial();
   private limbs = new THREE.Group();
   private stemMat = new THREE.MeshMatcapMaterial();
   /** Leaves carry their colour in their vertices; the matcap only lights them. */
@@ -556,6 +559,7 @@ class TreeScene {
       [this.treeMat, this.cfg.tint],
       [this.accentMat, this.cfg.accent],
       [this.plantMat, this.cfg.plant],
+      [this.veinMat, mix(this.cfg.plant, '#9a5a08', 0.24)],
     ];
     for (const [mat, colour] of pairs) {
       mat.matcap?.dispose();
@@ -688,6 +692,16 @@ class TreeScene {
       );
       this.sproutGroup.position.set(SPROUT_ALONE_FOOT.x, SPROUT_ALONE_FOOT.y, 0);
       this.sproutGroup.add(sprout);
+      // Fine veins on the front face, half sunk into it, so the leaves read as leaves.
+      const face = FIGURE_DEPTH.sprout / 2;
+      for (const vein of sproutVeins(FIGURE_SPROUT)) {
+        const curve = new THREE.CatmullRomCurve3(
+          vein.points.map(([x, y]) => new THREE.Vector3(x - FIGURE_SPROUT_FOOT.x, y - FIGURE_SPROUT_FOOT.y, face)),
+        );
+        this.sproutGroup.add(
+          new THREE.Mesh(this.track(new THREE.TubeGeometry(curve, vein.points.length * 3, vein.radius, 6, false)), this.veinMat),
+        );
+      }
       this.model.add(this.sproutGroup);
       const fb = FIGURE_BOUNDS;
       this.model.position.set(-(fb.minX + fb.maxX) / 2, -(fb.minY + fb.maxY) / 2, 0);
@@ -1199,7 +1213,7 @@ class TreeScene {
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);
     for (const g of this.geometries) g.dispose();
-    for (const m of [this.treeMat, this.accentMat, this.plantMat]) {
+    for (const m of [this.treeMat, this.accentMat, this.plantMat, this.veinMat]) {
       m.matcap?.dispose();
       m.dispose();
     }
