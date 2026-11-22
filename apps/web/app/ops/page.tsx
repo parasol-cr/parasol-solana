@@ -4,10 +4,18 @@ import Link from 'next/link';
 import { getRequest, listArbiterActions, listProtections } from '@parasol/db';
 import { getDb } from '../../lib/db';
 import { loadFixtures } from '../../lib/fixtures';
-import { usdc, utc } from '../../lib/format';
+import { utc } from '../../lib/format';
 import { disputeWindowSeconds } from '../../lib/ops-config';
 import { evaluateRequest, windowOf } from '../../lib/settlement';
+import { Badge } from '../../components/Badge';
+import { Button } from '../../components/Button';
+import { Callout } from '../../components/Callout';
+import { Card } from '../../components/Card';
+import { EmptyState } from '../../components/EmptyState';
+import { Field, Input } from '../../components/Field';
+import { Money } from '../../components/Money';
 import { runOpsAction } from './actions';
+import './ops.css';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,45 +56,91 @@ export default async function OpsPage({ searchParams }: { searchParams: Promise<
   const now = Math.floor(Date.now() / 1000);
   const rows = await queue(now);
   return (
-    <main style={{ maxWidth: 1000, margin: '0 auto', padding: '32px 16px', display: 'grid', gap: 16 }}>
-      <h1>Operations: resolver queue</h1>
-      <p>
-        Outcomes are computed from stored public data with their evidence; nothing is posted without complete data.
-        Payouts to buyers wait for the <Link href="/ops/arbiter">arbiter</Link>.
-      </p>
-      {msg && <p role="status" style={{ background: '#eef', padding: 8 }}>{msg}</p>}
-      <form action={runOpsAction} style={{ display: 'grid', gap: 12 }}>
-        <label style={{ display: 'grid', gap: 4, maxWidth: 360 }}>
-          Resolver token
-          <input name="token" type="password" autoComplete="off" required />
-        </label>
-        {rows.length === 0 ? (
-          <p>No protection needs an outcome or settlement right now.</p>
-        ) : (
-          <table style={{ borderCollapse: 'collapse', width: '100%' }}>
-            <thead>
-              <tr>
-                <th align="left">Protection</th><th align="left">Template</th><th align="left">Filled limit</th>
-                <th align="left">Term end</th><th align="left">Why it is here</th><th align="left">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((r) => (
-                <tr key={r.id} style={{ borderTop: '1px solid #ddd' }}>
-                  <td><Link href={`/protections/${r.id}`}>#{r.id}</Link></td>
-                  <td>{r.template}</td>
-                  <td>{usdc(r.limit)}</td>
-                  <td>{utc(r.termEnd)}</td>
-                  <td>{r.why}{r.pending > 0 ? `; ${r.pending} waiting for the arbiter` : ''}</td>
-                  <td style={{ display: 'flex', gap: 4 }}>
-                    <button name="op" value={`outcome:${r.id}`} disabled={!r.canPost}>Post outcome</button>
-                    <button name="op" value={`settle:${r.id}`} disabled={!r.canSettle}>Run settlement</button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+    <main className="ps-container ops">
+      <header className="ops-head">
+        <span className="ps-eyebrow">Operations</span>
+        <h1>Resolver queue</h1>
+        <p>
+          Outcomes are computed from stored public data with their evidence; nothing is posted without complete data. Payouts to buyers wait for
+          the <Link href="/ops/arbiter">arbiter</Link>.
+        </p>
+      </header>
+      {msg && (
+        <Callout tone="info" role="status">
+          {msg}
+        </Callout>
+      )}
+      <form action={runOpsAction}>
+        <Card
+          title="Needs action"
+          headingId="queue"
+          actions={
+            <Badge tone={rows.length ? 'warn' : 'ok'} glyph={rows.length ? 'clock' : 'check'}>
+              {rows.length} in queue
+            </Badge>
+          }
+        >
+          <div className="ops-toolbar">
+            <Field label="Resolver token" hint="Required to post outcomes and run settlements.">
+              {(p) => <Input {...p} name="token" type="password" autoComplete="off" required />}
+            </Field>
+          </div>
+          {rows.length === 0 ? (
+            <EmptyState title="Nothing to resolve">No protection needs an outcome or settlement right now.</EmptyState>
+          ) : (
+            <div className="ops-table-wrap">
+              <table className="ops-table">
+                <thead>
+                  <tr>
+                    <th scope="col">Protection</th>
+                    <th scope="col">Template</th>
+                    <th scope="col">Filled limit</th>
+                    <th scope="col">Term end</th>
+                    <th scope="col">Why it is here</th>
+                    <th scope="col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((r) => (
+                    <tr key={r.id}>
+                      <td>
+                        <Link href={`/protections/${r.id}`}>#{r.id}</Link>
+                      </td>
+                      <td>
+                        <code>{r.template}</code>
+                      </td>
+                      <td className="ops-nowrap">
+                        <Money value={r.limit} maxFraction={0} />
+                      </td>
+                      <td className="ops-nowrap">{utc(r.termEnd)}</td>
+                      <td>
+                        {r.why}
+                        {r.pending > 0 ? (
+                          <>
+                            {' '}
+                            <Badge tone="warn" glyph="clock">
+                              {r.pending} waiting for the arbiter
+                            </Badge>
+                          </>
+                        ) : null}
+                      </td>
+                      <td>
+                        <div className="ops-actions">
+                          <Button type="submit" size="sm" name="op" value={`outcome:${r.id}`} disabled={!r.canPost}>
+                            Post outcome
+                          </Button>
+                          <Button type="submit" size="sm" variant="secondary" name="op" value={`settle:${r.id}`} disabled={!r.canSettle}>
+                            Run settlement
+                          </Button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </Card>
       </form>
     </main>
   );
