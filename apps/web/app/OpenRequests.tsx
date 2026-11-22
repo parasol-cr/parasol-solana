@@ -1,8 +1,8 @@
 'use client';
-// Open requests on the home screen (SPEC §9 screen 1, E7-S1): a map and the same items as a list,
-// filterable by template. Reads GET /api/requests only.
-// TODO(E1-S3): add cleared protections coloured by clearing rate, and best bid per request, once the
-// bid book and clearing endpoints exist.
+// Open requests on the home screen (SPEC §9 screen 1, E7-S1): a price map and the same items as a list,
+// filterable by template. The list reads GET /api/requests; the map reads GET /api/market, which adds cleared
+// requests and colours every marker by its rate a year (clearing rate, or best funded bid while open) on the
+// sequential amber scale. The legend's table view lists every marker as text.
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Address } from '../components/Address';
@@ -13,6 +13,9 @@ import { EmptyState } from '../components/EmptyState';
 import { Map, type MapMarker } from '../components/Map';
 import { Money, Rate } from '../components/Money';
 import { formatBps, formatDuration } from '../components/format';
+import { PriceLegend, type PricedRow } from '../components/charts/PriceLegend';
+import { markerPrice } from '../lib/charts/price-scale';
+import type { MarketPointJson } from '../lib/market-api';
 import { useRuleNow } from './_demo/useDemoClock';
 
 /** The fields of GET /api/requests this screen reads. */
@@ -47,6 +50,7 @@ function timeLeft(auctionEnd: number, now: number): string {
 
 export function OpenRequests() {
   const [requests, setRequests] = useState<OpenRequest[] | null>(null);
+  const [market, setMarket] = useState<MarketPointJson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [filter, setFilter] = useState<string>('all');
   const [selected, setSelected] = useState<string | null>(null);
@@ -62,6 +66,14 @@ export function OpenRequests() {
     } catch (e) {
       setError((e as Error).message);
     }
+    // The price map is an enhancement: if it fails, the map falls back to the open requests above.
+    try {
+      const res = await fetch('/api/market', { cache: 'no-store' });
+      const json = (await res.json().catch(() => null)) as { points?: MarketPointJson[] } | null;
+      if (res.ok && json?.points) setMarket(json.points);
+    } catch {
+      setMarket(null);
+    }
   }, []);
 
   useEffect(() => {
@@ -70,22 +82,56 @@ export function OpenRequests() {
 
   const shown = useMemo(() => (requests ?? []).filter((r) => filter === 'all' || r.templateId === filter), [requests, filter]);
 
+  // Every request on the price map: open ones (best funded bid, or neutral) and cleared ones (clearing rate).
+  const priced = useMemo<(PricedRow & { lat: number; lon: number; templateId: string; auctionEnd: number })[]>(() => {
+    const src: MarketPointJson[] =
+      market ??
+      (requests ?? []).map((r) => ({
+        id: r.id, status: 'open', templateId: r.templateId, lat: r.lat, lon: r.lon, limit: r.limit, maxRateBps: r.maxRateBps,
+        auctionEnd: r.auctionEnd, exposureKind: r.exposure.kind, replay: false, rateBps: null, fundedBids: 0,
+      }));
+    return src
+      .filter((p) => filter === 'all' || p.templateId === filter)
+      .map((p) => ({
+        id: p.id,
+        status: p.status,
+        rateBps: p.rateBps,
+        lat: Number(p.lat),
+        lon: Number(p.lon),
+        templateId: p.templateId,
+        auctionEnd: p.auctionEnd,
+        label: `${templateOf(p.templateId).label} #${p.id}`,
+        place: `${p.lat}, ${p.lon}`,
+      }));
+  }, [market, requests, filter]);
+
   const markers: MapMarker[] = useMemo(
     () =>
-      shown.map((r) => {
-        const t = templateOf(r.templateId);
-        const left = timeLeft(r.auctionEnd, now);
+      priced.map((p) => {
+        const t = templateOf(p.templateId);
+        const m = markerPrice(p);
+        const left = p.status === 'open' ? `, ${timeLeft(p.auctionEnd, now)}` : '';
+        const text =
+          m.kind === 'cleared' ? `${formatBps(m.rateBps)} · cleared`
+            : m.kind === 'best_bid' ? `best ${formatBps(m.rateBps)}`
+            : `no bids · ${p.auctionEnd > now ? formatDuration(p.auctionEnd - now) : 'ended'}`;
+        const label =
+          m.kind === 'cleared' ? `${t.label} request ${p.id}: cleared at ${formatBps(m.rateBps)} a year`
+            : m.kind === 'best_bid' ? `${t.label} request ${p.id}: open, best funded bid ${formatBps(m.rateBps)} a year${left}`
+            : `${t.label} request ${p.id}: open, no funded bids yet${left}`;
         return {
-          id: r.id,
-          lat: Number(r.lat),
-          lon: Number(r.lon),
+          id: p.id,
+          lat: p.lat,
+          lon: p.lon,
           tone: t.tone,
-          text: `${formatBps(r.maxRateBps)} · ${r.auctionEnd > now ? formatDuration(r.auctionEnd - now) : 'ended'}`,
-          label: `${t.label} request ${r.id}: max rate ${formatBps(r.maxRateBps)} a year, ${left}`,
+          text,
+          label,
+          className: `ps-marker--price${m.kind === 'no_bids' ? ' ps-marker--nobids' : ''}`,
+          swatch: m.kind === 'no_bids' ? 'transparent' : `var(${m.bin.token})`,
         };
       }),
     // `now` only changes the text every 30 s; markers are cheap to rebuild.
-    [shown, now],
+    [priced, now],
   );
 
   const counts = useMemo(() => {
@@ -119,8 +165,11 @@ export function OpenRequests() {
       </div>
 
       <div className="home-market__body">
-        <div className="home-market__map">
-          <Map markers={markers} selectedId={selected} onSelect={setSelected} ariaLabel="Map of open requests" />
+        <div className="home-market__mapcol">
+          <div className="home-market__map">
+            <Map markers={markers} selectedId={selected} onSelect={setSelected} ariaLabel="Price map of requests, coloured by rate a year" />
+          </div>
+          <PriceLegend points={priced} />
         </div>
 
         <div className="home-market__list">

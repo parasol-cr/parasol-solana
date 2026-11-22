@@ -46,6 +46,7 @@ import {
   type ProtectionRequestRecord,
 } from '@parasol/db';
 import { z } from 'zod';
+import { logEvent } from './log';
 import { marketConfig } from './market-config';
 import { toJson as requestJson, type ApiResult } from './requests-api';
 
@@ -88,18 +89,28 @@ export const anonymise = (addr: string): string => (addr.length > 12 ? `${addr.s
 const txJson = (tx: UnsignedTx) => ({ escrowId: tx.escrowId, action: tx.action, signer: tx.signer, xdr: tx.xdr });
 
 function auctionRequest(r: ProtectionRequestRecord): AuctionRequest {
-  return { limit: r.limit, minFill: r.minFill, maxRateBps: r.maxRateBps, termStart: r.termStart, termEnd: r.termEnd };
+  return { limit: r.limit, minFill: r.minFill, maxRateBps: r.maxRateBps, termStart: r.termStart, termEnd: r.termEnd, auctionEnd: r.auctionEnd };
 }
 
 const coreBid = (b: BidRecord): Bid => ({ id: b.id, backer: b.backer, capacity: b.capacity, rateBps: b.rateBps, placedAt: b.placedAt });
 
-/** Bids whose escrow holds their full capacity (D5, D19); only these are in the book and in clearing. */
+/** Evidence reference on a bid escrow released because its backer withdrew (E3-S1); marks the bid as withdrawn. */
+export const withdrawEvidence = (bidId: bigint) => `withdrawn:bid:${bidId}`;
+/** Evidence reference on a deposit escrow released because the buyer cancelled (E3-S2). */
+export const cancelEvidence = (requestId: bigint) => `cancelled:request:${requestId}`;
+
+const isWithdrawn = (e: EscrowRecord) => e.evidenceRef?.startsWith('withdrawn:') === true;
+
+/**
+ * Bids whose escrow holds (or held at clearing) their full capacity (D5, D19) and that were not withdrawn
+ * (E3-S1); only these are in the book and in clearing.
+ */
 async function fundedBids(db: Db, requestId: bigint): Promise<{ bid: BidRecord; escrow: EscrowRecord }[]> {
   const escrows = new Map((await listEscrows(db, requestId)).filter((e) => e.kind === 'bid').map((e) => [e.bidId!, e]));
   const out: { bid: BidRecord; escrow: EscrowRecord }[] = [];
   for (const bid of await listBids(db, requestId)) {
     const escrow = escrows.get(bid.id);
-    if (escrow && escrow.status !== 'created') out.push({ bid, escrow });
+    if (escrow && escrow.status !== 'created' && !isWithdrawn(escrow)) out.push({ bid, escrow });
   }
   return out;
 }
@@ -252,6 +263,7 @@ export async function confirmDepositApi(db: Db, escrow: EscrowPort, id: bigint, 
     if (!record) return bad('Start the deposit first: no deposit escrow exists for this request yet.');
     const done = await confirmFunding(tx, escrow, record, p.data);
     if (isResult(done)) return done;
+    logEvent('deposit.funded', { protectionId: id, escrowId: done.record.contractId, amount: done.record.amount, txHash: done.txHash });
     return { status: 200, body: { deposit: escrowJson(done.record), txHash: done.txHash } };
   });
 }
@@ -288,7 +300,7 @@ export async function placeBidApi(db: Db, escrow: EscrowPort, id: bigint, json: 
     if (!r) return notFound('Request');
     if (r.status !== 'open') return bad(`This request is ${r.status}; no more bids are accepted.`);
     try {
-      validateBid(auctionRequest(r), { id: 0n, backer: b.backer, capacity: b.capacity, rateBps: b.rateBps, placedAt: nowSeconds }, r.auctionEnd);
+      validateBid(auctionRequest(r), { id: 0n, backer: b.backer, capacity: b.capacity, rateBps: b.rateBps, placedAt: nowSeconds });
     } catch (e) {
       return bad(plainBidRule((e as Error).message, r));
     }
@@ -316,6 +328,7 @@ export async function placeBidApi(db: Db, escrow: EscrowPort, id: bigint, json: 
       amount: b.capacity,
     });
     const unsigned = await escrow.prepareFund(contractId, b.backer, b.capacity);
+    logEvent('bid.placed', { protectionId: r.id, bidId: bid.id, escrowId: contractId, amount: bid.capacity });
     return {
       status: 201,
       body: {
@@ -358,7 +371,110 @@ export async function confirmBidApi(db: Db, escrow: EscrowPort, id: bigint, bidI
     if ('status' in found) return found;
     const done = await confirmFunding(tx, escrow, found.record, p.data);
     if (isResult(done)) return done;
+    logEvent('bid.funded', { protectionId: id, bidId, escrowId: done.record.contractId, amount: done.record.amount, txHash: done.txHash });
     return { status: 200, body: { bid: { id: bidId.toString(), funded: true }, escrow: escrowJson(done.record), txHash: done.txHash } };
+  });
+}
+
+// ---------- withdraw a bid (E3-S1) and cancel a request (E3-S2) ----------
+
+/**
+ * Releases a funded escrow back to its receiver (the backer of a bid, the buyer of a deposit) with the
+ * resolver key (SPEC §3: withdrawn before `auctionEnd` → the resolver releases it to the backer; D21:
+ * cancelled → released in full to the buyer). Resumable: the port's state is read first, so a call that
+ * died after the chain moved only brings the database in line.
+ */
+async function releaseBack(
+  db: Db,
+  escrow: EscrowPort,
+  record: EscrowRecord,
+  evidence: string,
+): Promise<{ record: EscrowRecord; txHash?: string }> {
+  let state = await escrow.get(record.contractId);
+  let txHash: string | undefined;
+  if (state.status === 'funded') {
+    txHash = await escrow.releaseToReceiver(record.contractId, evidence);
+    state = await escrow.get(record.contractId);
+  }
+  if (state.status !== 'released') {
+    throw new Error(`the escrow reports ${state.status} with ${state.funded} base units; expected released`);
+  }
+  const updated = await updateEscrow(db, record.contractId, { status: 'released', funded: 0n, evidenceRef: evidence });
+  return { record: updated, ...(txHash ? { txHash } : {}) };
+}
+
+/**
+ * `DELETE /api/requests/:id/bids/:bidId`: the backer withdraws a funded bid while `now < auctionEnd`.
+ * The bid's escrow is released to the backer and the bid leaves the book. `actor` is the signed-in wallet
+ * (undefined only with simulated wallets); it must be the bid's backer.
+ */
+export async function withdrawBidApi(
+  db: Db,
+  escrow: EscrowPort,
+  id: bigint,
+  bidId: bigint,
+  actor: string | undefined,
+  nowSeconds: number,
+): Promise<ApiResult> {
+  return withLock(db, lockKey(id), async (tx) => {
+    const r = await getRequest(tx, id);
+    if (!r) return notFound('Request');
+    const bid = await getBid(tx, bidId);
+    if (!bid || bid.requestId !== id) return notFound('Bid');
+    if (actor !== undefined && actor !== bid.backer) {
+      return { status: 403, body: { error: 'Only the backer who placed this bid can withdraw it.' } };
+    }
+    if (r.status !== 'open' || nowSeconds >= r.auctionEnd) return bad('The auction has ended; bids can no longer be withdrawn.');
+    const record = await getEscrowByBid(tx, bidId);
+    if (!record) return notFound('Bid escrow');
+    if (isWithdrawn(record)) return conflict('This bid was already withdrawn.');
+    if (record.status === 'created') return bad('This bid was never funded, so there is nothing to withdraw.');
+    if (record.status !== 'funded') return conflict(`This bid's escrow is ${record.status}; it cannot be withdrawn.`);
+    let done: { record: EscrowRecord; txHash?: string };
+    try {
+      done = await releaseBack(tx, escrow, record, withdrawEvidence(bidId));
+    } catch (e) {
+      return { status: 502, body: { error: `The escrow could not be released: ${(e as Error).message}. Try again.` } };
+    }
+    return {
+      status: 200,
+      body: { bid: { id: bidId.toString(), withdrawn: true }, escrow: escrowJson(done.record), txHash: done.txHash ?? null },
+    };
+  });
+}
+
+/**
+ * `POST /api/requests/:id/cancel`: the buyer cancels an open request nobody has bid on (no funded bid in
+ * the book). A funded deposit escrow is released in full to the buyer and the request becomes `cancelled`.
+ * `actor` is the signed-in wallet (undefined only with simulated wallets); it must be the buyer.
+ */
+export async function cancelRequestApi(db: Db, escrow: EscrowPort, id: bigint, actor: string | undefined): Promise<ApiResult> {
+  return withLock(db, lockKey(id), async (tx) => {
+    const r = await getRequest(tx, id);
+    if (!r) return notFound('Request');
+    if (actor !== undefined && actor !== r.buyer) {
+      return { status: 403, body: { error: 'Only the buyer who created this request can cancel it.' } };
+    }
+    if (r.status !== 'open') return bad(`This request is ${r.status}; it can no longer be cancelled.`);
+    if ((await getClearingResult(tx, id)) !== undefined) return bad('This request has been cleared; it can no longer be cancelled.');
+    const book = await fundedBids(tx, id);
+    if (book.length > 0) {
+      const n = book.length;
+      return bad(`This request has ${n} bid${n === 1 ? '' : 's'}; it can only be cancelled before the first bid.`);
+    }
+    let deposit = r.depositEscrowId ? await getEscrowRecord(tx, r.depositEscrowId) : undefined;
+    let txHash: string | undefined;
+    if (deposit && deposit.status !== 'created') {
+      try {
+        const done = await releaseBack(tx, escrow, deposit, cancelEvidence(id));
+        deposit = done.record;
+        txHash = done.txHash;
+      } catch (e) {
+        return { status: 502, body: { error: `The deposit could not be released: ${(e as Error).message}. Try again.` } };
+      }
+    }
+    const updated = await updateRequestStatus(tx, id, 'cancelled');
+    return { status: 200, body: { request: requestJson(updated), deposit: escrowJson(deposit), txHash: txHash ?? null } };
   });
 }
 
@@ -534,6 +650,12 @@ export async function clearApi(db: Db, escrow: EscrowPort, id: bigint, nowSecond
         });
       }
       await updateRequestStatus(tx, id, cleared.status);
+      logEvent(cleared.status === 'cleared' ? 'auction.cleared' : 'auction.unfilled', {
+        protectionId: id,
+        status: cleared.status,
+        evidenceRef: rec.sha256,
+        ...(cleared.status === 'cleared' ? { amount: cleared.filledLimit } : {}),
+      });
     }
     const settlement = await settleClearing(tx, escrow, r, rec);
     return { status: already ? 200 : 201, body: { clearing: clearingJson(rec), settlement } };

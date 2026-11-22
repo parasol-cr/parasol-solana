@@ -3,6 +3,16 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
-  "scripts": { "typecheck": "tsc --noEmit -p ." }
+  "exports": {
+    ".": "./src/index.ts",
+    "./recompute": "./src/recompute.ts",
+    "./reconcile": "./src/reconcile.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p .",
+    "recompute": "node bin/recompute.ts"
+  },
+  "bin": {
+    "parasol-recompute": "./bin/recompute.ts"
+  }
 }

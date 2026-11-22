@@ -16,6 +16,7 @@ import {
   type Db,
 } from '@parasol/db';
 import { distributionsJson, parseBody, signedBody } from './auction-api';
+import { logEvent } from './log';
 import { marketConfig } from './market-config';
 import { refreshProtectionStatus, statusAfterResolution } from './settlement';
 import type { ApiResult } from './requests-api';
@@ -96,6 +97,7 @@ export async function confirmArbiterActionApi(db: Db, escrow: EscrowPort, id: bi
     const paid = state.payouts.length > 0 ? state.payouts : a.distributions;
     await updateEscrow(dbx, a.escrowId, { status: record.kind === 'bid' ? statusAfterResolution(record, paid) : state.status, funded: state.funded });
     const done = await markArbiterActionSubmitted(dbx, id, txHash);
+    logEvent('arbiter.resolved', { protectionId: a.requestId, actionId: id, escrowId: a.escrowId, txHash, evidenceRef: a.evidenceRef });
     await refreshProtectionStatus(dbx, a.requestId);
     return { status: 200, body: { action: arbiterActionJson(done) } };
   });

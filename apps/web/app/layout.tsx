@@ -7,6 +7,7 @@ import './globals.css';
 import '../components/components.css';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
+import { WalletProvider } from '../components/wallet/WalletProvider';
 import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
@@ -33,15 +34,17 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <a href="#main" className="ps-skip">
-          Skip to content
-        </a>
-        <DemoClock />
-        <SiteHeader />
-        <div id="main" className="ps-main" tabIndex={-1}>
-          {children}
-        </div>
-        <SiteFooter />
+        <WalletProvider>
+          <a href="#main" className="ps-skip">
+            Skip to content
+          </a>
+          <DemoClock />
+          <SiteHeader />
+          <div id="main" className="ps-main" tabIndex={-1}>
+            {children}
+          </div>
+          <SiteFooter />
+        </WalletProvider>
       </body>
     </html>
   );

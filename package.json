@@ -12,7 +12,9 @@
     "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/escrow-tw && tsc --noEmit -p packages/resolver && tsc --noEmit -p packages/db && tsc --noEmit -p apps/web",
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
-    "eval:brief": "vitest run --config apps/web/lib/ai/evals/vitest.config.ts"
+    "eval:brief": "vitest run --config apps/web/lib/ai/evals/vitest.config.ts",
+    "recompute": "node packages/core/bin/recompute.ts",
+    "reconcile": "node scripts/reconcile.ts"
   },
   "devDependencies": {
     "@stellar/stellar-sdk": "17.4.0",

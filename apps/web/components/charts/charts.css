@@ -1,0 +1,543 @@
+/*
+ * Market charts (DESIGN.md §3.4). Tokens only: chart colours, chrome and text inks come from app/globals.css,
+ * so light and dark are the brand's own selected steps. Text never wears a series colour.
+ */
+
+.pc-figure {
+  margin: 0;
+  position: relative;
+  min-width: 0;
+}
+.pc-box {
+  position: relative;
+  width: 100%;
+  min-width: 0;
+}
+.pc-svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  font-family: var(--font-sans);
+}
+.pc-svg text {
+  fill: var(--ink-3);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.pc-svg .c-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.pc-svg .c-axis {
+  stroke: var(--chart-axis);
+  stroke-width: 1;
+  shape-rendering: crispEdges;
+}
+.pc-svg .c-label {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.pc-svg .c-label-2 {
+  fill: var(--ink-2);
+}
+.pc-svg .c-halo {
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.pc-svg .c-in {
+  fill: var(--chart-1);
+}
+.pc-svg .c-out {
+  fill: var(--chart-muted);
+}
+.pc-svg .c-hatch-bg {
+  fill: var(--surface);
+}
+.pc-svg .c-hatch-line {
+  stroke: var(--chart-1);
+  stroke-width: 1.5;
+}
+.pc-svg .c-price {
+  stroke: var(--chart-price);
+  stroke-width: 2;
+  fill: none;
+}
+.pc-svg .c-price-dot {
+  fill: var(--chart-price);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.pc-svg .c-ref {
+  stroke: var(--ink-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+  fill: none;
+}
+.pc-svg .c-hit {
+  fill: transparent;
+  cursor: default;
+  outline: none;
+}
+.pc-svg .c-mark:hover .c-shape,
+.pc-svg .c-mark:focus-visible .c-shape {
+  filter: brightness(1.1);
+}
+.pc-svg .c-mark:focus-visible .c-hit {
+  stroke: var(--focus);
+  stroke-width: 2;
+}
+.pc-svg .c-mark {
+  outline: none;
+}
+
+/* Rain series */
+.pc-svg .c-rain {
+  stroke: var(--chart-1);
+  stroke-width: 2;
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.pc-svg .c-rain-area {
+  fill: var(--chart-1);
+  opacity: 0.1;
+}
+.pc-svg .c-window {
+  fill: var(--chart-1);
+  opacity: 0.16;
+}
+.pc-svg .c-cross {
+  stroke: var(--ink-3);
+  stroke-width: 1;
+}
+.pc-svg .c-dot {
+  fill: var(--chart-1);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+
+/* Evidence maps */
+.pc-svg .c-map-bg {
+  fill: var(--surface-2);
+}
+.pc-svg .c-fire {
+  fill: var(--chart-2);
+  fill-opacity: 0.22;
+  stroke: var(--chart-2);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  fill-rule: evenodd;
+}
+.pc-svg .c-circle {
+  fill: var(--ink);
+  fill-opacity: 0.06;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
+}
+.pc-svg .c-point {
+  fill: var(--ink);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.pc-svg .c-ignition {
+  fill: var(--surface);
+  stroke: var(--chart-2);
+  stroke-width: 2;
+}
+.pc-svg .c-quake {
+  fill: var(--chart-3);
+  fill-opacity: 0.35;
+  stroke: var(--chart-3);
+  stroke-width: 1.5;
+}
+.pc-svg .c-quake.is-trigger {
+  fill-opacity: 0.85;
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.pc-svg .c-quake.is-outside {
+  fill-opacity: 0.12;
+}
+.pc-svg .c-leader {
+  stroke: var(--ink-2);
+  stroke-width: 1;
+}
+.pc-svg .c-scale {
+  stroke: var(--ink-2);
+  stroke-width: 2;
+}
+
+/* Magnitude meter and comparison bars (HTML) */
+.pc-bars {
+  display: grid;
+  gap: var(--s-3);
+  margin: var(--s-4) 0 0;
+}
+.pc-bar {
+  display: grid;
+  grid-template-columns: 6.5rem 1fr;
+  align-items: center;
+  gap: var(--s-3);
+  font-size: var(--text-sm);
+}
+.pc-bar__name {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+  color: var(--ink-2);
+}
+.pc-bar__name strong {
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.pc-bar__track {
+  position: relative;
+  height: 24px;
+  border-radius: 0 4px 4px 0;
+}
+.pc-bar__track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid var(--chart-axis);
+}
+.pc-bar__fill {
+  position: absolute;
+  left: 0;
+  top: 4px;
+  bottom: 4px;
+  min-width: 2px;
+  border-radius: 0 4px 4px 0;
+}
+.pc-bar__fill--market {
+  background: var(--chart-price);
+}
+.pc-bar__fill--history {
+  background: var(--ink-3);
+}
+.pc-bar__fill--thin {
+  background: repeating-linear-gradient(135deg, var(--ink-3) 0 2px, transparent 2px 6px);
+  outline: 1px solid var(--ink-3);
+  outline-offset: -1px;
+}
+.pc-bar__value {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  padding-left: var(--s-2);
+  white-space: nowrap;
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pc-axis-note {
+  display: flex;
+  justify-content: space-between;
+  margin: var(--s-1) 0 0 calc(6.5rem + var(--s-3));
+  font-size: var(--text-xs, 0.75rem);
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Headline: market says X, history says Y */
+.pc-says {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-4);
+  margin: 0;
+}
+.pc-says > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--s-3);
+  border-left: 3px solid var(--line);
+}
+.pc-says > div.is-market {
+  border-left-color: var(--chart-price);
+}
+.pc-says dt {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.pc-says dd {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.1;
+  font-weight: 600;
+  color: var(--ink);
+}
+.pc-says dd small {
+  font-size: var(--text-sm);
+  font-weight: 400;
+  color: var(--ink-2);
+}
+.pc-verdict {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: var(--s-4);
+  padding: 2px 10px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--ink);
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+}
+.pc-verdict__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+/* Legend, summary, table view */
+.pc-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2) var(--s-5);
+  list-style: none;
+  padding: 0;
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.pc-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.pc-key {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  flex: none;
+}
+.pc-key--line {
+  height: 3px;
+  width: 18px;
+  border-radius: 2px;
+}
+.pc-key--dash {
+  height: 0;
+  width: 18px;
+  border-top: 2px dashed var(--ink-2);
+  border-radius: 0;
+}
+.pc-key--hatch {
+  background: repeating-linear-gradient(135deg, var(--chart-1) 0 1.5px, var(--surface) 1.5px 5px);
+  outline: 1px solid var(--chart-1);
+  outline-offset: -1px;
+}
+.pc-key--ring {
+  border-radius: 50%;
+  border: 2px dashed var(--ink);
+  background: transparent;
+}
+.pc-key--dot {
+  border-radius: 50%;
+}
+.pc-summary {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  max-width: 68ch;
+}
+.pc-caption {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  display: grid;
+  gap: 2px;
+}
+.pc-caption code {
+  font-family: var(--font-mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+}
+.pc-tableview {
+  margin-top: var(--s-3);
+  font-size: var(--text-sm);
+}
+.pc-tableview summary {
+  cursor: pointer;
+  color: var(--link);
+  font-weight: 500;
+}
+.pc-table-wrap {
+  overflow-x: auto;
+  margin-top: var(--s-2);
+}
+.pc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.pc-table th,
+.pc-table td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.pc-table th {
+  color: var(--ink-2);
+  font-weight: 500;
+  background: var(--surface-2);
+}
+.pc-table .pc-num {
+  text-align: right;
+}
+.pc-note {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+
+/* Live indicator */
+.pc-live {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.pc-live__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pc-live__dot {
+    animation: pc-pulse 2s var(--ease-out) infinite;
+  }
+  .pc-svg .c-block {
+    transition: opacity var(--dur-2) var(--ease-out);
+  }
+}
+@keyframes pc-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* Tooltip */
+.pc-tip {
+  position: absolute;
+  z-index: 5;
+  pointer-events: none;
+  display: grid;
+  gap: 2px;
+  min-width: 9rem;
+  max-width: 15rem;
+  padding: var(--s-2) var(--s-3);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.pc-tip__value {
+  color: var(--ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pc-tip__line {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Price map legend (home) */
+.pc-bins {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2) var(--s-4);
+  margin: var(--s-3) 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.pc-bins li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.pc-bins__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--line-strong);
+  flex: none;
+}
+.pc-bins__swatch--none {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+.pc-bins__count {
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Price markers on the map: the bin colour is a disc and the edge; the text stays ink on surface. */
+.ps-marker.ps-marker--price {
+  --m-ink: var(--m-fill, var(--line-strong));
+}
+.ps-marker--price .ps-marker__swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--m-fill, transparent);
+  box-shadow: 0 0 0 1px var(--line-strong);
+  flex: none;
+}
+.ps-marker--price.ps-marker--nobids .ps-marker__swatch {
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--line-strong);
+}
+.ps-marker--price.ps-marker--nobids {
+  border-style: dashed;
+}
+.ps-marker.ps-marker--price:hover,
+.ps-marker.ps-marker--price.is-selected {
+  background: var(--surface-2);
+  color: var(--ink);
+}
+.ps-marker.ps-marker--price:hover::after,
+.ps-marker.ps-marker--price.is-selected::after {
+  background: var(--surface-2);
+}
+
+@media (forced-colors: active) {
+  .pc-svg .c-in,
+  .pc-svg .c-out,
+  .pc-svg .c-fire,
+  .pc-svg .c-quake {
+    forced-color-adjust: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .pc-says {
+    gap: var(--s-3);
+  }
+  .pc-says dd {
+    font-size: 1.25rem;
+  }
+  .pc-bar {
+    grid-template-columns: 5.5rem 1fr;
+  }
+  .pc-axis-note {
+    margin-left: calc(5.5rem + var(--s-3));
+  }
+}

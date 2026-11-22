@@ -1,0 +1,37 @@
+# E9-T1: typecheck, tests and the web build on every pull request and on pushes to m1-foundations.
+# Needs no secrets: the in-memory escrow and PGlite are the defaults when no env vars are set.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [m1-foundations]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable Corepack
+        run: corepack enable
+      - name: Install
+        run: corepack pnpm install --frozen-lockfile
+      - name: Typecheck
+        run: corepack pnpm typecheck
+      - name: Test
+        run: corepack pnpm test
+      - name: Build web
+        run: corepack pnpm --filter web build
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
