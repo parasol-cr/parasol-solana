@@ -3,6 +3,7 @@ import {
   CROWN_PIVOT,
   ENTRANCE_SECONDS,
   OUTLINES,
+  SPROUT_HALF_WIDTH,
   SPROUT_PIVOT,
   STREAK_PIVOT,
   boundsOf,
@@ -10,6 +11,12 @@ import {
   clamp,
   entranceAt,
   groundDisc,
+  foliage,
+  insideOutline,
+  leafOpen,
+  rimLeaves,
+  clumpLayout,
+  distanceToOutline,
   sceneBounds,
 } from './treeLayout';
 
@@ -38,9 +45,11 @@ describe('Parasol tree layout', () => {
     expect(CROWN_PIVOT.y).toBeGreaterThan(trunk.maxY - 0.05);
     expect(CROWN_PIVOT.x).toBeGreaterThan(trunk.minX);
     expect(STREAK_PIVOT.x).toBeCloseTo(boundsOf(OUTLINES.streak).minX, 1);
-    const sprout = boundsOf(OUTLINES.sprout);
-    expect(SPROUT_PIVOT.x).toBeGreaterThan(sprout.minX);
-    expect(SPROUT_PIVOT.x).toBeLessThan(sprout.maxX);
+    // The young plant stands clear of the trunk, under the sweep, inside the ground line.
+    expect(SPROUT_PIVOT.x - SPROUT_HALF_WIDTH).toBeGreaterThan(trunk.maxX + 0.05);
+    expect(SPROUT_PIVOT.x + SPROUT_HALF_WIDTH).toBeLessThan(boundsOf(OUTLINES.canopy).maxX);
+    const disc = groundDisc();
+    expect(SPROUT_PIVOT.x + SPROUT_HALF_WIDTH).toBeLessThan(disc.x + disc.radius);
   });
 
   it('makes the canopy thick over the crown and thin at the hooked tip', () => {
@@ -74,5 +83,68 @@ describe('Parasol tree layout', () => {
   it('clamps props it cannot use', () => {
     expect(clamp(99, 0, 20, 4)).toBe(20);
     expect(clamp(Number.NaN, 0, 20, 4)).toBe(4);
+  });
+});
+
+describe('Leafy canopy variant', () => {
+  const leaves = foliage(OUTLINES.canopy, {
+    spacing: 0.06,
+    size: 0.12,
+    depth: canopyDepth,
+    from: CROWN_PIVOT,
+    seed: 7,
+  });
+
+  it('fills the canopy silhouette with leaves, all inside it', () => {
+    expect(leaves.length).toBeGreaterThan(200);
+    expect(leaves.every((l) => insideOutline(OUTLINES.canopy, l.x, l.y))).toBe(true);
+    const b = boundsOf(OUTLINES.canopy);
+    expect(Math.min(...leaves.map((l) => l.x))).toBeLessThan(b.minX + 0.1);
+    expect(Math.max(...leaves.map((l) => l.x))).toBeGreaterThan(b.maxX - 0.25);
+  });
+
+  it('is the same foliage on every load', () => {
+    const again = foliage(OUTLINES.canopy, { spacing: 0.06, size: 0.12, depth: canopyDepth, from: CROWN_PIVOT, seed: 7 });
+    expect(again).toEqual(leaves);
+  });
+
+  it('opens leaves near the trunk before those at the tip', () => {
+    expect(leafOpen(0.4, 0.1)).toBeGreaterThan(leafOpen(0.4, 0.9));
+    expect(leafOpen(1, 1)).toBe(1);
+    expect(leafOpen(0, 0)).toBe(0);
+  });
+});
+
+describe('Leaf-rimmed canopy variant', () => {
+  const rim = rimLeaves(OUTLINES.canopy, { spacing: 0.07, size: 0.16, depth: canopyDepth, from: CROWN_PIVOT, seed: 3 });
+
+  it('puts leaves only near the edge of the canopy, pointing outward', () => {
+    expect(rim.length).toBeGreaterThan(60);
+    // Most leaf tips land outside the solid: the leaves make the silhouette.
+    const outsideTips = rim.filter((l) => !insideOutline(OUTLINES.canopy, l.x - Math.sin(l.angle) * l.size, l.y + Math.cos(l.angle) * l.size));
+    expect(outsideTips.length / rim.length).toBeGreaterThan(0.7);
+  });
+});
+
+describe('Illustrated clump canopy', () => {
+  const { clumps, lobes } = clumpLayout(OUTLINES.canopy, { spacing: 0.22, depth: canopyDepth, from: CROWN_PIVOT, seed: 5 });
+
+  it('fills the canopy with rounded clumps centred inside it, big at the crown and small at the tip', () => {
+    expect(clumps.length).toBeGreaterThan(15);
+    expect(clumps.every((c) => insideOutline(OUTLINES.canopy, c.x, c.y))).toBe(true);
+    const c = boundsOf(OUTLINES.canopy);
+    const nearTip = clumps.filter((k) => k.x > c.maxX - 0.3);
+    const nearCrown = clumps.filter((k) => k.x < c.minX + 0.9);
+    expect(Math.max(...nearCrown.map((k) => k.r))).toBeGreaterThan(Math.max(...nearTip.map((k) => k.r)));
+  });
+
+  it('gives every clump several lobes', () => {
+    for (let i = 0; i < clumps.length; i++) expect(lobes.filter((l) => l.clump === i).length).toBeGreaterThanOrEqual(6);
+  });
+
+  it('measures distance to the outline', () => {
+    const [x0, y0] = OUTLINES.canopy[0]!;
+    expect(distanceToOutline(OUTLINES.canopy, x0, y0)).toBe(0);
+    expect(distanceToOutline(OUTLINES.canopy, x0, y0 + 0.5)).toBeGreaterThan(0.3);
   });
 });
