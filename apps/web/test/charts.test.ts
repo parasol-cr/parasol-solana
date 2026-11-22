@@ -20,7 +20,7 @@ const bid = (id: string, cap: bigint, rateBps: number, placedAt = Number(id)): B
 /** Accepted amounts from the core's own clearing, as the request page does. */
 function accepted(bids: BookBid[], limit: bigint, minFill = 0n): Map<string, bigint> {
   const r = clear(
-    { limit, minFill, maxRateBps: 1000, termStart: 0, termEnd: 365 * 86_400 },
+    { limit, minFill, maxRateBps: 1000, termStart: 0, termEnd: 365 * 86_400, auctionEnd: 2_000_000_000 },
     'buyer',
     bids.map((b) => ({ id: BigInt(b.id), backer: `b${b.id}`, capacity: b.capacity, rateBps: b.rateBps, placedAt: b.placedAt })),
   );
