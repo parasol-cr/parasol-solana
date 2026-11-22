@@ -1,0 +1,36 @@
+{
+  "id": "06-wildfire-northeast",
+  "description": "Grid point near the north-east corner of the queried area",
+  "facts": {
+    "templateId": "wildfire.perimeter",
+    "location": {
+      "lat": 34.15,
+      "lon": -118.42
+    },
+    "dataPeriod": {
+      "start": "2024-07-01",
+      "end": "2025-07-01"
+    },
+    "source": "WFIGS Interagency Fire Perimeters (NIFC)",
+    "nearbyClearing": {
+      "radiusKm": 2,
+      "count": 0,
+      "ratesBps": [],
+      "ratesDisplay": []
+    },
+    "perimetersInData": 5,
+    "nearestPerimeter": {
+      "fireName": "HARPER",
+      "distanceM": 5131,
+      "distanceDisplay": "5.1 km",
+      "acres": 0,
+      "discovered": "2024-10-09"
+    },
+    "firesWithin": {
+      "radiusKm": 5,
+      "count": 0,
+      "fires": []
+    },
+    "perimetersWithoutGeometry": 0
+  }
+}

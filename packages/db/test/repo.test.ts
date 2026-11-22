@@ -115,7 +115,7 @@ describe('requests', () => {
   it('round-trips create, read and status update', async () => {
     const input = baseRequest();
     const created = await createRequest(db, input);
-    expect(created).toEqual({ ...input, id: created.id, status: 'open' });
+    expect(created).toEqual({ ...input, id: created.id, status: 'open', replay: false });
     expect(await getRequest(db, created.id)).toEqual(created);
 
     const cleared = await updateRequestStatus(db, created.id, 'cleared');
@@ -139,7 +139,7 @@ describe('requests', () => {
     delete input.threshold;
     const created = await createRequest(db, input);
     const read = await getRequest(db, created.id);
-    expect(read).toEqual({ ...input, id: created.id, status: 'open' });
+    expect(read).toEqual({ ...input, id: created.id, status: 'open', replay: false });
     expect(read).not.toHaveProperty('threshold');
   });
 

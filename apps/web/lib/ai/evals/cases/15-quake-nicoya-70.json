@@ -1,0 +1,43 @@
+{
+  "id": "15-quake-nicoya-70",
+  "description": "Nicoya shop, M7.0 within 50 km (SPEC test 10)",
+  "facts": {
+    "templateId": "quake.magnitude_radius",
+    "location": {
+      "lat": 10.15,
+      "lon": -85.45
+    },
+    "dataPeriod": {
+      "start": "2012-01-01",
+      "end": "2013-01-01"
+    },
+    "source": "USGS earthquake catalog (ComCat)",
+    "nearbyClearing": {
+      "radiusKm": 50,
+      "count": 1,
+      "ratesBps": [
+        480
+      ],
+      "ratesDisplay": [
+        "4.80%"
+      ]
+    },
+    "radiusKm": 50,
+    "threshold": {
+      "magnitudeTenths": 70,
+      "display": "M7.0"
+    },
+    "catalogMinMagnitude": {
+      "magnitudeTenths": 60,
+      "display": "M6.0"
+    },
+    "quakesWithinRadius": 2,
+    "quakesAtOrAboveThreshold": 1,
+    "largest": {
+      "magnitudeTenths": 76,
+      "display": "M7.6",
+      "date": "2012-09-05",
+      "distanceKm": 16
+    }
+  }
+}

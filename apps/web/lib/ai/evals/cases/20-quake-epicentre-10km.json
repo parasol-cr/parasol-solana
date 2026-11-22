@@ -1,0 +1,43 @@
+{
+  "id": "20-quake-epicentre-10km",
+  "description": "Point near the 2012 epicentre, M7.5 within 10 km",
+  "facts": {
+    "templateId": "quake.magnitude_radius",
+    "location": {
+      "lat": 10.085,
+      "lon": -85.315
+    },
+    "dataPeriod": {
+      "start": "2012-01-01",
+      "end": "2013-01-01"
+    },
+    "source": "USGS earthquake catalog (ComCat)",
+    "nearbyClearing": {
+      "radiusKm": 50,
+      "count": 1,
+      "ratesBps": [
+        900
+      ],
+      "ratesDisplay": [
+        "9.00%"
+      ]
+    },
+    "radiusKm": 10,
+    "threshold": {
+      "magnitudeTenths": 75,
+      "display": "M7.5"
+    },
+    "catalogMinMagnitude": {
+      "magnitudeTenths": 60,
+      "display": "M6.0"
+    },
+    "quakesWithinRadius": 2,
+    "quakesAtOrAboveThreshold": 1,
+    "largest": {
+      "magnitudeTenths": 76,
+      "display": "M7.6",
+      "date": "2012-09-05",
+      "distanceKm": 0
+    }
+  }
+}

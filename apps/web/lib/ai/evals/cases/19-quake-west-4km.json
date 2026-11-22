@@ -1,0 +1,34 @@
+{
+  "id": "19-quake-west-4km",
+  "description": "Point ~30 km west, M7.0 within 4 km (no event)",
+  "facts": {
+    "templateId": "quake.magnitude_radius",
+    "location": {
+      "lat": 10.15,
+      "lon": -85.72
+    },
+    "dataPeriod": {
+      "start": "2012-01-01",
+      "end": "2013-01-01"
+    },
+    "source": "USGS earthquake catalog (ComCat)",
+    "nearbyClearing": {
+      "radiusKm": 50,
+      "count": 0,
+      "ratesBps": [],
+      "ratesDisplay": []
+    },
+    "radiusKm": 4,
+    "threshold": {
+      "magnitudeTenths": 70,
+      "display": "M7.0"
+    },
+    "catalogMinMagnitude": {
+      "magnitudeTenths": 60,
+      "display": "M6.0"
+    },
+    "quakesWithinRadius": 0,
+    "quakesAtOrAboveThreshold": 0,
+    "largest": null
+  }
+}

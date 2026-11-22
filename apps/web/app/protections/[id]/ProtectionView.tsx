@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { templateInfo } from '@parasol/core';
 import type { ProtectionView as View } from '../../../lib/protection-view';
+import { formatMeasured, termsLine } from '../../../lib/request-templates';
 import { explorerContract, explorerTx, onChain, utc } from '../../../lib/format';
 import { Address } from '../../../components/Address';
 import { Badge, StatusPill, type Glyph, type Tone } from '../../../components/Badge';
@@ -113,6 +114,11 @@ export function ProtectionView({ view, now }: { view: View; now: number }) {
             {tb.label}
           </Badge>
           <StatusPill status={protection.status} label={STATUS_TEXT[protection.status]} />
+          {request.replay ? (
+            <Badge tone="warn" glyph="clock">
+              REPLAY
+            </Badge>
+          ) : null}
         </div>
         <h1 className="pv-head__title">
           {KIND[request.exposure.kind] ?? request.exposure.kind} protection <span className="pv-head__id">#{id}</span>
@@ -157,6 +163,9 @@ export function ProtectionView({ view, now }: { view: View; now: number }) {
         <div className="pv-main">
           <Card title="Outcome and evidence" eyebrow="Public data decides" headingId="outcome">
             {info ? <p className="pv-question">{info.question}</p> : null}
+            {termsLine(request.templateId, request.params, request.threshold) ? (
+              <p className="pv-question">Terms: {termsLine(request.templateId, request.params, request.threshold)}</p>
+            ) : null}
             {!o ? (
               <Callout tone="info" title="No outcome posted yet.">
                 Nothing moves without one. When the term ends or an event happens, the resolver reads the stored public data and posts the
@@ -167,7 +176,7 @@ export function ProtectionView({ view, now }: { view: View; now: number }) {
                 <div className={`pv-result ${o.triggered ? 'is-triggered' : ''}`}>
                   <span className="pv-result__label">Result</span>
                   <strong>{o.triggered ? 'Triggered' : 'Not triggered'}</strong>
-                  {o.observedValue !== undefined ? <span>Observed value {o.observedValue}</span> : null}
+                  {o.observedValue !== undefined ? <span>Observed value {formatMeasured(request.templateId, o.observedValue)}</span> : null}
                 </div>
                 <dl className="pv-dl">
                   {o.windowStartUtc && (

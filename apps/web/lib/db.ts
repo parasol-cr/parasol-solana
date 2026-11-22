@@ -15,9 +15,10 @@ export function setDbForTests(db: Db | undefined): void {
 export function getDb(): Promise<Db> {
   if (holder.override) return Promise.resolve(holder.override);
   // TODO(D26): use hosted Postgres from DATABASE_URL once the project has an account.
-  // Until then, local dev runs on PGlite persisted under apps/web/.data (git-ignored).
+  // Until then, local dev runs on PGlite persisted under .local-data/ at the repo root (git-ignored),
+  // outside apps/web so database writes do not trigger Next.js dev reloads.
   holder.pending ??= openPgliteDb({
-    dataDir: process.env.PGLITE_DATA_DIR ?? path.join(process.cwd(), '.data', 'pglite'),
+    dataDir: process.env.PGLITE_DATA_DIR ?? path.resolve(process.cwd(), '../../.local-data/pglite'),
     migrationsFolder: process.env.PARASOL_MIGRATIONS_DIR ?? path.resolve(process.cwd(), '../../packages/db/drizzle'),
   }).then(
     (r) => r.db,

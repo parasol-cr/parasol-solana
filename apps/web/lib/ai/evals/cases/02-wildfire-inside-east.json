@@ -1,0 +1,51 @@
+{
+  "id": "02-wildfire-inside-east",
+  "description": "Palisades grid point inside, east side",
+  "facts": {
+    "templateId": "wildfire.perimeter",
+    "location": {
+      "lat": 34.05,
+      "lon": -118.52
+    },
+    "dataPeriod": {
+      "start": "2024-07-01",
+      "end": "2025-07-01"
+    },
+    "source": "WFIGS Interagency Fire Perimeters (NIFC)",
+    "nearbyClearing": {
+      "radiusKm": 2,
+      "count": 1,
+      "ratesBps": [
+        450
+      ],
+      "ratesDisplay": [
+        "4.50%"
+      ]
+    },
+    "perimetersInData": 5,
+    "nearestPerimeter": {
+      "fireName": "PALISADES",
+      "distanceM": 0,
+      "distanceDisplay": "0 m",
+      "acres": 23448,
+      "discovered": "2025-01-07"
+    },
+    "firesWithin": {
+      "radiusKm": 5,
+      "count": 2,
+      "fires": [
+        {
+          "fireName": "PALISADES",
+          "distanceM": 0,
+          "acres": 23448
+        },
+        {
+          "fireName": "CALFD-000042",
+          "distanceM": 3418,
+          "acres": 5
+        }
+      ]
+    },
+    "perimetersWithoutGeometry": 0
+  }
+}

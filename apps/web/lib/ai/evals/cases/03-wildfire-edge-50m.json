@@ -1,0 +1,53 @@
+{
+  "id": "03-wildfire-edge-50m",
+  "description": "Grid point ~50 m outside the perimeter",
+  "facts": {
+    "templateId": "wildfire.perimeter",
+    "location": {
+      "lat": 34.04,
+      "lon": -118.575
+    },
+    "dataPeriod": {
+      "start": "2024-07-01",
+      "end": "2025-07-01"
+    },
+    "source": "WFIGS Interagency Fire Perimeters (NIFC)",
+    "nearbyClearing": {
+      "radiusKm": 2,
+      "count": 2,
+      "ratesBps": [
+        400,
+        420
+      ],
+      "ratesDisplay": [
+        "4.00%",
+        "4.20%"
+      ]
+    },
+    "perimetersInData": 5,
+    "nearestPerimeter": {
+      "fireName": "PALISADES",
+      "distanceM": 50,
+      "distanceDisplay": "50 m",
+      "acres": 23448,
+      "discovered": "2025-01-07"
+    },
+    "firesWithin": {
+      "radiusKm": 5,
+      "count": 2,
+      "fires": [
+        {
+          "fireName": "PALISADES",
+          "distanceM": 50,
+          "acres": 23448
+        },
+        {
+          "fireName": "CALFD-000042",
+          "distanceM": 4576,
+          "acres": 5
+        }
+      ]
+    },
+    "perimetersWithoutGeometry": 0
+  }
+}

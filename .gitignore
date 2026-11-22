@@ -8,3 +8,5 @@ dist/
 next-env.d.ts
 .data/
 apps/web/public/maplibre/
+.local-data/
+scripts/e2e/*.state.json

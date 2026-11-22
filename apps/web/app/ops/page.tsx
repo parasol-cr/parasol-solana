@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { getRequest, listArbiterActions, listProtections } from '@parasol/db';
 import { getDb } from '../../lib/db';
+import { ruleNow } from '../../lib/demo-clock';
 import { loadFixtures } from '../../lib/fixtures';
 import { utc } from '../../lib/format';
 import { disputeWindowSeconds } from '../../lib/ops-config';
@@ -53,7 +54,7 @@ async function queue(now: number): Promise<Row[]> {
 
 export default async function OpsPage({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const { msg } = await searchParams;
-  const now = Math.floor(Date.now() / 1000);
+  const now = await ruleNow();
   const rows = await queue(now);
   return (
     <main className="ps-container ops">

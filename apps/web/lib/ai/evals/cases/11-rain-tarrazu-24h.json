@@ -1,0 +1,56 @@
+{
+  "id": "11-rain-tarrazu-24h",
+  "description": "Tarrazú, 24 h, 150.0 mm",
+  "facts": {
+    "templateId": "rain.rolling_max",
+    "location": {
+      "lat": 9.66,
+      "lon": -84.02
+    },
+    "dataPeriod": {
+      "start": "2024-07-01",
+      "end": "2025-07-01"
+    },
+    "source": "ERA5 hourly precipitation via Open-Meteo",
+    "nearbyClearing": {
+      "radiusKm": 25,
+      "count": 0,
+      "ratesBps": [],
+      "ratesDisplay": []
+    },
+    "gridCell": {
+      "lat": 9.75,
+      "lon": -84
+    },
+    "windowHours": 24,
+    "threshold": {
+      "tenthsMm": 1500,
+      "display": "150.0 mm"
+    },
+    "years": [
+      {
+        "year": 2024,
+        "fullYear": false,
+        "maxTenthsMm": 2098,
+        "maxDisplay": "209.8 mm",
+        "reachedThreshold": true
+      },
+      {
+        "year": 2025,
+        "fullYear": false,
+        "maxTenthsMm": 656,
+        "maxDisplay": "65.6 mm",
+        "reachedThreshold": false
+      }
+    ],
+    "yearsWithData": 2,
+    "yearsReachedThreshold": 1,
+    "largest": {
+      "tenthsMm": 2098,
+      "display": "209.8 mm",
+      "windowStart": "2024-11-09T23:00:00.000Z",
+      "windowEnd": "2024-11-10T23:00:00.000Z"
+    },
+    "missingHours": 0
+  }
+}
