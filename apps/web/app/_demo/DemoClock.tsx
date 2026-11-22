@@ -14,7 +14,6 @@ export const DEMO_PRESETS: readonly { label: string; iso: string }[] = [
   { label: 'Before Palisades season', iso: '2024-06-01T00:00:00Z' },
   { label: 'Palisades fire', iso: '2025-01-08T00:00:00Z' },
   { label: 'Nov 2024 storms', iso: '2024-11-01T00:00:00Z' },
-  { label: 'Nicoya', iso: '2012-08-01T00:00:00Z' },
 ];
 
 const TOKEN_KEY = 'parasol:operator-token';

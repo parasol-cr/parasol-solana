@@ -16,9 +16,8 @@
   margin-top: calc(-1 * var(--s-10));
   padding-block: var(--s-16) var(--s-12);
   border-bottom: 1px solid var(--hero-line);
-  background:
-    radial-gradient(48rem 30rem at 78% 40%, var(--hero-glow), transparent 70%),
-    var(--hero-cream);
+  /* Transparent over the page so the constellation background shows through; the glow stays. */
+  background: radial-gradient(48rem 30rem at 78% 40%, var(--hero-glow), transparent 70%);
   color: var(--hero-ink);
 }
 .home-hero h1 {
@@ -333,4 +332,17 @@
   font-size: var(--text-sm);
   color: var(--ink-2);
   margin: 0;
+}
+
+/* Secondary entry under the hero CTAs (E10-S2). */
+.home-hero__more {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+}
+
+
+
+/* The hero sculpture's canvas reaches past the right edge at some widths; keep it from widening the page. */
+.home-hero {
+  overflow-x: clip;
 }

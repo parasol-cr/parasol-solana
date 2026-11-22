@@ -1,5 +1,6 @@
 'use client';
 // Header sign-in: "Connect wallet" when signed out, the short address and "Disconnect" when signed in.
+import Link from 'next/link';
 import { useState } from 'react';
 import { useWallet } from './WalletProvider';
 
@@ -71,6 +72,9 @@ export function WalletButton() {
       >
         {wallet.busy ? 'Connecting…' : 'Connect wallet'}
       </button>
+      <Link href="/wallet" className="ps-wallet__new">
+        New? Get a wallet
+      </Link>
       <WalletStatus status={wallet.status} />
     </div>
   );

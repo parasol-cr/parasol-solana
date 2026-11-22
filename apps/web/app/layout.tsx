@@ -5,6 +5,7 @@ import '@fontsource-variable/montserrat/index.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 import '../components/components.css';
+import { BackgroundConstellation } from '../components/BackgroundConstellation';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { WalletProvider } from '../components/wallet/WalletProvider';
@@ -12,11 +13,11 @@ import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
   title: 'Parasol · Open Risk Market',
-  description: 'Open Risk Market. Let the bids price the risk. Parasol is not an insurer: public data and code decide every payout.',
+  description: 'Open Risk Market. Let the bids price the risk. Parasol is not an insurer: the operator publishes results from public data and an arbiter signs testnet payouts.',
   applicationName: 'Parasol',
   openGraph: {
     title: 'Parasol · Open Risk Market',
-    description: 'Let the bids price the risk. Protection against wildfire, extreme rain and earthquakes, backed by anyone, on the Stellar test network.',
+    description: 'Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on the Stellar test network.',
     siteName: 'Parasol',
     type: 'website',
   },
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <BackgroundConstellation />
         <WalletProvider>
           <a href="#main" className="ps-skip">
             Skip to content
