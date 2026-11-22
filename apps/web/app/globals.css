@@ -434,22 +434,58 @@ samp {
   top: var(--s-2);
 }
 
-/*
- * Page background constellation (transparent canvas, components/BackgroundConstellation.tsx). Fixed to the
- * viewport and painted under the normal flow (z-index -1, above the body background), so every page scrolls over
- * it and no content needs to change its stacking. It never takes pointer events.
- */
-.ps-bg-fx {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-}
-
-/* Content above the constellation: the page layers sit over the background (z-index 1 > -1), so the dots and lines
+/* Content above the ambient layer: the page layers sit over the background (z-index 1 > -1), so the rain and embers
    always pass behind headings, text and controls. */
 .ps-main,
 .ps-footer {
   position: relative;
   z-index: 1;
+}
+
+/*
+ * E11: the approved hero's language. --surface-card is the trust card's surface, shared by the hero logo's canopy.
+ * The ambient layer (components/AmbientWeather.tsx) owns the page gradient and the rain and ember tones.
+ */
+:root {
+  --surface-card: #fff6e9;
+  --line-card: #e4d2bc;
+  --hero-amber-text: #965200;
+  --ambient-bg: radial-gradient(ellipse at 79% 48%, #ffe4ba 0%, transparent 37%), linear-gradient(110deg, #fbf2e3 37%, #f4d2ae);
+  --weather-rain: 122 98 143;
+  --weather-ember: 167 64 12;
+  /* Transparent in light: the ambient layer shows through the hero. */
+  --hero-bg: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ambient-bg: radial-gradient(ellipse at 79% 48%, rgb(252 169 35 / 0.1) 0%, transparent 40%), linear-gradient(110deg, #1e021b 40%, #2b0727);
+    --weather-rain: 214 190 230;
+    --weather-ember: 252 169 35;
+    /* The hero keeps the logo's cream in both themes, so in dark it carries its own cream surface. */
+    --hero-bg: radial-gradient(ellipse at 79% 48%, #ffe4ba 0%, transparent 37%), linear-gradient(110deg, #fbf2e3 37%, #f4d2ae);
+  }
+}
+:root[data-theme='dark'] {
+  --ambient-bg: radial-gradient(ellipse at 79% 48%, rgb(252 169 35 / 0.1) 0%, transparent 40%), linear-gradient(110deg, #1e021b 40%, #2b0727);
+  --weather-rain: 214 190 230;
+  --weather-ember: 252 169 35;
+  --hero-bg: radial-gradient(ellipse at 79% 48%, #ffe4ba 0%, transparent 37%), linear-gradient(110deg, #fbf2e3 37%, #f4d2ae);
+}
+
+/*
+ * The ambient layer: fixed to the viewport under the normal flow (z-index -1, above the body background), so every
+ * page scrolls over it. It never takes pointer events and is hidden from assistive technology.
+ */
+.ps-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient-bg);
+}
+.ps-ambient canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }

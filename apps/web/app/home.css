@@ -1,24 +1,28 @@
 /* Home screen layout. Tokens only. */
 
+/*
+ * The approved hero (E11-S1, Parasol_Hero_Viewport.html): copy on the left over a soft cream halo, the Parasol mark
+ * centred at 75 % of the viewport with its visible bottom on the note under the CTA, and the trust card below.
+ * Transparent in light so the ambient rain and embers show through; in dark it keeps the logo's cream (--hero-bg).
+ */
 .home-hero {
-  /*
-   * The hero sits on the logo's cream in both themes, so the purple tree reads
-   * the same everywhere. Its text uses the brand's aubergine on that cream.
-   */
-  --hero-cream: var(--brand-cream);
-  --hero-glow: rgb(252 169 35 / 0.14);
   --hero-ink: var(--brand-aubergine);
-  --hero-ink-2: #5b4459;
-  --hero-line: #e9d9c4;
-  --hero-raised: #fff9f0;
-  /* Amber deep enough to read on cream at hero size. */
-  --hero-amber-ink: #a8620a;
+  --hero-ink-2: #513c52;
+  --hero-note: #62475b;
+  /* Width of the mark's visible artwork: the reference sizes the logo square at min(63vw, 105svh, 950px), and the
+     artwork spans 876 / 1254 of that square. */
+  --mark-w: calc(min(63vw, 105svh, 950px) * 0.6986);
+  /* Distance from the viewport's left edge to the copy's left edge (.ps-container). */
+  --copy-x: calc(max(0px, (100vw - var(--content-max)) / 2) + var(--s-4));
   margin-top: calc(-1 * var(--s-10));
-  padding-block: var(--s-16) var(--s-12);
-  border-bottom: 1px solid var(--hero-line);
-  /* Transparent over the page so the constellation background shows through; the glow stays. */
-  background: radial-gradient(48rem 30rem at 78% 40%, var(--hero-glow), transparent 70%);
+  background: var(--hero-bg);
   color: var(--hero-ink);
+  overflow-x: clip;
+}
+@media (min-width: 640px) {
+  .home-hero {
+    --copy-x: calc(max(0px, (100vw - var(--content-max)) / 2) + var(--s-6));
+  }
 }
 .home-hero h1 {
   color: var(--hero-ink);
@@ -32,91 +36,133 @@
 .home-hero .ps-btn--primary:hover:not(:disabled) {
   --btn-bg: #3a0f35;
   --btn-border: #3a0f35;
-  box-shadow: 0 8px 24px -10px rgb(39 2 35 / 0.45);
-}
-.home-hero .ps-btn--secondary {
-  --btn-bg: transparent;
-  --btn-ink: var(--hero-ink);
-  --btn-border: var(--hero-ink);
-}
-.home-hero .ps-btn--secondary:hover:not(:disabled) {
-  --btn-bg: var(--hero-raised);
+  box-shadow: 0 10px 26px -12px rgb(39 2 35 / 0.5);
 }
 .home-hero :focus-visible {
-  outline-color: var(--hero-amber-ink);
+  outline-color: var(--hero-amber-text);
 }
-.home-hero__inner {
-  display: grid;
-  gap: var(--s-10);
-  align-items: end;
-}
-@media (min-width: 960px) {
-  .home-hero__inner {
-    grid-template-columns: 1.15fr 1fr;
-    align-items: center;
-    row-gap: var(--s-8);
-  }
-  /* The proofs run as one strip under the copy and the sculpture. */
-  .home-hero__proofs {
-    grid-column: 1 / -1;
-    grid-template-columns: repeat(3, 1fr);
-  }
+.home-hero__copy {
+  position: relative;
+  max-width: min(590px, 53%);
+  padding-block: 70px;
+  min-height: 66svh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  /* A soft cream halo keeps the rain faint behind the text. */
+  background: radial-gradient(ellipse at 29% 49%, #fbf2e3 33%, #fbf2e300 78%);
 }
 .home-hero__eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  font-weight: 750;
+  text-transform: uppercase;
   color: var(--hero-ink);
 }
 .home-hero__title {
-  font-size: var(--text-hero);
+  margin: 14px 0 18px;
+  font-size: clamp(36px, 4.5vw, 68px);
+  line-height: 1.05;
+  letter-spacing: -0.045em;
   font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.025em;
-  margin-bottom: var(--s-5);
-  max-width: 18ch;
 }
-.home-hero__title em {
+.home-hero__title span {
   display: block;
-  font-style: normal;
-  font-weight: 700;
-  color: var(--hero-amber-ink);
+  color: var(--hero-amber-text);
+  font-size: 0.8em;
+  margin-top: 9px;
 }
 .home-hero__lede {
+  max-width: 520px;
+  color: var(--hero-ink-2);
   font-size: var(--text-lg);
-  color: var(--hero-ink-2);
-  max-width: 38rem;
-  margin-bottom: var(--s-8);
+  margin: 0 0 27px;
 }
-.home-hero__ctas {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--s-3);
+.home-hero .home-hero__cta {
+  border-radius: 10px;
 }
-.home-hero__proofs {
-  list-style: none;
-  margin: 0;
-  padding: var(--s-5);
-  display: grid;
-  gap: var(--s-4);
-  border: 1px solid var(--hero-line);
-  border-radius: var(--radius-lg);
-  background: var(--hero-raised);
-  color: var(--hero-ink-2);
+/* CTA and note: the mark is anchored to this block, so its visible bottom lands on the note. */
+.home-hero__action {
+  position: relative;
+}
+.home-hero__note {
+  display: block;
+  margin-top: 9px;
+  color: var(--hero-note);
   font-size: var(--text-sm);
 }
-.home-hero__proofs strong {
+
+/* The mark: absolutely placed against the copy so its visible bottom sits on the note, centred at 75 % of the
+   viewport. The canopy is a mask filled with the trust card's surface; the sprout keeps its original amber. */
+.hero-mark {
+  position: absolute;
+  bottom: 0;
+  left: calc(75vw - var(--mark-w) / 2 - var(--copy-x));
+  width: var(--mark-w);
+  aspect-ratio: 1000 / 589;
+  pointer-events: none;
+  filter: drop-shadow(0 0 19px #95634240);
+}
+.hero-mark__canopy,
+.hero-mark__sprout {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.hero-mark__canopy {
+  background: var(--surface-card);
+  -webkit-mask: url('/brand/parasol-hero-canopy-mask.webp') center / 100% 100% no-repeat;
+  mask: url('/brand/parasol-hero-canopy-mask.webp') center / 100% 100% no-repeat;
+}
+
+/* The trust card under the hero, on the same surface as the canopy. */
+.home-trust {
+  list-style: none;
+  margin: 0 0 35px;
+  padding: 16px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px 28px;
+  border: 1px solid var(--line-card);
+  border-radius: 14px;
+  background: var(--surface-card);
   color: var(--hero-ink);
+  font-weight: 650;
+  font-size: 15px;
 }
-.home-hero__proofs li {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: var(--s-3);
-  align-items: start;
+.home-trust li::before {
+  content: '✓';
+  color: var(--hero-amber-text);
+  margin-right: 8px;
 }
-.home-hero__proofs svg {
-  color: var(--hero-amber-ink);
-  margin-top: 2px;
+
+/* Narrow screens: the copy first, then the whole mark below it, so both read without clipping and the CTA stays
+   near the top. */
+@media (max-width: 760px) {
+  .home-hero__copy {
+    max-width: 100%;
+    min-height: 0;
+    padding-block: 38px 0;
+    /* The mark sits under the copy here; without the halo its cream canopy reads against the peach gradient. */
+    background: none;
+  }
+  .home-hero__action {
+    width: 100%;
+  }
+  .hero-mark {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    width: min(100%, 420px);
+    margin: 25px auto 0;
+  }
+  .home-trust {
+    justify-content: flex-start;
+    margin-top: 25px;
+  }
 }
 
 /* Market */
@@ -334,15 +380,6 @@
   margin: 0;
 }
 
-/* Secondary entry under the hero CTAs (E10-S2). */
-.home-hero__more {
-  margin: var(--s-3) 0 0;
-  font-size: var(--text-sm);
-}
 
 
 
-/* The hero sculpture's canvas reaches past the right edge at some widths; keep it from widening the page. */
-.home-hero {
-  overflow-x: clip;
-}
