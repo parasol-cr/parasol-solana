@@ -31,7 +31,7 @@ export function WalletButton() {
           <span className="sr-only">Signed in as {wallet.address}</span>
           <span aria-hidden="true">{short(wallet.address)}</span>
         </span>
-        <button type="button" className="ps-wallet__btn ps-wallet__btn--quiet" onClick={() => void wallet.disconnect()} disabled={wallet.busy}>
+        <button suppressHydrationWarning type="button" className="ps-wallet__btn ps-wallet__btn--quiet" onClick={() => void wallet.disconnect()} disabled={wallet.busy}>
           Disconnect
         </button>
         <WalletStatus status={wallet.status} />
@@ -52,9 +52,9 @@ export function WalletButton() {
       >
         <label className="ps-wallet__dev">
           <span className="sr-only">Simulated wallet address</span>
-          <input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Act as G…" spellCheck={false} autoComplete="off" autoFocus />
+          <input suppressHydrationWarning value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Act as G…" spellCheck={false} autoComplete="off" autoFocus />
         </label>
-        <button type="submit" className="ps-wallet__btn">
+        <button suppressHydrationWarning type="submit" className="ps-wallet__btn">
           Sign in
         </button>
         <WalletStatus status={wallet.status} />
@@ -65,6 +65,7 @@ export function WalletButton() {
   return (
     <div className="ps-wallet" title={wallet.status}>
       <button
+        suppressHydrationWarning
         type="button"
         className="ps-wallet__btn"
         onClick={() => void wallet.connect().catch(() => setManual(wallet.mode === 'dev'))}

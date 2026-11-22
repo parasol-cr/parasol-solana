@@ -11,9 +11,11 @@
   --hero-note: #62475b;
   /* Width of the mark's visible artwork: the reference sizes the logo square at min(63vw, 105svh, 950px), and the
      artwork spans 876 / 1254 of that square. */
-  --mark-w: calc(min(63vw, 105svh, 950px) * 0.6986);
+  --mark-w: calc(min(63cqw, 105svh, 950px) * 0.6986);
   /* Distance from the viewport's left edge to the copy's left edge (.ps-container). */
-  --copy-x: calc(max(0px, (100vw - var(--content-max)) / 2) + var(--s-4));
+  --copy-x: calc(max(0px, (100cqw - var(--content-max)) / 2) + var(--s-4));
+  /* Sizes use cqw: the hero's own width without the scrollbar, as the reference canvas measures it. */
+  container-type: inline-size;
   margin-top: calc(-1 * var(--s-10));
   background: var(--hero-bg);
   color: var(--hero-ink);
@@ -21,7 +23,7 @@
 }
 @media (min-width: 640px) {
   .home-hero {
-    --copy-x: calc(max(0px, (100vw - var(--content-max)) / 2) + var(--s-6));
+    --copy-x: calc(max(0px, (100cqw - var(--content-max)) / 2) + var(--s-6));
   }
 }
 .home-hero h1 {
@@ -61,6 +63,9 @@
   color: var(--hero-ink);
 }
 .home-hero__title {
+  /* The approved reference sets the hero headline in Inter (the body face), which keeps "Cover what matters." on one
+     line in the copy column; Montserrat is wider and wrapped it to four lines, pushing the note and the mark down. */
+  font-family: var(--font-sans);
   margin: 14px 0 18px;
   font-size: clamp(36px, 4.5vw, 68px);
   line-height: 1.05;
@@ -76,7 +81,8 @@
 .home-hero__lede {
   max-width: 520px;
   color: var(--hero-ink-2);
-  font-size: var(--text-lg);
+  font-size: 17px;
+  line-height: 1.55;
   margin: 0 0 27px;
 }
 .home-hero .home-hero__cta {
@@ -98,7 +104,7 @@
 .hero-mark {
   position: absolute;
   bottom: 0;
-  left: calc(75vw - var(--mark-w) / 2 - var(--copy-x));
+  left: calc(75cqw - var(--mark-w) / 2 - var(--copy-x));
   width: var(--mark-w);
   aspect-ratio: 1000 / 589;
   pointer-events: none;

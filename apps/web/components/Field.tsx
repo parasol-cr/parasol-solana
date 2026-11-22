@@ -57,13 +57,13 @@ export function Field({
 }
 
 export function Input({ className, ...rest }: InputHTMLAttributes<HTMLInputElement>) {
-  return <input {...rest} className={['ps-input', className].filter(Boolean).join(' ')} />;
+  return <input suppressHydrationWarning {...rest} className={['ps-input', className].filter(Boolean).join(' ')} />;
 }
 
 export function Select({ className, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement>) {
   return (
     <span className="ps-select">
-      <select {...rest} className={['ps-input', className].filter(Boolean).join(' ')}>
+      <select suppressHydrationWarning {...rest} className={['ps-input', className].filter(Boolean).join(' ')}>
         {children}
       </select>
     </span>
@@ -71,14 +71,14 @@ export function Select({ className, children, ...rest }: SelectHTMLAttributes<HT
 }
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea {...rest} className={['ps-input', className].filter(Boolean).join(' ')} />;
+  return <textarea suppressHydrationWarning {...rest} className={['ps-input', className].filter(Boolean).join(' ')} />;
 }
 
 /** A checkbox with its label to the right; the whole row is clickable. */
 export function Checkbox({ label, className, ...rest }: { label: ReactNode } & Omit<InputHTMLAttributes<HTMLInputElement>, 'type'>) {
   return (
     <label className={['ps-check', className].filter(Boolean).join(' ')}>
-      <input {...rest} type="checkbox" />
+      <input suppressHydrationWarning {...rest} type="checkbox" />
       <span>{label}</span>
     </label>
   );

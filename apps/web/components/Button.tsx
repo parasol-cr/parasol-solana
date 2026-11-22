@@ -21,7 +21,7 @@ export function Button({
   ...rest
 }: Common & { busy?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button {...rest} type={type} className={cls(variant, size, className)} disabled={disabled || busy} aria-busy={busy || undefined}>
+    <button suppressHydrationWarning {...rest} type={type} className={cls(variant, size, className)} disabled={disabled || busy} aria-busy={busy || undefined}>
       {busy ? <span className="ps-btn__spinner" aria-hidden="true" /> : null}
       {children}
     </button>
