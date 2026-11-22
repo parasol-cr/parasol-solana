@@ -16,7 +16,7 @@ import { TrustPanel } from '../../components/TrustPanel';
 import { BidCurve, BidTable, HazardBars, PriceHistory, PriceMap, type MockBid } from './charts';
 import { FieldDemo } from './FieldDemo';
 import { HAZARDS, HazardIcon } from './icons';
-import { PreviewFrame, SettleDemo } from './PreviewFrame';
+import { MotionSamples, PreviewFrame, SettleDemo } from './PreviewFrame';
 import './design.css';
 
 export const metadata: Metadata = {
@@ -81,7 +81,7 @@ const ICONS: Glyph[] = ['check', 'clock', 'alert', 'x', 'lock', 'arrow', 'bolt',
 
 function ChipList({ chips, varFor }: { chips: Chip[]; varFor?: (c: Chip, i: number) => string }) {
   return (
-    <ul className="pds-ramp">
+    <ul className="pds-ramp" data-reveal>
       {chips.map((c, i) => (
         <li key={c.name} className="pds-chip">
           <span className="pds-chip__swatch" style={{ background: varFor ? varFor(c, i) : `var(${c.name})` }} aria-hidden="true" />
@@ -127,7 +127,7 @@ export default function DesignPage() {
             clear space of one seedling height on every side.
           </p>
           <div className="pds-logos">
-            <figure className="pds-logo">
+            <figure className="pds-logo" data-reveal>
               <div className="pds-logo__stage pds-logo__stage--band">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/parasol-lockup-on-dark.png" alt="Parasol, Open Risk Market, lockup on aubergine" width={260} height={70} />
@@ -136,7 +136,7 @@ export default function DesignPage() {
                 <strong>Lockup on aubergine.</strong> Header, hero, slides.
               </figcaption>
             </figure>
-            <figure className="pds-logo">
+            <figure className="pds-logo" data-reveal>
               <div className="pds-logo__stage pds-logo__stage--cream">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src="/brand/parasol-mark-on-light.png" alt="Parasol mark in aubergine and amber" width={150} height={91} />
@@ -145,7 +145,7 @@ export default function DesignPage() {
                 <strong>Mark on cream or white.</strong> Derived variant, needs founder OK.
               </figcaption>
             </figure>
-            <figure className="pds-logo">
+            <figure className="pds-logo" data-reveal>
               <div className="pds-logo__stage pds-logo__stage--band">
                 <div className="pds-clear">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -156,7 +156,7 @@ export default function DesignPage() {
                 <strong>Clear space.</strong> One seedling height around the mark.
               </figcaption>
             </figure>
-            <figure className="pds-logo">
+            <figure className="pds-logo" data-reveal>
               <div className="pds-logo__stage pds-logo__stage--band">
                 <div className="pds-sizes">
                   {[20, 32, 56].map((h) => (
@@ -181,7 +181,7 @@ export default function DesignPage() {
             Three brand colours sampled from the logo files. Neutrals are tinted from aubergine. In light the primary action
             is aubergine; in dark it turns amber. Values show light · dark and the measured contrast.
           </p>
-          <div className="pds-brandchips">
+          <div className="pds-brandchips" data-reveal>
             <div style={{ background: '#270223', color: '#FEF3E3' }}>
               <strong>Aubergine</strong>
               <code>#270223</code>
@@ -199,7 +199,7 @@ export default function DesignPage() {
           <ChipList chips={SEMANTIC} />
           <h3>Status</h3>
           <p className="ps-muted">Every status is an icon and words. Paid to buyer uses brand amber; Phase 2 also moves Triggered from warning to amber, because a trigger is the protection doing its job, not a fault.</p>
-          <div className="pds-row">
+          <div className="pds-row" data-reveal>
             {Object.keys(STATUS).map((s) => (
               <StatusPill key={s} status={s} />
             ))}
@@ -212,7 +212,7 @@ export default function DesignPage() {
             Montserrat, the wordmark&apos;s face, for display and headings. Inter for the interface and every number, in
             tabular figures. IBM Plex Mono only for addresses and hashes. All three are open-licence (OFL).
           </p>
-          <div className="pds-type">
+          <div className="pds-type" data-reveal>
             <div>
               <span className="pds-type__spec">
                 <strong>Display</strong>Montserrat 700 · 40–64 px
@@ -284,7 +284,7 @@ export default function DesignPage() {
           </p>
           <div className="pds-grid pds-grid--market">
             <div className="ps-stack">
-              <div className="pds-panel pds-price">
+              <div className="pds-panel pds-price" data-reveal>
                 <div className="pds-price__head">
                   <div>
                     <h3 className="pds-price__title">Palisades home · wildfire perimeter</h3>
@@ -295,7 +295,7 @@ export default function DesignPage() {
                 <div className="pds-price__figures">
                   <div>
                     <span className="pds-price__label">Price if bidding closed now</span>
-                    <span className="pds-num pds-t-figxl">
+                    <span className="pds-num pds-t-figxl pds-resolve">
                       5.20<span className="pds-unit">% a year</span>
                     </span>
                     <span className="pds-price__hint">One price for all backers</span>
@@ -318,13 +318,14 @@ export default function DesignPage() {
                   </div>
                 </div>
                 <PriceHistory days={DAYS} historyBps={HISTORY} compact />
-                <div className="pds-row" style={{ marginBottom: 0 }}>
+                <div className="pds-row" data-reveal style={{ marginBottom: 0 }}>
                   <Button>Place bid</Button>
                   <Button variant="secondary">Read the trigger</Button>
                 </div>
               </div>
               <BidTable bids={BIDS} limit={LIMIT} />
             </div>
+            <div data-reveal style={{ ['--i' as string]: 2 }}>
             <TrustPanel
               headingLevel={3}
               source={{ ...wildfire.source, templateId: wildfire.id, templateVersion: 1, dataVersion: 'Perimeter retrieved 2025-01-31 18:02 UTC' }}
@@ -337,6 +338,7 @@ export default function DesignPage() {
               basisRisk={wildfire.basisRisk}
               exposure={{ verified: false, kind: 'home', declaredValue: 1_200_000n * USDC, activeNearby: 100_000n * USDC }}
             />
+            </div>
           </div>
         </section>
 
@@ -347,22 +349,22 @@ export default function DesignPage() {
             Palettes pass the colour-blind checks in both themes; every chart has a legend and a table view. Synthetic data.
           </p>
           <div className="pds-grid pds-grid--2">
-            <div className="pds-panel">
+            <div className="pds-panel" data-reveal>
               <h3>Bid curve</h3>
               <p className="pds-panel__sub">Cheapest bids fill first; the last bid needed sets one price for all.</p>
               <BidCurve bids={BIDS} limit={LIMIT} maxRateBps={MAX_RATE} />
             </div>
-            <div className="pds-panel">
+            <div className="pds-panel" data-reveal>
               <h3>Market price vs history</h3>
               <p className="pds-panel__sub">Step line: the price moves when a bid arrives, it does not glide.</p>
               <PriceHistory days={DAYS} historyBps={HISTORY} />
             </div>
-            <div className="pds-panel">
+            <div className="pds-panel" data-reveal>
               <h3>Price map legend</h3>
               <p className="pds-panel__sub">One hue, amber, light to dark. Low prices recede into the surface.</p>
               <PriceMap />
             </div>
-            <div className="pds-panel">
+            <div className="pds-panel" data-reveal>
               <h3>Hazard colours</h3>
               <p className="pds-panel__sub">Open protections by hazard. Icon and label travel with the colour.</p>
               <HazardBars counts={{ rain: 12, wildfire: 8, quake: 5 }} />
@@ -375,7 +377,7 @@ export default function DesignPage() {
         <section className="pds-section" aria-labelledby="pds-components">
           <h2 id="pds-components">Components</h2>
           <h3>Buttons</h3>
-          <div className="pds-row">
+          <div className="pds-row" data-reveal>
             <Button>Place bid</Button>
             <Button variant="secondary">Fund escrow</Button>
             <Button variant="ghost">See evidence</Button>
@@ -387,7 +389,7 @@ export default function DesignPage() {
             </ButtonLink>
           </div>
           <h3 style={{ marginTop: 'var(--s-6)' }}>Hazards and badges</h3>
-          <div className="pds-row">
+          <div className="pds-row" data-reveal>
             {HAZARDS.map((h) => (
               <Badge key={h.id} tone="neutral">
                 <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
@@ -409,7 +411,7 @@ export default function DesignPage() {
             <Stat label="Price paid" value={<Money value={5_200n * USDC} />} />
             <Stat label="Backers" value="5" />
           </StatGroup>
-          <div className="pds-table-wrap" style={{ marginTop: 'var(--s-4)' }}>
+          <div className="pds-table-wrap" data-reveal style={{ marginTop: 'var(--s-4)' }}>
             <table className="pds-table">
               <thead>
                 <tr>
@@ -487,18 +489,13 @@ export default function DesignPage() {
 
         <section className="pds-section" aria-labelledby="pds-motion">
           <h2 id="pds-motion">Motion and icons</h2>
-          <p className="pds-lede">Short, ease-out, and one authored moment: the clearing price settles once. No tickers, no confetti.</p>
-          <div className="pds-motion">
-            <div>
-              <strong>120 ms</strong>Hover and press
-            </div>
-            <div>
-              <strong>200 ms</strong>State changes, pills
-            </div>
+          <p className="pds-lede">Content rises into place as you scroll, charts build from their baseline, surfaces answer hover and press, and the theme cross-fades. One signature moment: the clearing price settles. No tickers, no loops, no confetti. Use Replay motion in the bar above to see it again.</p>
+          <div className="pds-motion" data-reveal>
+            <MotionSamples />
             <SettleDemo />
           </div>
           <h3 style={{ marginTop: 'var(--s-6)' }}>Icons · 16 px grid, 2 px stroke</h3>
-          <ul className="pds-icons">
+          <ul className="pds-icons" data-reveal>
             {ICONS.map((g) => (
               <li key={g}>
                 <GlyphIcon glyph={g} size={20} />
@@ -519,7 +516,7 @@ export default function DesignPage() {
           <p className="pds-lede">
             Protection, not a bet. Plain words, the action on the button, &ldquo;test USDC&rdquo; somewhere on every screen.
           </p>
-          <div className="pds-words">
+          <div className="pds-words" data-reveal>
             <div>
               <h3>We say</h3>
               <ul className="pds-words--yes">

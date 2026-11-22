@@ -249,12 +249,26 @@ chart has a table view and a hover tooltip; texture (45°/135° lines) is availa
 
 ## 7. Motion
 
-- Durations: 120 ms (hover, press), 200 ms (state change, pill), 320 ms (panel, chart draw).
-- Easing: `cubic-bezier(0.22, 1, 0.36, 1)` (ease-out) for entrances; `ease-in` 120 ms for exits.
-- **One authored moment**: when a market clears, the clearing line settles into place on the bid curve and the
-  price figure resolves once. Nothing else animates on its own.
-- No looping animation, no number tickers, no confetti. `prefers-reduced-motion` turns all of it into an
-  instant change.
+Motion explains the market; it never decorates it.
+
+- **Focal moment: the market clears.** On the bid curve the bids rise from the baseline one by one in rate
+  order (cheapest first, 110 ms apart), the clearing line draws across once the last needed bid is in, its label
+  and the market dot appear, and the price figure resolves from a soft blur. Total about 1.4 s, once per view.
+- **Charts build when they enter the viewport**, not on page load: step lines draw along their path (1 s),
+  capacity and count bars grow from their start edge, the price map ripples outward from the hazard centre
+  (risk radiating from where the event is).
+- **Arrival**: blocks fade in with a 10 px rise as they scroll into view; sibling stagger 60 ms, capped at 4.
+  The hero mark arrives once on load.
+- **Feedback**: hover lifts cards, panels and rows 2 px with the larger shadow (200 ms); buttons sink to 98 %
+  on press (120 ms); links thicken their underline.
+- **Continuity**: switching light / dark cross-fades surfaces, ink and lines (320 ms).
+- Durations: 120 ms feedback · 200 ms state · 320 ms theme and layout · 500–1000 ms only for the focal and
+  chart-build sequences. Exits faster than entrances.
+- Easing: `cubic-bezier(0.16, 1, 0.3, 1)` (confident deceleration). No bounce or elastic curves.
+- Content is visible without JavaScript; reveals only wait for the viewport once the page has hydrated.
+- **Reduced motion** (`prefers-reduced-motion: reduce`): no movement, drawing, scaling or blur; arrivals become
+  a 200 ms fade and colour/state changes stay, so feedback is still legible.
+- No loops, no number tickers, no confetti, no parallax.
 
 ---
 

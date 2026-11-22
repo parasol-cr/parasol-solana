@@ -57,7 +57,7 @@ export function BidCurve({ bids, limit, maxRateBps }: { bids: MockBid[]; limit: 
             </text>
           </g>
         ))}
-        {rows.map((r) => {
+        {rows.map((r, idx) => {
           const x0 = x(cum) + 1;
           const wIn = x(cum + r.filled) - x(cum);
           const wAll = x(cum + r.capacity) - x(cum) - 2;
@@ -66,7 +66,7 @@ export function BidCurve({ bids, limit, maxRateBps }: { bids: MockBid[]; limit: 
           cum += r.capacity;
           const tip = `${r.backer}: ${grp(r.capacity)} USDC at ${formatBps(r.rateBps)}${r.filled === 0 ? ', not filled' : r.filled < r.capacity ? `, ${grp(r.filled)} filled` : ', filled'}`;
           return (
-            <g key={r.backer}>
+            <g key={r.backer} className="c-grow" style={{ ['--i' as string]: idx }}>
               <title>{tip}</title>
               <path className="c-bar-out" d={topRounded(x0, top, wAll, h)} />
               {r.filled > 0 ? (
@@ -95,8 +95,8 @@ export function BidCurve({ bids, limit, maxRateBps }: { bids: MockBid[]; limit: 
           Limit {fmtK(limit)}
         </text>
         {/* Clearing rate: the price */}
-        <line className="c-price c-draw" x1={M.l} x2={M.l + IW} y1={y(clearing)} y2={y(clearing)} />
-        <text className="c-label" x={M.l + IW + 8} y={y(clearing) + 4}>
+        <line className="c-price c-draw c-draw--late" pathLength={1} x1={M.l} x2={M.l + IW} y1={y(clearing)} y2={y(clearing)} />
+        <text className="c-label c-fade c-fade--late" x={M.l + IW + 8} y={y(clearing) + 4}>
           Clearing {formatBps(clearing)}
         </text>
       </svg>
@@ -123,7 +123,7 @@ export function BidTable({ bids, limit }: { bids: MockBid[]; limit: number }) {
   const { rows, clearing } = clearBids(bids, limit);
   const maxCap = Math.max(...rows.map((r) => r.capacity));
   return (
-    <div className="pds-table-wrap">
+    <div className="pds-table-wrap" data-reveal>
       <table className="pds-table pds-book">
         <thead>
           <tr>
@@ -146,7 +146,7 @@ export function BidTable({ bids, limit }: { bids: MockBid[]; limit: number }) {
                 <td>{r.backer}</td>
                 <td className="pds-r">{formatBps(r.rateBps)}</td>
                 <td className="pds-depth">
-                  <span className="pds-depth__bar" style={{ width: `calc((100% - var(--s-6)) * ${r.capacity / maxCap})` }} aria-hidden="true" />
+                  <span className="pds-depth__bar c-growx" style={{ width: `calc((100% - var(--s-6)) * ${r.capacity / maxCap})`, ['--i' as string]: rows.indexOf(r) }} aria-hidden="true" />
                   <span className="pds-depth__val pds-num" style={{ fontWeight: 500 }}>
                     {grp(r.capacity)}
                   </span>
@@ -202,15 +202,15 @@ export function PriceHistory({ days, historyBps, compact = false }: { days: numb
         <text className="c-label-2" x={m.l + iw + 8} y={y(historyBps) + 4}>
           History {formatBps(historyBps)}
         </text>
-        <path className="c-price c-draw" d={d} />
+        <path className="c-price c-draw" pathLength={1} d={d} />
         {days.map((v, i) => (
           <g key={i}>
             <title>{`Day ${i + 1}: ${formatBps(v)} a year`}</title>
             <circle cx={x(i)} cy={y(v)} r={12} fill="transparent" />
           </g>
         ))}
-        <circle className="c-dot" cx={x(days.length - 1)} cy={y(last)} r={5} />
-        <text className="c-label" x={m.l + iw + 8} y={y(last) + 4}>
+        <circle className="c-dot c-pop" cx={x(days.length - 1)} cy={y(last)} r={5} />
+        <text className="c-label c-fade c-fade--late" x={m.l + iw + 8} y={y(last) + 4}>
           Market {formatBps(last)}
         </text>
       </svg>
@@ -242,7 +242,7 @@ const BINS = [
 export function PriceMap() {
   const r = 22;
   const hw = Math.sqrt(3) * r;
-  const cells: { cx: number; cy: number; bin: number; bps: number }[] = [];
+  const cells: { cx: number; cy: number; bin: number; bps: number; dist: number }[] = [];
   for (let row = 0; row < ROWS; row++) {
     for (let col = 0; col < COLS; col++) {
       const cx = 24 + col * hw + (row % 2 ? hw / 2 : 0);
@@ -251,7 +251,7 @@ export function PriceMap() {
       const wobble = ((col * 7 + row * 13) % 5) - 2;
       const bps = Math.max(80, Math.round(980 - dist * 120 + wobble * 35));
       const bin = bps < 200 ? 0 : bps < 400 ? 1 : bps < 600 ? 2 : bps < 800 ? 3 : 4;
-      cells.push({ cx, cy, bin, bps });
+      cells.push({ cx, cy, bin, bps, dist });
     }
   }
   const pts = (cx: number, cy: number) =>
@@ -264,12 +264,12 @@ export function PriceMap() {
     <figure style={{ margin: 0 }}>
       <svg className="pds-hexmap" viewBox="0 0 440 236" role="img" aria-label="Synthetic price map: rates rise toward the hazard centre.">
         {cells.map((c, i) => (
-          <polygon key={i} points={pts(c.cx, c.cy)} style={{ fill: BINS[c.bin]!.v }}>
+          <polygon key={i} className="c-hex" points={pts(c.cx, c.cy)} style={{ fill: BINS[c.bin]!.v, ['--d' as string]: c.dist.toFixed(2) }}>
             <title>{`${formatBps(c.bps)} a year`}</title>
           </polygon>
         ))}
-        <circle className="c-pin" cx={pin.cx} cy={pin.cy} r={6} />
-        <text x={pin.cx + 10} y={pin.cy - 10}>
+        <circle className="c-pin c-pop" cx={pin.cx} cy={pin.cy} r={6} />
+        <text className="c-fade c-fade--late" x={pin.cx + 10} y={pin.cy - 10}>
           Your point {formatBps(pin.bps)}
         </text>
       </svg>
@@ -300,7 +300,7 @@ export function HazardBars({ counts }: { counts: Record<string, number> }) {
               {h.label}
             </span>
           </span>
-          <span style={{ height: 14, borderRadius: '0 4px 4px 0', background: h.colour, width: `${(100 * (counts[h.id] ?? 0)) / max}%` }} />
+          <span className="c-growx" style={{ height: 14, borderRadius: '0 4px 4px 0', background: h.colour, width: `${(100 * (counts[h.id] ?? 0)) / max}%`, ['--i' as string]: HAZARDS.indexOf(h) }} />
           <span className="pds-num" style={{ fontSize: 'var(--text-sm)', textAlign: 'right' }}>
             {counts[h.id]}
           </span>

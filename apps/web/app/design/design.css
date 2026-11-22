@@ -842,22 +842,6 @@
 .pds-chart .c-hit:hover + .c-bar-out {
   opacity: 0.8;
 }
-.pds-chart .c-draw {
-  stroke-dasharray: 1000;
-  stroke-dashoffset: 0;
-  animation: pds-draw 900ms var(--ease-out) both;
-}
-@keyframes pds-draw {
-  from {
-    stroke-dashoffset: 1000;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .pds-chart .c-draw {
-    animation: none;
-  }
-}
-
 .pds-legend {
   display: flex;
   flex-wrap: wrap;
@@ -1035,7 +1019,6 @@
   border-radius: 3px;
   background: var(--surface-2);
   position: relative;
-  overflow: hidden;
 }
 .pds-settle span {
   position: absolute;
@@ -1044,8 +1027,302 @@
   background: var(--amber);
   border-radius: 3px;
   transform-origin: left;
-  transition: transform var(--dur-3) var(--ease-out);
+  transition: transform 560ms var(--ease-out);
+}
+.pds-settle__tick {
+  position: absolute;
+  left: 62%;
+  top: -5px;
+  width: 2px;
+  height: 16px;
+  margin-left: -1px;
+  background: var(--ink);
+  border-radius: 1px;
+  transition:
+    opacity 200ms var(--ease-out) 480ms,
+    transform 300ms var(--ease-out) 480ms;
+}
+.pds-settle[data-off='true'] span,
+.pds-settle[data-off='true'] .pds-settle__tick {
+  transition: none;
 }
 .pds-settle[data-off='true'] span {
   transform: scaleX(0);
+}
+.pds-settle[data-off='true'] .pds-settle__tick {
+  opacity: 0;
+  transform: translateY(-6px);
+}
+.pds-settle__fig {
+  font-size: var(--text-figure);
+  margin: var(--s-3) 0 0;
+  transition:
+    opacity 280ms var(--ease-out) 600ms,
+    filter 280ms var(--ease-out) 600ms,
+    transform 280ms var(--ease-out) 600ms;
+}
+.pds-settle__fig[data-off='true'] {
+  transition: none;
+  opacity: 0;
+  filter: blur(6px);
+  transform: translateY(4px);
+}
+
+/* =================================================================
+ * Motion layer (DESIGN.md §7)
+ * Focal moment: the market clears. Bids fill cheapest first, the
+ * clearing line lands, the price figure resolves. Everything else is
+ * feedback (hover, press) or continuity (theme cross-fade, arrival).
+ * Content is visible without JS; [data-reveal] waits for the viewport
+ * only once the frame has set data-js.
+ * ================================================================= */
+
+.pds {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Continuity: flipping light / dark cross-fades instead of snapping. */
+.pds,
+.pds .pds-bar,
+.pds .pds-panel,
+.pds .pds-chip,
+.pds .pds-logo,
+.pds .ps-card,
+.pds .ps-trust,
+.pds .ps-stat,
+.pds .ps-badge,
+.pds .pds-table-wrap,
+.pds .pds-table th,
+.pds .pds-table td,
+.pds .pds-motion > div,
+.pds .pds-icons li {
+  transition-property: background-color, border-color, color, box-shadow, transform;
+  transition-duration: var(--dur-3);
+  transition-timing-function: var(--ease-out);
+}
+
+/* Arrival: a quiet fade and 10 px rise as blocks enter; stagger capped at 4 siblings. */
+.pds[data-js] [data-reveal] {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 480ms var(--ease-out),
+    transform 600ms var(--ease-out),
+    background-color var(--dur-3) var(--ease-out),
+    border-color var(--dur-3) var(--ease-out),
+    box-shadow var(--dur-2) var(--ease-out);
+  transition-delay: calc(var(--i, 0) * 60ms);
+}
+.pds[data-js] [data-reveal][data-in] {
+  opacity: 1;
+  transform: none;
+}
+.pds [data-reveal]:nth-child(2) { --i: 1; }
+.pds [data-reveal]:nth-child(3) { --i: 2; }
+.pds [data-reveal]:nth-child(n + 4) { --i: 3; }
+
+/* Hero: the mark arrives once on load; the words follow. */
+.pds-hero__mark {
+  animation: pds-mark-in 1000ms var(--ease-out) both;
+}
+.pds-hero h1,
+.pds-hero__tag,
+.pds-hero__line {
+  animation: pds-rise 700ms var(--ease-out) both;
+}
+.pds-hero__tag { animation-delay: 80ms; }
+.pds-hero__line { animation-delay: 160ms; }
+@keyframes pds-mark-in {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+    filter: blur(6px);
+  }
+}
+@keyframes pds-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+/* Feedback: hover lifts what you can act on or inspect; press sinks. */
+.pds .pds-panel:hover,
+.pds .pds-logo:hover,
+.pds .pds-lift:hover,
+.pds .pds-lift:focus-visible,
+.pds .ps-card:hover,
+.pds .ps-stat:hover,
+.pds .pds-chip:hover,
+.pds[data-js] [data-reveal][data-in]:is(.pds-panel, .pds-logo):hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+.pds .pds-icons li:hover {
+  transform: translateY(-2px);
+  border-color: var(--line-strong);
+}
+.pds .ps-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+.pds .ps-btn--primary:hover:not(:disabled) {
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+.pds .pds-table tbody tr td {
+  transition: background-color var(--dur-2) var(--ease-out);
+}
+.pds a {
+  transition:
+    text-decoration-thickness var(--dur-1) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+.pds-seg button {
+  transition:
+    background-color var(--dur-2) var(--ease-out),
+    color var(--dur-2) var(--ease-out);
+}
+.pds .pds-motion__sample {
+  outline: none;
+}
+
+/* Focal: the clearing. Bars rise from the baseline in rate order (cheapest first). */
+.pds-chart .c-grow path {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+.pds[data-js] [data-reveal] .c-grow path {
+  transform: scaleY(0);
+  transition: transform 560ms var(--ease-out);
+  transition-delay: calc(150ms + var(--i, 0) * 110ms);
+}
+.pds[data-js] [data-reveal][data-in] .c-grow path {
+  transform: none;
+}
+/* Lines draw along their path; the clearing line lands after the last bid. */
+.pds[data-js] [data-reveal] .c-draw {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 1000ms var(--ease-out) 200ms;
+}
+.pds[data-js] [data-reveal] .c-draw--late {
+  transition-delay: 850ms;
+  transition-duration: 700ms;
+}
+.pds[data-js] [data-reveal][data-in] .c-draw {
+  stroke-dashoffset: 0;
+}
+.pds-chart .c-pop,
+.pds-hexmap .c-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pds[data-js] [data-reveal] .c-pop {
+  opacity: 0;
+  transform: scale(0.4);
+  transition:
+    opacity 240ms var(--ease-out) 1150ms,
+    transform 360ms var(--ease-out) 1150ms;
+}
+.pds[data-js] [data-reveal] .c-fade {
+  opacity: 0;
+  transition: opacity 400ms var(--ease-out) 300ms;
+}
+.pds[data-js] [data-reveal] .c-fade--late {
+  transition-delay: 1250ms;
+}
+.pds[data-js] [data-reveal][data-in] :is(.c-pop, .c-fade) {
+  transform: none;
+  opacity: 1;
+}
+/* Price map: risk radiates outward from the hazard centre. */
+.pds-hexmap .c-hex {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+.pds[data-js] [data-reveal] .c-hex {
+  opacity: 0;
+  transform: scale(0.6);
+  transition:
+    opacity 400ms var(--ease-out),
+    transform 480ms var(--ease-out);
+  transition-delay: calc(var(--d, 0) * 60ms);
+}
+.pds[data-js] [data-reveal][data-in] .c-hex {
+  opacity: 1;
+  transform: none;
+}
+/* Capacity and count bars grow from their start edge. */
+.pds .c-growx {
+  transform-origin: left center;
+}
+.pds[data-js] [data-reveal] .c-growx {
+  transform: scaleX(0);
+  transition: transform 640ms var(--ease-out);
+  transition-delay: calc(200ms + var(--i, 0) * 80ms);
+}
+.pds[data-js] [data-reveal][data-in] .c-growx {
+  transform: none;
+}
+.pds-chart .c-grow:hover path {
+  filter: brightness(1.08);
+}
+/* The price figure resolves once the history line has landed. */
+.pds[data-js] [data-reveal] .pds-resolve {
+  display: inline-block;
+  opacity: 0;
+  filter: blur(8px);
+  transform: translateY(6px);
+  transition:
+    opacity 400ms var(--ease-out) 600ms,
+    filter 400ms var(--ease-out) 600ms,
+    transform 480ms var(--ease-out) 600ms;
+}
+.pds[data-js] [data-reveal][data-in] .pds-resolve {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Bar tools and the reduced-motion notice */
+.pds-bar__tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-2);
+}
+.pds-bar__reduced p {
+  margin: 0;
+  padding: var(--s-2) 0 var(--s-3);
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.pds-bar__reduced label {
+  color: var(--ink);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/*
+ * Reduced motion: no spatial movement, no drawing, no blur. Fades and colour changes stay (shortened) so
+ * arrivals and state changes are still legible. The global reset in globals.css would zero every duration,
+ * so the meaningful fades are restored here. "Show motion anyway" (data-motion=force) is for review only.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .pds:not([data-motion='force']) [data-reveal],
+  .pds:not([data-motion='force']) [data-reveal] *,
+  .pds:not([data-motion='force']) .pds-hero * {
+    transform: none !important;
+    filter: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+  .pds:not([data-motion='force'])[data-js] [data-reveal] {
+    transition: opacity 200ms linear !important;
+  }
+  .pds[data-motion='force'],
+  .pds[data-motion='force'] *,
+  .pds[data-motion='force'] *::before,
+  .pds[data-motion='force'] *::after {
+    animation-duration: revert !important;
+    transition-duration: revert !important;
+  }
 }
