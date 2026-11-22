@@ -198,7 +198,7 @@ export function ProtectionView({ view, now, evidence = null }: { view: View; now
       </StatGroup>
 
       <Card title="Timeline" eyebrow={`Term ${day(request.termStart)} → ${day(request.termEnd)} · ${termPct} % elapsed`} headingId="timeline" className="pv-timeline-card">
-        <div className="pv-term" aria-label={`Term ${termPct} % elapsed`}>
+        <div className="pv-term" role="progressbar" aria-label="Term elapsed" aria-valuemin={0} aria-valuemax={100} aria-valuenow={termPct} aria-valuetext={`${termPct} % elapsed`}>
           <span style={{ width: `${termPct}%` }} />
         </div>
         <ol className="pv-timeline">

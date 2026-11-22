@@ -152,6 +152,98 @@ html {
   margin-left: var(--s-2);
 }
 
+/* ---------- Menu button (tablet and phone) ---------- */
+
+.ps-menu-toggle {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--brand-band-line);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--brand-band-ink);
+  cursor: pointer;
+}
+.ps-menu-toggle:hover {
+  background: var(--brand-band-hover);
+}
+.ps-menu-toggle__bars {
+  display: grid;
+  gap: 5px;
+  width: 20px;
+}
+.ps-menu-toggle__bars span {
+  display: block;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  transition: transform var(--dur-2) var(--ease-out), opacity var(--dur-2) var(--ease-out);
+}
+.ps-menu-toggle[aria-expanded='true'] .ps-menu-toggle__bars span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+.ps-menu-toggle[aria-expanded='true'] .ps-menu-toggle__bars span:nth-child(2) {
+  opacity: 0;
+}
+.ps-menu-toggle[aria-expanded='true'] .ps-menu-toggle__bars span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+@media (max-width: 1023px) {
+  .ps-menu-toggle {
+    display: inline-flex;
+  }
+  /* Folded away until the menu button opens it, then a full-width panel under the bar. */
+  .ps-header .ps-header__end {
+    display: none;
+  }
+  .ps-header .ps-header__end[data-open] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex-basis: 100%;
+    gap: var(--s-4);
+    padding: var(--s-2) 0 var(--s-5);
+    border-top: 1px solid var(--brand-band-line);
+  }
+  .ps-header__end .ps-nav ul {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-1);
+  }
+  .ps-header__end .ps-nav__link {
+    display: block;
+    padding: var(--s-3) var(--s-2);
+    font-size: var(--text-md);
+  }
+  .ps-header__end .ps-nav__link[aria-current='page'] {
+    box-shadow: inset 3px 0 0 var(--brand-amber);
+    padding-left: var(--s-4);
+  }
+  .ps-header__end .ps-nav li:last-child {
+    margin: var(--s-2) 0 0;
+  }
+  .ps-header__end .ps-nav .ps-btn {
+    width: 100%;
+    min-height: 44px;
+    font-size: var(--text-md);
+  }
+  .ps-header__end .ps-wallet {
+    display: flex;
+    width: 100%;
+  }
+  .ps-header__end .ps-wallet__dev {
+    flex: 1;
+  }
+  .ps-header__end .ps-wallet__dev input {
+    width: 100%;
+    max-width: none;
+  }
+}
+
 /* ---------- Wallet sign-in (header) ---------- */
 
 .ps-header__end {
@@ -161,9 +253,26 @@ html {
   flex-wrap: wrap;
 }
 .ps-wallet {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: var(--s-2);
+}
+/* A wallet problem (wrong network, failed sign-in), shown under the button so it never relies on a tooltip. */
+.ps-wallet__status {
+  position: absolute;
+  top: calc(100% + var(--s-1));
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  max-width: min(22rem, calc(100vw - 2 * var(--s-4)));
+  padding: var(--s-2) var(--s-3);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--text-xs);
+  box-shadow: var(--shadow-md);
 }
 .ps-wallet__addr {
   font-family: var(--font-mono);
@@ -190,6 +299,10 @@ html {
   background: transparent;
   color: var(--ink-2);
   border-color: var(--line);
+}
+.ps-header .ps-wallet__btn--quiet {
+  color: var(--brand-band-ink-2);
+  border-color: var(--brand-band-line);
 }
 .ps-wallet__btn:disabled {
   opacity: 0.6;
@@ -482,22 +595,25 @@ html {
   font-size: var(--text-xl);
   font-weight: 600;
 }
+/* minmax(0, 1fr): inputs have an intrinsic width; without it the column cannot shrink below it at 320 px (WCAG 1.4.10). */
 .ps-grid-2 {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--s-4);
 }
 @media (min-width: 560px) {
   .ps-grid-2 {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 .ps-grid-3 {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0 var(--s-4);
 }
 @media (min-width: 720px) {
   .ps-grid-3 {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -977,13 +1093,17 @@ code.ps-address {
 
 .ps-segmented {
   display: inline-flex;
-  flex-wrap: wrap;
-  gap: 2px;
-  padding: 3px;
+  flex-wrap: nowrap;
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  white-space: nowrap;
+  gap: var(--s-1);
+  padding: 0;
   margin: 0;
-  border: 1px solid var(--line);
-  border-radius: var(--radius-sm);
-  background: var(--surface-2);
+  border: 0;
+  border-bottom: 1px solid var(--line);
 }
 .ps-segmented label {
   position: relative;
@@ -995,26 +1115,32 @@ code.ps-address {
   margin: 0;
   cursor: pointer;
 }
-.ps-segmented span {
+/* Tabs: plain text, and the chosen one is bolder and underlined. Only the label's own span, not spans inside it. */
+.ps-segmented input + span {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 34px;
+  min-height: 40px;
   padding: 0 var(--s-3);
-  border-radius: 4px;
+  margin-bottom: -1px;
+  border-bottom: 2px solid transparent;
   font-size: var(--text-sm);
   font-weight: 500;
   color: var(--ink-2);
+  transition: color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out);
+}
+.ps-segmented label:hover input + span {
+  color: var(--ink);
 }
 .ps-segmented input:checked + span {
-  background: var(--surface);
   color: var(--ink);
-  font-weight: 600;
-  box-shadow: var(--shadow-sm), inset 0 -2px 0 var(--accent);
+  font-weight: 700;
+  border-bottom-color: var(--accent);
 }
 .ps-segmented input:focus-visible + span {
   outline: 3px solid var(--focus);
   outline-offset: 1px;
+  border-radius: 4px;
 }
 
 /* ---------- Feedback (DESIGN.md section 7) ---------- */

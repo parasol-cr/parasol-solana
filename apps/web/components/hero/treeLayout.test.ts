@@ -18,6 +18,8 @@ import {
   clumpLayout,
   distanceToOutline,
   sceneBounds,
+  sproutVeins,
+  smoothOutline,
 } from './treeLayout';
 
 describe('Parasol tree layout', () => {
@@ -146,5 +148,29 @@ describe('Illustrated clump canopy', () => {
     const [x0, y0] = OUTLINES.canopy[0]!;
     expect(distanceToOutline(OUTLINES.canopy, x0, y0)).toBe(0);
     expect(distanceToOutline(OUTLINES.canopy, x0, y0 + 0.5)).toBeGreaterThan(0.3);
+  });
+});
+
+describe('sproutVeins', () => {
+  it('draws a midrib and side veins on both leaves, all inside the plant and clear of its edge', async () => {
+    const { FIGURE_SPROUT } = await import('./logoFigure');
+    const veins = sproutVeins(smoothOutline(FIGURE_SPROUT));
+    expect(veins.filter((v) => v.radius > 0.002)).toHaveLength(2);
+    expect(veins.length).toBeGreaterThanOrEqual(10);
+    for (const v of veins) {
+      for (const [x, y] of v.points) {
+        expect(insideOutline(FIGURE_SPROUT, x, y)).toBe(true);
+        expect(distanceToOutline(FIGURE_SPROUT, x, y)).toBeGreaterThan(v.radius);
+      }
+    }
+  });
+});
+
+describe('smoothOutline', () => {
+  it('rounds the traced plant into many more points that stay on its silhouette', async () => {
+    const { FIGURE_SPROUT } = await import('./logoFigure');
+    const smooth = smoothOutline(FIGURE_SPROUT);
+    expect(smooth.length).toBe(FIGURE_SPROUT.length * 8);
+    for (const [x, y] of smooth) expect(distanceToOutline(FIGURE_SPROUT, x, y)).toBeLessThan(0.02);
   });
 });

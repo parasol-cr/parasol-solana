@@ -5,7 +5,7 @@
 // - Real escrow: Varial (formerly Freighter) on Test Net.
 // - In-memory escrow (dev, tests): a simulated wallet that acts as any address with InMemoryEscrow.sign.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { getNetworkDetails, requestAccess, signMessage, signTransaction } from '@stellar/varial-sdk';
+import { getNetworkDetails, isConnected, requestAccess, signMessage, signTransaction } from '@stellar/varial-sdk';
 import { InMemoryEscrow, type UnsignedTx } from '@parasol/core';
 
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
@@ -21,7 +21,7 @@ export type Wallet = {
   ready: boolean;
   status: string;
   busy: boolean;
-  /** Connects Varial and signs in. */
+  /** Connects Varial and signs in. With the in-memory escrow it signs in as the Varial address; rejects if Varial is unavailable. */
   connect: () => Promise<void>;
   disconnect: () => Promise<void>;
   /** Dev mode only: act as any address (signs in once the address is complete). */
@@ -40,6 +40,15 @@ async function api(method: string, path: string, body?: unknown): Promise<{ ok: 
     cache: 'no-store',
   });
   return { ok: res.ok, json: ((await res.json().catch(() => ({}))) ?? {}) as Record<string, unknown> };
+}
+
+/** True when the Varial extension answers within a moment; without it, requestAccess would wait forever. */
+async function varialAvailable(): Promise<boolean> {
+  const timeout = new Promise<boolean>((resolve) => setTimeout(() => resolve(false), 1500));
+  const probe = isConnected()
+    .then((r) => r.isConnected === true)
+    .catch(() => false);
+  return Promise.race([probe, timeout]);
 }
 
 /** Varial answers with a base64 string (current) or a Buffer (older versions). */
@@ -84,9 +93,32 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
   }, []);
 
   const connect = useCallback(async () => {
-    if (mode === 'dev') return;
+    if (mode === 'dev') {
+      // In-memory escrow: no signature is needed, but take the address from Varial when it is there.
+      setBusy(true);
+      try {
+        if (!(await varialAvailable())) throw new Error('Varial is not installed');
+        const access = await requestAccess();
+        if (access.error || !G_ADDRESS.test(access.address ?? '')) {
+          throw new Error(String(access.error?.message ?? access.error ?? 'no address'));
+        }
+        const { ok, json } = await api('POST', '/api/session', { devAddress: access.address });
+        if (!ok) throw new Error(String(json.error ?? 'sign-in was refused'));
+        setAddress(access.address);
+        setReady(true);
+        setStatus('Simulated wallet (in-memory escrow only), using your Varial address.');
+      } catch (e) {
+        setReady(false);
+        setStatus(`Could not reach Varial (${(e as Error).message}). Enter an address to act as.`);
+        throw e;
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     setBusy(true);
     try {
+      if (!(await varialAvailable())) throw new Error('Varial is not installed in this browser');
       const access = await requestAccess();
       if (access.error) throw new Error(String(access.error.message ?? access.error));
       const net = await getNetworkDetails();
