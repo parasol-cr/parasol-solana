@@ -10,6 +10,9 @@ import {
   clamp,
   entranceAt,
   groundDisc,
+  foliage,
+  insideOutline,
+  leafOpen,
   sceneBounds,
 } from './treeLayout';
 
@@ -74,5 +77,34 @@ describe('Parasol tree layout', () => {
   it('clamps props it cannot use', () => {
     expect(clamp(99, 0, 20, 4)).toBe(20);
     expect(clamp(Number.NaN, 0, 20, 4)).toBe(4);
+  });
+});
+
+describe('Leafy canopy variant', () => {
+  const leaves = foliage(OUTLINES.canopy, {
+    spacing: 0.06,
+    size: 0.12,
+    depth: canopyDepth,
+    from: CROWN_PIVOT,
+    seed: 7,
+  });
+
+  it('fills the canopy silhouette with leaves, all inside it', () => {
+    expect(leaves.length).toBeGreaterThan(200);
+    expect(leaves.every((l) => insideOutline(OUTLINES.canopy, l.x, l.y))).toBe(true);
+    const b = boundsOf(OUTLINES.canopy);
+    expect(Math.min(...leaves.map((l) => l.x))).toBeLessThan(b.minX + 0.1);
+    expect(Math.max(...leaves.map((l) => l.x))).toBeGreaterThan(b.maxX - 0.25);
+  });
+
+  it('is the same foliage on every load', () => {
+    const again = foliage(OUTLINES.canopy, { spacing: 0.06, size: 0.12, depth: canopyDepth, from: CROWN_PIVOT, seed: 7 });
+    expect(again).toEqual(leaves);
+  });
+
+  it('opens leaves near the trunk before those at the tip', () => {
+    expect(leafOpen(0.4, 0.1)).toBeGreaterThan(leafOpen(0.4, 0.9));
+    expect(leafOpen(1, 1)).toBe(1);
+    expect(leafOpen(0, 0)).toBe(0);
   });
 });

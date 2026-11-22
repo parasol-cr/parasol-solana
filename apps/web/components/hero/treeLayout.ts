@@ -133,3 +133,92 @@ export function clamp(v: number, lo: number, hi: number, fallback: number): numb
   const n = typeof v === 'number' && Number.isFinite(v) ? v : fallback;
   return Math.max(lo, Math.min(hi, n));
 }
+
+/** Which canopy the tree wears: the logo's solid form, or the same silhouette filled with leaves. */
+export type CanopyStyle = 'solid' | 'leaves';
+
+/** True when (x, y) is inside the closed outline (even-odd rule). */
+export function insideOutline(outline: Outline, x: number, y: number): boolean {
+  let inside = false;
+  for (let i = 0, j = outline.length - 1; i < outline.length; j = i++) {
+    const [xi, yi] = outline[i]!;
+    const [xj, yj] = outline[j]!;
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+/** A small seeded generator, so the foliage is the same on every load and in every screenshot. */
+export function seeded(seed: number) {
+  let s = seed >>> 0 || 1;
+  return () => {
+    s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+export type Leaf = {
+  /** Where the leaf's stem sits. */
+  x: number;
+  y: number;
+  z: number;
+  /** Radians the leaf points, around the view axis (0 = straight up). */
+  angle: number;
+  /** Radians it is tipped toward or away from the viewer. */
+  tilt: number;
+  /** Leaf length. */
+  size: number;
+  /** 0..1, how far from the palette's base colour toward its lighter shade. */
+  shade: number;
+  /** 0..1, where it starts in the entrance: leaves near the trunk open first. */
+  delay: number;
+  /** Its own flutter phase and speed, so no two leaves move in step. */
+  phase: number;
+  speed: number;
+};
+
+/**
+ * Leaves that fill an outline: a jittered grid kept to the inside, in a few
+ * layers through the depth so the canopy has volume when it turns. Each leaf
+ * points roughly away from `from` (the crown), as leaves on a real branch do,
+ * with enough scatter that the edge reads as foliage and not as a stamp.
+ */
+export function foliage(
+  outline: Outline,
+  opts: { spacing: number; size: number; depth: (x: number) => number; from: { x: number; y: number }; seed: number },
+): Leaf[] {
+  const rand = seeded(opts.seed);
+  const b = boundsOf(outline);
+  const maxDist = Math.hypot(Math.max(b.maxX - opts.from.x, opts.from.x - b.minX), b.maxY - b.minY);
+  const leaves: Leaf[] = [];
+  for (let gy = b.minY; gy <= b.maxY; gy += opts.spacing) {
+    for (let gx = b.minX; gx <= b.maxX; gx += opts.spacing) {
+      const x = gx + (rand() - 0.5) * opts.spacing;
+      const y = gy + (rand() - 0.5) * opts.spacing;
+      if (!insideOutline(outline, x, y)) continue;
+      const depth = opts.depth(x);
+      const layers = Math.max(1, Math.round(depth / opts.spacing));
+      for (let l = 0; l < layers; l++) {
+        const out = Math.atan2(y - opts.from.y, x - opts.from.x) - Math.PI / 2;
+        leaves.push({
+          x,
+          y,
+          z: ((l + 0.5) / layers - 0.5) * depth + (rand() - 0.5) * opts.spacing * 0.5,
+          angle: out + (rand() - 0.5) * 1.6,
+          tilt: (rand() - 0.5) * 1.1,
+          size: opts.size * (0.75 + rand() * 0.5),
+          shade: rand(),
+          delay: Math.min(1, Math.hypot(x - opts.from.x, y - opts.from.y) / maxDist),
+          phase: rand() * Math.PI * 2,
+          speed: 2.2 + rand() * 1.8,
+        });
+      }
+    }
+  }
+  return leaves;
+}
+
+/** How far a leaf has opened, given the canopy's entrance and how far it is from the trunk. */
+export function leafOpen(canopy: number, delay: number): number {
+  return Math.min(1, Math.max(0, (canopy * 1.6 - delay * 0.6)));
+}

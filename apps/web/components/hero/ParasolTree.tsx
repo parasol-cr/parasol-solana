@@ -17,6 +17,10 @@ import {
   canopyDepth,
   clamp,
   entranceAt,
+  foliage,
+  leafOpen,
+  type CanopyStyle,
+  type Leaf,
   groundDisc,
   sceneBounds,
 } from './treeLayout';
@@ -170,7 +174,41 @@ function extrudeOutline(
   return geo;
 }
 
+/**
+ * One leaf as a parametric sheet: length along +Y from its stem at the origin,
+ * width across X, cupped in Z with a slight fold down the midrib and the tip
+ * curling back. Every leaf in the leafy canopy is this sheet with its own matrix.
+ */
+function buildLeafSheet(width: number): THREE.BufferGeometry {
+  const nu = 10;
+  const nv = 6;
+  const positions: number[] = [];
+  const indices: number[] = [];
+  for (let iu = 0; iu <= nu; iu++) {
+    const u = iu / nu;
+    // Widest just below the middle, coming to a point at the tip: a leaf, not a petal.
+    const halfWidth = width * 0.5 * Math.pow(Math.sin(Math.PI * Math.pow(u, 0.8)), 0.9);
+    for (let iv = 0; iv <= nv; iv++) {
+      const v = (iv / nv) * 2 - 1;
+      positions.push(v * halfWidth, u, 0.18 * width * v * v - 0.05 * Math.abs(v) - 0.08 * u * u);
+    }
+  }
+  for (let iu = 0; iu < nu; iu++) {
+    for (let iv = 0; iv < nv; iv++) {
+      const a = iu * (nv + 1) + iv;
+      const b = a + nv + 1;
+      indices.push(a, b, a + 1, b, b + 1, a + 1);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  return geo;
+}
+
 export type SceneConfig = {
+  canopy: CanopyStyle;
   tint: string;
   accent: string;
   plant: string;
@@ -195,6 +233,26 @@ class TreeScene {
   private accentMat = new THREE.MeshMatcapMaterial();
   private plantMat = new THREE.MeshMatcapMaterial();
   private groundMat = new THREE.MeshBasicMaterial({ transparent: true });
+  /*
+   * Leaves are lit by a matcap painted in their palette colour, and each one
+   * carries its own brightness per instance, so the canopy has light and deep
+   * leaves without ever leaving the palette.
+   */
+  private leafMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
+  private streakLeafMat = new THREE.MeshMatcapMaterial({ side: THREE.DoubleSide });
+  private leafMesh: THREE.InstancedMesh | null = null;
+  private streakLeafMesh: THREE.InstancedMesh | null = null;
+  private leaves: Leaf[] = [];
+  private streakLeaves: Leaf[] = [];
+  /*
+   * Scratch, held rather than made: the leaves are re-placed every frame, and
+   * allocating inside that loop hands the collector thousands of objects a second.
+   */
+  private matrix = new THREE.Matrix4();
+  private quat = new THREE.Quaternion();
+  private euler = new THREE.Euler(0, 0, 0, 'ZXY');
+  private posVec = new THREE.Vector3();
+  private scaleVec = new THREE.Vector3();
   private geometries: THREE.BufferGeometry[] = [];
 
   private ground = new THREE.Mesh();
@@ -267,6 +325,32 @@ class TreeScene {
       mat.needsUpdate = true;
     }
     this.groundMat.color.set(this.cfg.tint);
+    const leafPairs: Array<[THREE.MeshMatcapMaterial, string]> = [
+      // A touch lighter than the logo purple, so the darkest leaves land on it exactly.
+      [this.leafMat, mix(this.cfg.tint, '#7a3a72', 0.35)],
+      [this.streakLeafMat, this.cfg.accent],
+    ];
+    for (const [mat, colour] of leafPairs) {
+      mat.matcap?.dispose();
+      mat.matcap = paintMatcap(colour);
+      mat.needsUpdate = true;
+    }
+    this.colourLeaves();
+  }
+
+  /** Each leaf its own brightness of its palette colour, from deep to full. */
+  private colourLeaves() {
+    const colour = new THREE.Color();
+    const set = (mesh: THREE.InstancedMesh | null, leaves: Leaf[], deepest: number) => {
+      if (!mesh) return;
+      leaves.forEach((leaf, i) => {
+        const v = deepest + (1 - deepest) * leaf.shade;
+        mesh.setColorAt(i, colour.setRGB(v, v, v));
+      });
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    };
+    set(this.leafMesh, this.leaves, 0.55);
+    set(this.streakLeafMesh, this.streakLeaves, 0.8);
   }
 
   private track<T extends THREE.BufferGeometry>(geo: T): T {
@@ -289,20 +373,13 @@ class TreeScene {
     this.trunk = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.trunk, () => TRUNK_DEPTH, { x: 0, y: 0 })), this.treeMat);
     this.model.add(this.trunk);
 
-    // Canopy, opening from where the trunk meets it.
-    const canopy = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.canopy, canopyDepth, CROWN_PIVOT)), this.treeMat);
     this.canopyGroup.position.set(CROWN_PIVOT.x, CROWN_PIVOT.y, 0);
-    this.canopyGroup.add(canopy);
     this.model.add(this.canopyGroup);
-
-    // The amber band rides with the canopy and sweeps out along it from its root.
-    const streak = new THREE.Mesh(
-      this.track(extrudeOutline(OUTLINES.streak, () => STREAK_DEPTH, STREAK_PIVOT)),
-      this.accentMat,
-    );
-    this.streakGroup.position.set(STREAK_PIVOT.x - CROWN_PIVOT.x, STREAK_PIVOT.y - CROWN_PIVOT.y, 0);
-    this.streakGroup.add(streak);
-    this.canopyGroup.add(this.streakGroup);
+    if (this.cfg.canopy === 'leaves') {
+      this.buildLeaves();
+    } else {
+      this.buildSolidCanopy();
+    }
 
     // The young plant, a little in front of the trunk so it stays under the canopy as the tree turns.
     const sprout = new THREE.Mesh(
@@ -320,6 +397,77 @@ class TreeScene {
     this.updateCamera();
   }
 
+  /** The logo's canopy as one soft solid, with the amber band under its sweep. */
+  private buildSolidCanopy() {
+    // Canopy, opening from where the trunk meets it.
+    const canopy = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.canopy, canopyDepth, CROWN_PIVOT)), this.treeMat);
+    this.canopyGroup.add(canopy);
+
+    // The amber band rides with the canopy and sweeps out along it from its root.
+    const streak = new THREE.Mesh(
+      this.track(extrudeOutline(OUTLINES.streak, () => STREAK_DEPTH, STREAK_PIVOT)),
+      this.accentMat,
+    );
+    this.streakGroup.position.set(STREAK_PIVOT.x - CROWN_PIVOT.x, STREAK_PIVOT.y - CROWN_PIVOT.y, 0);
+    this.streakGroup.add(streak);
+    this.canopyGroup.add(this.streakGroup);
+  }
+
+  /**
+   * The same silhouette filled with leaves: purple ones through the canopy's
+   * depth, amber ones along the band under the sweep. One draw call each.
+   */
+  private buildLeaves() {
+    this.leaves = foliage(OUTLINES.canopy, {
+      spacing: 0.055,
+      size: 0.13,
+      depth: canopyDepth,
+      from: CROWN_PIVOT,
+      seed: 7,
+    });
+    this.streakLeaves = foliage(OUTLINES.streak, {
+      spacing: 0.032,
+      size: 0.075,
+      depth: () => 0.06,
+      from: STREAK_PIVOT,
+      seed: 11,
+    }).map((l) => ({ ...l, z: l.z + 0.02 }));
+
+    const sheet = this.track(buildLeafSheet(0.48));
+    const make = (count: number, mat: THREE.MeshMatcapMaterial) => {
+      const mesh = new THREE.InstancedMesh(sheet, mat, count);
+      // The matrices place every leaf, so three cannot find this mesh from its geometry.
+      mesh.frustumCulled = false;
+      this.canopyGroup.add(mesh);
+      return mesh;
+    };
+    this.leafMesh = make(this.leaves.length, this.leafMat);
+    this.streakLeafMesh = make(this.streakLeaves.length, this.streakLeafMat);
+    this.colourLeaves();
+  }
+
+  /**
+   * Every leaf this frame. Each flutters on its own phase and speed, and a gust
+   * runs across the canopy from the crown to the tip, lifting the leaves it
+   * passes, so the movement reads as wind through a tree and not as a shimmer.
+   */
+  private placeLeaves(mesh: THREE.InstancedMesh | null, leaves: Leaf[], open: number, t: number, strength: number) {
+    if (!mesh) return;
+    leaves.forEach((leaf, i) => {
+      const o = leafOpen(open, leaf.delay);
+      const grow = o < 1 ? 1 - Math.pow(1 - o, 3) : 1;
+      const gust = Math.max(0, Math.sin(leaf.x * 2.4 - t * 1.6));
+      const flutter = Math.sin(t * leaf.speed + leaf.phase) * (0.18 + 0.5 * gust) * strength;
+      this.euler.set(leaf.tilt + flutter * 0.8, 0, leaf.angle + flutter * 0.5 + (1 - grow) * 0.8);
+      this.quat.setFromEuler(this.euler);
+      this.posVec.set(leaf.x - CROWN_PIVOT.x, leaf.y - CROWN_PIVOT.y + gust * 0.012 * strength, leaf.z);
+      this.scaleVec.setScalar(Math.max(0.001, leaf.size * grow));
+      this.matrix.compose(this.posVec, this.quat, this.scaleVec);
+      mesh.setMatrixAt(i, this.matrix);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+
   /** Where every part stands this frame: its entrance, then its sway. */
   private place() {
     const e = entranceAt(this.elapsed, this.reducedMotion);
@@ -330,13 +478,20 @@ class TreeScene {
     this.groundMat.opacity = 0.55 * e.ground;
     this.trunk.scale.set(1, tiny(e.trunk), 1);
 
-    // The canopy unfolds sideways from a closed bud, and dips back to level.
-    // Once open it breathes a little, so it reads as living rather than cast.
-    const breath = 1 + Math.sin(this.swayTime * 0.7) * sway * 0.5;
-    this.canopyGroup.scale.set(tiny(0.15 + 0.85 * e.canopy), tiny(e.canopy * breath), 1);
-    this.canopyGroup.rotation.z = (1 - Math.min(1, e.canopy)) * 0.45 + Math.sin(this.swayTime) * sway;
-
-    this.streakGroup.scale.set(tiny(e.streak), tiny(0.4 + 0.6 * e.streak), 1);
+    if (this.cfg.canopy === 'leaves') {
+      // Leaves open from the trunk outward; the band's leaves follow a beat later.
+      const strength = this.reducedMotion ? 0 : clamp(this.cfg.sway, 0, 20, 4) / 4;
+      this.canopyGroup.rotation.z = Math.sin(this.swayTime) * sway * 0.5;
+      this.placeLeaves(this.leafMesh, this.leaves, e.canopy, this.swayTime, strength);
+      this.placeLeaves(this.streakLeafMesh, this.streakLeaves, e.streak, this.swayTime, strength * 0.8);
+    } else {
+      // The canopy unfolds sideways from a closed bud, and dips back to level.
+      // Once open it breathes a little, so it reads as living rather than cast.
+      const breath = 1 + Math.sin(this.swayTime * 0.7) * sway * 0.5;
+      this.canopyGroup.scale.set(tiny(0.15 + 0.85 * e.canopy), tiny(e.canopy * breath), 1);
+      this.canopyGroup.rotation.z = (1 - Math.min(1, e.canopy)) * 0.45 + Math.sin(this.swayTime) * sway;
+      this.streakGroup.scale.set(tiny(e.streak), tiny(0.4 + 0.6 * e.streak), 1);
+    }
 
     // The young plant sprouts last and sways less: it is sheltered.
     this.sproutGroup.scale.setScalar(tiny(e.sprout));
@@ -475,12 +630,20 @@ class TreeScene {
       m.dispose();
     }
     this.groundMat.dispose();
+    this.leafMesh?.dispose();
+    this.streakLeafMesh?.dispose();
+    for (const m of [this.leafMat, this.streakLeafMat]) {
+      m.matcap?.dispose();
+      m.dispose();
+    }
     this.renderer.dispose();
     if (el.parentNode === this.container) this.container.removeChild(el);
   }
 }
 
 export interface ParasolTreeProps {
+  /** The logo's solid canopy, or the same silhouette filled with moving leaves. Read once, at mount. */
+  canopy?: CanopyStyle;
   /** Colour of the trunk, the canopy and the ground line. Defaults to the logo's purple. */
   tint?: string;
   /** Colour of the band under the canopy. Defaults to the logo's amber. */
@@ -496,6 +659,7 @@ export interface ParasolTreeProps {
 }
 
 export default function ParasolTree({
+  canopy = 'solid',
   tint = LOGO_PURPLE,
   accent = LOGO_AMBER,
   plant = LOGO_AMBER,
@@ -505,8 +669,8 @@ export default function ParasolTree({
 }: ParasolTreeProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<TreeScene | null>(null);
-  const cfgRef = useRef<SceneConfig>({ tint, accent, plant, sway, sizePercent });
-  cfgRef.current = { tint, accent, plant, sway, sizePercent };
+  const cfgRef = useRef<SceneConfig>({ canopy, tint, accent, plant, sway, sizePercent });
+  cfgRef.current = { canopy, tint, accent, plant, sway, sizePercent };
   const failRef = useRef(onFail);
   failRef.current = onFail;
 
