@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Outline } from './logoShapes';
+import { FIGURE_SPROUT, FIGURE_STREAK, FIGURE_TREE, FIGURE_TREE_NOTCH } from './logoFigure';
 import {
   AUTO_ROTATE_AMPLITUDE,
   CROWN_PIVOT,
@@ -178,6 +179,46 @@ function extrudeOutline(
   geo.computeVertexNormals();
   return geo;
 }
+
+/**
+ * A flat logo shape made solid: an even slab with a soft rounded edge, the
+ * bevel set inside the outline so the silhouette stays exactly the artwork's.
+ * Moved so `pivot` sits at the origin, the slab centred on z = 0.
+ */
+function extrudeFigure(outline: Outline, holes: Outline[], depth: number, pivot: { x: number; y: number }): THREE.BufferGeometry {
+  const toPath = (o: Outline) => o.map(([x, y]) => new THREE.Vector2(x - pivot.x, y - pivot.y));
+  const shape = new THREE.Shape(toPath(outline));
+  for (const h of holes) shape.holes.push(new THREE.Path(toPath(h)));
+  const bevel = Math.min(0.018, depth * 0.15);
+  const raw = new THREE.ExtrudeGeometry(shape, {
+    depth: depth - 2 * bevel,
+    steps: 1,
+    curveSegments: 1,
+    bevelEnabled: true,
+    bevelThickness: bevel,
+    bevelSize: bevel,
+    bevelOffset: -bevel,
+    bevelSegments: 8,
+  });
+  raw.translate(0, 0, -(depth - 2 * bevel) / 2);
+  raw.deleteAttribute('normal');
+  raw.deleteAttribute('uv');
+  const geo = mergeVertices(raw, 1e-5);
+  raw.dispose();
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** The traced logo figure's frame, and the points each part moves about. */
+const FIGURE_BOUNDS = { minX: -0.92, maxX: 2.73, minY: 0, maxY: 1.98 };
+/** The amber band's root, where it leaves the trunk: its lowest, leftmost point. */
+const FIGURE_STREAK_ROOT = FIGURE_STREAK.reduce((a, p) => (p[0] < a.x ? { x: p[0], y: p[1] } : a), { x: Infinity, y: 0 });
+/** The middle of the young plant's foot. */
+const FIGURE_SPROUT_FOOT = (() => {
+  const foot = FIGURE_SPROUT.filter(([, y]) => y < 0.03);
+  return { x: foot.reduce((a, [x]) => a + x, 0) / Math.max(1, foot.length), y: 0 };
+})();
+const FIGURE_DEPTH = { tree: 0.22, streak: 0.26, sprout: 0.16 } as const;
 
 /**
  * One leaf as a parametric sheet: length along +Y from its stem at the origin,
@@ -561,6 +602,10 @@ class TreeScene {
       this.buildSeedling();
       return;
     }
+    if (this.cfg.canopy === 'logo') {
+      this.buildFigure();
+      return;
+    }
     const bounds = sceneBounds();
     const disc = groundDisc();
 
@@ -617,6 +662,57 @@ class TreeScene {
    * first true leaves unfolding between them. Leaves deepen in colour toward
    * their base, like a living leaf in sun.
    */
+  /** The logo exactly as drawn, made solid: tree, amber band and young plant, with no ground. */
+  private buildFigure() {
+    // A ground line is kept off the model so the shared code can still scale it.
+    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.5, 0.006, 8, 16)), this.groundMat);
+
+    const tree = new THREE.Mesh(
+      this.track(extrudeFigure(FIGURE_TREE, [FIGURE_TREE_NOTCH], FIGURE_DEPTH.tree, { x: 0, y: 0 })),
+      this.treeMat,
+    );
+    this.trunk = tree;
+    this.model.add(tree);
+
+    const streak = new THREE.Mesh(
+      this.track(extrudeFigure(FIGURE_STREAK, [], FIGURE_DEPTH.streak, FIGURE_STREAK_ROOT)),
+      this.accentMat,
+    );
+    this.canopyGroup.position.set(FIGURE_STREAK_ROOT.x, FIGURE_STREAK_ROOT.y, 0);
+    this.canopyGroup.add(streak);
+    this.model.add(this.canopyGroup);
+
+    const sprout = new THREE.Mesh(
+      this.track(extrudeFigure(FIGURE_SPROUT, [], FIGURE_DEPTH.sprout, FIGURE_SPROUT_FOOT)),
+      this.plantMat,
+    );
+    this.sproutGroup.position.set(FIGURE_SPROUT_FOOT.x, 0, 0);
+    this.sproutGroup.add(sprout);
+    this.model.add(this.sproutGroup);
+
+    const b = FIGURE_BOUNDS;
+    this.model.position.set(-(b.minX + b.maxX) / 2, -(b.minY + b.maxY) / 2, 0);
+    this.place();
+    this.updateCamera();
+  }
+
+  /** The figure this frame: the tree rises, the band sweeps out, the plant comes up last; then all of it breathes. */
+  private placeFigure(e: { trunk: number; canopy: number; streak: number; sprout: number }, sway: number) {
+    const tiny = (v: number) => Math.max(0.001, v);
+    const t = this.swayTime;
+    // The tree grows up from its foot and its canopy spreads out to the sides.
+    const spread = 0.55 + 0.45 * Math.min(1, e.canopy);
+    this.trunk.scale.set(tiny(spread * Math.min(1, e.trunk * 1.4)), tiny(e.trunk), 1);
+    this.trunk.rotation.z = Math.sin(t * 0.7) * sway * 0.25;
+    // The band sweeps out along the canopy from its root.
+    this.canopyGroup.scale.set(tiny(e.streak), tiny(Math.min(1, e.streak * 1.6)), 1);
+    this.canopyGroup.rotation.z = Math.sin(t * 0.7 - 0.4) * sway * 0.3;
+    // The plant comes up last and moves in the air about its foot.
+    this.sproutGroup.scale.setScalar(tiny(e.sprout));
+    this.sproutGroup.rotation.z = Math.sin(t * 0.9) * sway * 1.6 + Math.sin(t * 2.2) * sway * 0.35;
+    this.sproutGroup.rotation.x = Math.sin(t * 0.6 + 1) * sway * 0.5;
+  }
+
   private buildSeedling() {
     // No ground: the sprout alone. The ground line is kept off the model so the shared code can still scale it.
     this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(0.5, 0.006, 8, 16)), this.groundMat);
@@ -899,6 +995,10 @@ class TreeScene {
       this.placeSeedling(e, this.reducedMotion ? 0 : sway);
       return;
     }
+    if (this.cfg.canopy === 'logo') {
+      this.placeFigure(e, this.reducedMotion ? 0 : sway);
+      return;
+    }
 
     this.ground.scale.set(tiny(e.ground), tiny(e.ground), 1);
     this.groundMat.opacity = e.ground;
@@ -998,10 +1098,8 @@ class TreeScene {
   private updateCamera() {
     const aspect = Math.max(1, this.width) / Math.max(1, this.height);
     const tree = sceneBounds();
-    const b =
-      this.cfg.canopy === 'seedling'
-        ? { ...SEEDLING_BOUNDS, width: SEEDLING_BOUNDS.maxX - SEEDLING_BOUNDS.minX, height: SEEDLING_BOUNDS.maxY - SEEDLING_BOUNDS.minY }
-        : tree;
+    const frame = (f: { minX: number; maxX: number; minY: number; maxY: number }) => ({ ...f, width: f.maxX - f.minX, height: f.maxY - f.minY });
+    const b = this.cfg.canopy === 'seedling' ? frame(SEEDLING_BOUNDS) : this.cfg.canopy === 'logo' ? frame(FIGURE_BOUNDS) : tree;
     const size = clamp(this.cfg.sizePercent, 40, 160, 100) / 100;
     const spanX = (b.width * 1.12) / size;
     const spanY = (b.height * 1.5) / size;

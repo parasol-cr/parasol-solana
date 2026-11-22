@@ -140,8 +140,11 @@ export function clamp(v: number, lo: number, hi: number, fallback: number): numb
 }
 
 /** Which canopy the tree wears: the logo's solid form, or the same silhouette filled with leaves. */
-/** 'seedling' leaves the tree out: the young plant alone is the hero. */
-export type CanopyStyle = 'solid' | 'leaves' | 'rim' | 'clusters' | 'seedling';
+/**
+ * 'logo' is the flat logo figure made solid, exactly as drawn; 'seedling'
+ * leaves the tree out and the young plant alone is the hero.
+ */
+export type CanopyStyle = 'logo' | 'solid' | 'leaves' | 'rim' | 'clusters' | 'seedling';
 
 /** True when (x, y) is inside the closed outline (even-odd rule). */
 export function insideOutline(outline: Outline, x: number, y: number): boolean {
