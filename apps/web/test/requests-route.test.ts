@@ -134,6 +134,95 @@ describe('POST /api/requests', () => {
   });
 });
 
+// Rain and quake have no waiting period (D20, SPEC §4): the term may start when the auction ends.
+function rainBody(over: Record<string, unknown> = {}) {
+  const auctionEnd = now() + 3 * DAY;
+  return validBody({
+    templateId: 'rain.rolling_max',
+    lat: '9.66',
+    lon: '-84.02',
+    threshold: 4000,
+    params: { windowHours: 72 },
+    auctionEnd,
+    termStart: auctionEnd,
+    termEnd: auctionEnd + 364 * DAY,
+    exposure: { kind: 'farm', declaredValue: (450_000n * USDC).toString() },
+    ...over,
+  });
+}
+
+function quakeBody(over: Record<string, unknown> = {}) {
+  return rainBody({
+    templateId: 'quake.magnitude_radius',
+    lat: '10.15',
+    lon: '-85.45',
+    threshold: 70,
+    params: { radiusKm: 50 },
+    exposure: { kind: 'business', declaredValue: (450_000n * USDC).toString() },
+    ...over,
+  });
+}
+
+describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', () => {
+  it('stores a rain request with its threshold in tenths of mm and its window', async () => {
+    const res = await post(rainBody());
+    expect(res.status).toBe(201);
+    const { request } = await res.json();
+    expect(request).toMatchObject({ templateId: 'rain.rolling_max', templateVersion: 1, threshold: 4000, params: { windowHours: 72 }, exposure: { kind: 'farm' } });
+    const stored = await getRequest(db, BigInt(request.id));
+    expect(stored?.threshold).toBe(4000);
+    expect(stored?.params).toEqual({ windowHours: 72 });
+  });
+
+  it('stores a quake request with its threshold in tenths of magnitude and its radius', async () => {
+    const res = await post(quakeBody());
+    expect(res.status).toBe(201);
+    const { request } = await res.json();
+    expect(request).toMatchObject({ templateId: 'quake.magnitude_radius', threshold: 70, params: { radiusKm: 50 }, exposure: { kind: 'business' } });
+    expect((await getRequest(db, BigInt(request.id)))?.threshold).toBe(70);
+  });
+
+  it.each([
+    ['rain, decimal mm instead of tenths', () => rainBody({ threshold: 400.5 }), /threshold must be a whole number of tenths of a millimetre/],
+    ['rain, missing threshold', () => rainBody({ threshold: undefined }), /threshold/],
+    ['rain, zero threshold', () => rainBody({ threshold: 0 }), /threshold must be at least 1 tenths \(0\.1 mm\)/],
+    ['rain, threshold as a string', () => rainBody({ threshold: '400.0' }), /threshold must be a number/],
+    ['quake, magnitude instead of tenths', () => quakeBody({ threshold: 7 }), /threshold must be at least 40 tenths \(M4\.0\)/],
+    ['quake, magnitude above M9.5', () => quakeBody({ threshold: 100 }), /threshold must be at most 95 tenths \(M9\.5\)/],
+    ['quake, fractional tenths', () => quakeBody({ threshold: 70.5 }), /threshold must be a whole number of tenths of magnitude/],
+  ])('rejects a bad threshold: %s', async (_name, body, message) => {
+    const res = await post(body());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(message);
+    expect(await (await GET()).json()).toEqual({ requests: [] });
+  });
+
+  it.each([
+    ['rain with a quake parameter', () => rainBody({ params: { radiusKm: 50 } }), /params/],
+    ['rain with an extra parameter', () => rainBody({ params: { windowHours: 72, radiusKm: 5 } }), /params/],
+    ['rain without params', () => rainBody({ params: undefined }), /params must be \{ "windowHours": <hours> \}/],
+    ['rain with a fractional window', () => rainBody({ params: { windowHours: 71.5 } }), /params\.windowHours must be a whole number of hours/],
+    ['quake with a rain parameter', () => quakeBody({ params: { windowHours: 72 } }), /params/],
+    ['quake with a radius too large', () => quakeBody({ params: { radiusKm: 5000 } }), /params\.radiusKm must be at most 300/],
+    ['wildfire with a threshold', () => validBody({ threshold: 10 }), /threshold is not used by wildfire\.perimeter/],
+    ['wildfire with params', () => validBody({ params: { radiusM: 5000 } }), /params cannot be set for wildfire\.perimeter/],
+  ])('rejects wrong params: %s', async (_name, body, message) => {
+    const res = await post(body());
+    expect(res.status).toBe(400);
+    const json = await res.json();
+    expect(json.error).toMatch(message);
+    expect(json.issues.length).toBeGreaterThan(0);
+    expect(await (await GET()).json()).toEqual({ requests: [] });
+  });
+
+  it('rejects a rain term that starts before the auction ends, in plain words', async () => {
+    const auctionEnd = now() + 3 * DAY;
+    const res = await post(rainBody({ auctionEnd, termStart: auctionEnd - DAY }));
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toBe('The protection term cannot start before the auction ends.');
+  });
+});
+
 describe('when the database fails', () => {
   it('answers JSON 500 instead of an empty body', async () => {
     const broken = new Proxy({} as Db, { get: () => () => { throw new Error('db down'); } });

@@ -7,7 +7,7 @@ import { Callout } from '../../../components/Callout';
 import { Card } from '../../../components/Card';
 import { Checkbox, Field, Fieldset, Input, Select } from '../../../components/Field';
 import { Map } from '../../../components/Map';
-import { REQUEST_TEMPLATES } from '../../../lib/request-templates';
+import { REQUEST_TEMPLATES, tenthsText, termsLine, type RequestTemplate } from '../../../lib/request-templates';
 import { USDC_DECIMALS, parseScaled } from '../../../lib/units';
 import { useDemoClock } from '../../_demo/useDemoClock';
 import './request.css';
@@ -28,6 +28,22 @@ const usdc = (value: string, field: string): string => {
   }
 };
 
+/** Threshold text as typed ("400.0", "7") → integer tenths in the template unit. */
+const tenths = (value: string, field: string): number => {
+  try {
+    return Number(parseScaled(value, 1));
+  } catch (e) {
+    throw new Error(`${field}: ${(e as Error).message}`);
+  }
+};
+
+const wholeNumber = (value: string, field: string): number => {
+  if (!/^\d+$/.test(value.trim())) throw new Error(`${field} must be a whole number`);
+  return Number(value.trim());
+};
+
+const defaultParamText = (t: RequestTemplate | undefined) => Object.fromEntries((t?.paramSpecs ?? []).map((p) => [p.name, String(p.default)]));
+
 const isoDate = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
 const isoMinute = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 16);
 
@@ -36,6 +52,8 @@ type Created = { id: string; status: string; limit: string; depositEscrowId: str
 export default function NewRequestPage() {
   const now = Math.floor(Date.now() / 1000);
   const [templateId, setTemplateId] = useState('wildfire.perimeter');
+  const [threshold, setThreshold] = useState('');
+  const [paramText, setParamText] = useState<Record<string, string>>({});
   const [buyer, setBuyer] = useState('');
   const [lat, setLat] = useState('34.0522');
   const [lon, setLon] = useState('-118.5000');
@@ -52,6 +70,15 @@ export default function NewRequestPage() {
   const [busy, setBusy] = useState(false);
 
   const template = REQUEST_TEMPLATES[templateId];
+
+  // Each template has its own fields and a typical exposure: farm for rain, business for quake (D24).
+  function pickTemplate(id: string) {
+    const t = REQUEST_TEMPLATES[id];
+    setTemplateId(id);
+    setThreshold(t?.threshold ? tenthsText(t.threshold.default) : '');
+    setParamText(defaultParamText(t));
+    if (t) setKind(t.defaultExposure);
+  }
 
   // While the demo clock is on (D29), default dates start from demo time, as the server checks them.
   const clock = useDemoClock();
@@ -83,6 +110,10 @@ export default function NewRequestPage() {
         auctionEnd: toUnix(`${auctionEnd}:00Z`, 'Auction end'),
         exposure: { kind, declaredValue: usdc(declaredValue, 'Declared value') },
         exposed,
+        ...(template?.threshold ? { threshold: tenths(threshold, template.threshold.label) } : {}),
+        ...(template && template.paramSpecs.length > 0
+          ? { params: Object.fromEntries(template.paramSpecs.map((p) => [p.name, wholeNumber(paramText[p.name] ?? '', p.label)])) }
+          : {}),
       };
     } catch (err) {
       setError((err as Error).message);
@@ -105,6 +136,16 @@ export default function NewRequestPage() {
     }
   }
 
+  let chosenTerms = '';
+  if (template?.threshold) {
+    try {
+      const params = Object.fromEntries(template.paramSpecs.map((p) => [p.name, wholeNumber(paramText[p.name] ?? '', p.label)]));
+      chosenTerms = termsLine(template.id, params, tenths(threshold, template.threshold.label));
+    } catch {
+      chosenTerms = '';
+    }
+  }
+
   const latN = Number(lat);
   const lonN = Number(lon);
   const picked = lat.trim() && lon.trim() && Number.isFinite(latN) && Number.isFinite(lonN) ? { lat: latN, lon: lonN } : null;
@@ -124,7 +165,7 @@ export default function NewRequestPage() {
         <Card title="What and where" eyebrow="1" headingId="req-where" className="req__card">
           <Field label="Template" hint="Each template answers one yes/no question from public data.">
             {(p) => (
-              <Select {...p} value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+              <Select {...p} value={templateId} onChange={(e) => pickTemplate(e.target.value)}>
                 {Object.values(REQUEST_TEMPLATES).map((t) => (
                   <option key={t.id} value={t.id}>
                     {t.label}
@@ -133,6 +174,45 @@ export default function NewRequestPage() {
               </Select>
             )}
           </Field>
+
+          {template && (template.threshold || template.paramSpecs.length > 0) && (
+            <div className="ps-grid-2">
+              {template.threshold && (
+                <Field label={template.threshold.label} hint={template.threshold.hint}>
+                  {(p) => (
+                    <div className={template.threshold?.prefix ? 'req__affix req__affix--prefix' : 'req__affix'}>
+                      {template.threshold?.prefix && (
+                        <span aria-hidden="true" className="req__prefix">
+                          {template.threshold.prefix}
+                        </span>
+                      )}
+                      <Input {...p} value={threshold} onChange={(e) => setThreshold(e.target.value)} inputMode="decimal" required />
+                      {template.threshold?.suffix && <span aria-hidden="true">{template.threshold.suffix}</span>}
+                    </div>
+                  )}
+                </Field>
+              )}
+              {template.paramSpecs.map((spec) => (
+                <Field key={spec.name} label={spec.label} hint={spec.hint}>
+                  {(p) => (
+                    <div className="req__affix">
+                      <Input
+                        {...p}
+                        type="number"
+                        min={spec.min}
+                        max={spec.max}
+                        step={1}
+                        value={paramText[spec.name] ?? ''}
+                        onChange={(e) => setParamText((cur) => ({ ...cur, [spec.name]: e.target.value }))}
+                        required
+                      />
+                      <span aria-hidden="true">{spec.suffix}</span>
+                    </div>
+                  )}
+                </Field>
+              ))}
+            </div>
+          )}
 
           {/* TODO(E0-S2): replace with the address of the connected Varial wallet, which signs the request. */}
           <Field label="Buyer wallet address (test network)" hint="Your Stellar account, starting with G.">
@@ -230,6 +310,11 @@ export default function NewRequestPage() {
             <span className="ps-eyebrow">Read before you submit</span>
             <h2>The question</h2>
             <p className="req__q">{template.question}</p>
+            {chosenTerms && (
+              <p className="req__source">
+                <strong>Your terms:</strong> {chosenTerms}
+              </p>
+            )}
             <p className="req__source">
               <strong>Data source:</strong> {template.source}
             </p>
