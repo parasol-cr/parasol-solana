@@ -433,3 +433,15 @@ samp {
 .ps-skip:focus {
   top: var(--s-2);
 }
+
+/*
+ * Page background constellation (transparent canvas, components/BackgroundConstellation.tsx). Fixed to the
+ * viewport and painted under the normal flow (z-index -1, above the body background), so every page scrolls over
+ * it and no content needs to change its stacking. It never takes pointer events.
+ */
+.ps-bg-fx {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}

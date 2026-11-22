@@ -5,6 +5,7 @@ import '@fontsource-variable/montserrat/index.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 import '../components/components.css';
+import { BackgroundConstellation } from '../components/BackgroundConstellation';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { WalletProvider } from '../components/wallet/WalletProvider';
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
+        <BackgroundConstellation />
         <WalletProvider>
           <a href="#main" className="ps-skip">
             Skip to content
