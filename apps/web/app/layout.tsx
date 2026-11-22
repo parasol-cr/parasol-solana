@@ -7,6 +7,7 @@ import './globals.css';
 import '../components/components.css';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
+import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
   title: 'Parasol by Avantus',
@@ -27,6 +28,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <a href="#main" className="ps-skip">
           Skip to content
         </a>
+        <DemoClock />
         <SiteHeader />
         <div id="main" className="ps-main" tabIndex={-1}>
           {children}

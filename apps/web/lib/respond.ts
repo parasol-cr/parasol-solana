@@ -22,6 +22,7 @@ export async function readJson(req: Request): Promise<{ json: unknown } | { erro
   }
 }
 
-export const nowSeconds = (): number => Math.floor(Date.now() / 1000);
+// Parasol's rule checks read the rule clock: real time, or the test-network demo clock when it is on (D29).
+export { ruleNow } from './demo-clock';
 
 export const notFound = (what: string): Response => Response.json({ error: `${what} not found.` }, { status: 404 });

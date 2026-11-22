@@ -3,11 +3,13 @@
 import { useEffect, useState } from 'react';
 
 export function Countdown({ endsAt, now }: { endsAt: number; now: number }) {
+  // `now` is the server's rule clock (demo time while the demo clock is on, D29): keep its offset from this browser.
+  const [offset] = useState(() => now - Math.floor(Date.now() / 1000));
   const [t, setT] = useState(now);
   useEffect(() => {
-    const h = setInterval(() => setT(Math.floor(Date.now() / 1000)), 1000);
+    const h = setInterval(() => setT(Math.floor(Date.now() / 1000) + offset), 1000);
     return () => clearInterval(h);
-  }, []);
+  }, [offset]);
   const left = endsAt - t;
   if (left <= 0) return <span>closed</span>;
   const h = Math.floor(left / 3600);

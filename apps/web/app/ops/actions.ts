@@ -2,6 +2,7 @@
 // Server actions behind /ops (E1-S4, E1-S5). Each one checks the resolver token typed on the page.
 import { redirect } from 'next/navigation';
 import { getDb } from '../../lib/db';
+import { ruleNow } from '../../lib/demo-clock';
 import { getEscrow } from '../../lib/escrow';
 import { loadFixtures } from '../../lib/fixtures';
 import { disputeWindowSeconds, isResolverToken } from '../../lib/ops-config';
@@ -14,7 +15,7 @@ export async function runOpsAction(form: FormData): Promise<void> {
   if (!isResolverToken(token)) msg = 'Resolver token required.';
   else if (!id || !/^\d+$/.test(id)) msg = 'Unknown protection.';
   else {
-    const now = Math.floor(Date.now() / 1000);
+    const now = await ruleNow();
     const db = await getDb();
     if (op === 'outcome') {
       const r = await postProtectionOutcome(db, BigInt(id), now, loadFixtures(), disputeWindowSeconds());

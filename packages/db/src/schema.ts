@@ -77,6 +77,8 @@ export const requests = pgTable(
     attestationExpiresAt: instant('attestation_expires_at'),
     attestationSig: text('attestation_sig'),
     status: requestStatus('status').notNull().default('open'),
+    // Created while the test-network demo clock was on (D29): a replay of a past event, not a live request.
+    replay: boolean('replay').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -215,3 +217,13 @@ export const arbiterActions = pgTable(
     uniqueIndex('arbiter_actions_pending_escrow_uq').on(t.escrowId).where(sql`${t.status} = 'pending'`),
   ],
 );
+
+/**
+ * Small app-wide settings by key (e.g. 'demo_clock', D29). Values are JSON; numbers in them are integers.
+ * Never secrets: anything here can be shown on a page.
+ */
+export const settings = pgTable('settings', {
+  key: text('key').primaryKey(),
+  value: jsonb('value').notNull(),
+  updatedAt: updatedAt(),
+});

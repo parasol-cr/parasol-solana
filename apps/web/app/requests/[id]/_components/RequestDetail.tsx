@@ -38,6 +38,8 @@ export type RequestDetailData = {
     termEnd: number;
     auctionEnd: number;
     exposure: { kind: string; declaredValue: string };
+    /** Created while the demo clock was on (D29). */
+    replay?: boolean;
   };
   now: number;
   escrowAdapter: string;
@@ -248,6 +250,11 @@ export function RequestDetail({ initial }: { initial: RequestDetailData }) {
           </Badge>
           <StatusPill status={r.status} />
           <StatusPill status="exposure_declared" label={data.exposureBadge} />
+          {r.replay ? (
+            <Badge tone="warn" glyph="clock">
+              REPLAY
+            </Badge>
+          ) : null}
         </div>
         <h1 className="rq-head__title">
           {KIND[r.exposure.kind] ?? r.exposure.kind} protection <span className="rq-head__id">#{r.id}</span>
