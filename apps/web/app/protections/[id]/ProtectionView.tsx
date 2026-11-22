@@ -243,13 +243,14 @@ export function ProtectionView({ view, now, evidence = null }: { view: View; now
 
       <div className="pv-grid">
         <div className="pv-main">
-          <Card title="Outcome and evidence" eyebrow="Public data decides" headingId="outcome">
+          <Card title="Outcome and evidence" eyebrow="Published from public data · signed by the arbiter" headingId="outcome">
+            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the testnet payout.</p>
             {info ? <p className="pv-question">{info.question}</p> : null}
             {termsLine(request.templateId, request.params, request.threshold) ? (
               <p className="pv-question">Terms: {termsLine(request.templateId, request.params, request.threshold)}</p>
             ) : null}
             {!o ? (
-              <Callout tone="info" title="No outcome posted yet.">
+              <Callout tone="info" title="Result pending: no result published yet.">
                 Nothing moves without one. When the term ends or an event happens, the resolver reads the stored public data and posts the
                 result with its evidence and hash.
               </Callout>
@@ -258,7 +259,14 @@ export function ProtectionView({ view, now, evidence = null }: { view: View; now
                 <div className={`pv-result ${o.triggered ? 'is-triggered' : ''}`}>
                   <span className="pv-result__label">Result</span>
                   <strong>{o.triggered ? 'Triggered' : 'Not triggered'}</strong>
-                  {o.observedValue !== undefined ? <span>Observed value {formatMeasured(request.templateId, o.observedValue)}</span> : null}
+                  {o.observedValue !== undefined ? (
+                    <span>
+                      Observed {formatMeasured(request.templateId, o.observedValue)}
+                      {request.params.windowHours ? ` over ${request.params.windowHours} hours` : ''}
+                      {request.threshold !== undefined ? ` · threshold ${formatMeasured(request.templateId, request.threshold)}` : ''}
+                      {source ? ` · source ${source.name}` : ''}
+                    </span>
+                  ) : null}
                 </div>
                 {evidence ? (
                   <section className="pv-evidence" aria-labelledby="evidence-chart">

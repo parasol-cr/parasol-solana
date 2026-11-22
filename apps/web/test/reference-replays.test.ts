@@ -218,6 +218,9 @@ describe('reference scenario replays on the demo clock (SPEC §10)', () => {
     expect(html).toContain('120');
     expect(html).toContain('locked until');
     expect(html).not.toContain('Transfer confirmed');
+    // E10-S4: the measurement, the threshold and the source together, and who acts.
+    expect(html).toContain('Observed 462.4 mm over 72 hours · threshold 400.0 mm · source');
+    expect(html).toContain('The operator publishes the result using public data. An arbiter signs the testnet payout.');
 
     await expectPayoutQueued(TARRAZU, id, sha('era5/tarrazu-2024.json'));
   });

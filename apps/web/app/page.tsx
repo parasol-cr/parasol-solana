@@ -28,7 +28,7 @@ const STEPS = [
   },
   {
     n: '3',
-    title: 'Public data decides',
+    title: 'Public data, then a signature',
     body: 'When the term ends or an event happens, the operator publishes the result using public data. An arbiter signs the testnet payout.',
     proof: 'Evidence and its hash published with the result',
   },
