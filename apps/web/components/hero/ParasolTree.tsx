@@ -22,7 +22,7 @@ import {
 } from './treeLayout';
 
 /**
- * The Parasol logo cast in polished metal: the tree whose canopy shades a young
+ * The Parasol logo as a soft, organic sculpture: the tree whose canopy shades a young
  * plant, rising out of the ground when the page opens and turning under the
  * pointer.
  *
@@ -34,19 +34,19 @@ import {
  * weight where the logo puts it and catches light differently along its length
  * as it turns.
  *
- * The metal is a matcap: a lit sphere baked into an image and looked up by the
- * view-space normal, which gives back a whole room of reflections with no lights
- * in the scene. It is painted on a canvas at start-up rather than fetched, so
- * the hero depends on no third-party image host.
+ * The finish is a matcap: a lit sphere baked into an image and looked up by the
+ * view-space normal, so the scene needs no lights. Each colour of the palette
+ * gets its own, painted on a canvas at start-up as a soft satin sheen, so the
+ * forms keep the logo's exact colours and nothing is fetched from another host.
  *
  * Where everything stands, and how far along its entrance it is, is decided in
  * treeLayout.ts without three.js, so the timing and the layout are under test.
  */
 
-/** Brand colours: the tree in the logo's purple, the band and plant in its amber, the ground in earth. */
-const TREE_PURPLE = '#8A4A9C';
-const LOGO_AMBER = '#F6A623';
-const GROUND_EARTH = '#C08A5E';
+/** The logo's palette: the purple of its field, the amber of the band and the plant. */
+const LOGO_PURPLE = '#280324';
+const LOGO_AMBER = '#FCA921';
+const LOGO_CREAM = '#FEF3E2';
 
 /** Radians the pointer turns the sculpture, per pixel of travel. */
 const DRAG_SENSITIVITY = 0.008;
@@ -63,14 +63,26 @@ const CAMERA_DISTANCE = 7;
 /** Radians the sculpture is tipped toward the viewer, so the ground reads as a disc and not a line. */
 const BASE_TILT = 0.12;
 
-/** The rounded edge every extruded part gets. */
-const BEVEL = { thickness: 0.035, size: 0.018, segments: 6 } as const;
+/*
+ * The rounded edge every extruded part gets. Deep and soft, so each part reads
+ * as a smooth pebble-like form and not as a cut slab.
+ */
+const BEVEL = { thickness: 0.06, size: 0.026, segments: 10 } as const;
+
+/** Mixes two #rrggbb colours: t = 0 gives `a`, t = 1 gives `b`. */
+function mix(a: string, b: string, t: number): string {
+  const ca = new THREE.Color(a);
+  const cb = new THREE.Color(b);
+  return `#${ca.lerp(cb, t).getHexString()}`;
+}
 
 /**
- * A polished-metal matcap painted on a canvas: bright key light top left, a
- * soft horizon band, and a darker rim. Grey, so the material colour tints it.
+ * A satin matcap painted in one colour of the palette: the colour itself across
+ * most of the face, a soft sheen toward cream where the surface faces the light,
+ * and a deeper shade at the rim. The material stays white, so the colour on
+ * screen is the palette colour and not a tint of grey metal.
  */
-function paintMatcap(): THREE.Texture | null {
+function paintMatcap(base: string): THREE.Texture | null {
   if (typeof document === 'undefined') return null;
   const size = 256;
   const canvas = document.createElement('canvas');
@@ -85,53 +97,30 @@ function paintMatcap(): THREE.Texture | null {
   g.arc(c, c, c, 0, Math.PI * 2);
   g.clip();
 
-  // The room: lighter above, darker below, like a studio ceiling and floor.
+  // Lighter above, deeper below: a soft daylight from overhead.
   const room = g.createLinearGradient(0, 0, 0, size);
-  room.addColorStop(0, '#ffffff');
-  room.addColorStop(0.46, '#cfcfcf');
-  room.addColorStop(0.55, '#f2f2f2');
-  room.addColorStop(0.75, '#9a9a9a');
-  room.addColorStop(1, '#5e5e5e');
+  room.addColorStop(0, mix(base, LOGO_CREAM, 0.18));
+  room.addColorStop(0.36, base);
+  room.addColorStop(0.64, base);
+  room.addColorStop(1, mix(base, '#000000', 0.35));
   g.fillStyle = room;
   g.fillRect(0, 0, size, size);
 
-  // The key light, which is what makes a curved surface read as metal.
-  const key = g.createRadialGradient(size * 0.34, size * 0.28, 0, size * 0.34, size * 0.28, size * 0.42);
-  key.addColorStop(0, 'rgba(255,255,255,1)');
-  key.addColorStop(0.35, 'rgba(255,255,255,0.5)');
-  key.addColorStop(1, 'rgba(255,255,255,0)');
-  g.fillStyle = key;
+  // The sheen: broad and low, which is what reads as satin rather than chrome.
+  const sheen = g.createRadialGradient(size * 0.32, size * 0.24, 0, size * 0.32, size * 0.24, size * 0.3);
+  sheen.addColorStop(0, `${mix(base, LOGO_CREAM, 0.4)}bb`);
+  sheen.addColorStop(1, `${mix(base, LOGO_CREAM, 0.4)}00`);
+  g.fillStyle = sheen;
   g.fillRect(0, 0, size, size);
 
-  // The rim, where the surface turns away from the viewer.
-  const rim = g.createRadialGradient(c, c, c * 0.6, c, c, c);
-  rim.addColorStop(0, 'rgba(0,0,0,0)');
-  rim.addColorStop(1, 'rgba(20,10,24,0.35)');
+  // The rim, where the surface turns away.
+  const rim = g.createRadialGradient(c, c, c * 0.62, c, c, c);
+  rim.addColorStop(0, `${mix(base, '#000000', 0.5)}00`);
+  rim.addColorStop(1, `${mix(base, '#000000', 0.5)}aa`);
   g.fillStyle = rim;
   g.fillRect(0, 0, size, size);
   g.restore();
 
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-/** The canopy's shade on the ground: a soft dark ellipse that fades to nothing. */
-function paintShade(): THREE.Texture | null {
-  if (typeof document === 'undefined') return null;
-  const size = 128;
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const g = canvas.getContext('2d');
-  if (!g) return null;
-  const c = size / 2;
-  const shade = g.createRadialGradient(c, c, 0, c, c, c);
-  shade.addColorStop(0, 'rgba(40,14,48,0.5)');
-  shade.addColorStop(0.6, 'rgba(40,14,48,0.25)');
-  shade.addColorStop(1, 'rgba(40,14,48,0)');
-  g.fillStyle = shade;
-  g.fillRect(0, 0, size, size);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
@@ -185,7 +174,6 @@ export type SceneConfig = {
   tint: string;
   accent: string;
   plant: string;
-  ground: string;
   sway: number;
   sizePercent: number;
 };
@@ -203,12 +191,10 @@ class TreeScene {
   /** Offset so the sculpture's middle sits on the pivot. */
   private model = new THREE.Group();
 
-  private treeMat: THREE.MeshMatcapMaterial;
-  private accentMat: THREE.MeshMatcapMaterial;
-  private plantMat: THREE.MeshMatcapMaterial;
-  private groundMat: THREE.MeshMatcapMaterial;
-  private shadeMat: THREE.MeshBasicMaterial;
-  private textures: THREE.Texture[] = [];
+  private treeMat = new THREE.MeshMatcapMaterial();
+  private accentMat = new THREE.MeshMatcapMaterial();
+  private plantMat = new THREE.MeshMatcapMaterial();
+  private groundMat = new THREE.MeshBasicMaterial({ transparent: true });
   private geometries: THREE.BufferGeometry[] = [];
 
   private ground = new THREE.Mesh();
@@ -256,16 +242,7 @@ class TreeScene {
     el.style.touchAction = 'pan-y';
     container.appendChild(el);
 
-    const matcap = paintMatcap();
-    const shade = paintShade();
-    if (matcap) this.textures.push(matcap);
-    if (shade) this.textures.push(shade);
-
-    this.treeMat = new THREE.MeshMatcapMaterial({ color: new THREE.Color(cfg.tint), matcap });
-    this.accentMat = new THREE.MeshMatcapMaterial({ color: new THREE.Color(cfg.accent), matcap });
-    this.plantMat = new THREE.MeshMatcapMaterial({ color: new THREE.Color(cfg.plant), matcap });
-    this.groundMat = new THREE.MeshMatcapMaterial({ color: new THREE.Color(cfg.ground), matcap });
-    this.shadeMat = new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false, opacity: 0 });
+    this.paint();
 
     this.pivot.add(this.model);
     this.scene.add(this.pivot);
@@ -275,6 +252,21 @@ class TreeScene {
     window.addEventListener('pointermove', this.onPointerMove);
     window.addEventListener('pointerup', this.onPointerUp);
     window.addEventListener('pointercancel', this.onPointerUp);
+  }
+
+  /** Each material gets a matcap painted in its own palette colour. */
+  private paint() {
+    const pairs: Array<[THREE.MeshMatcapMaterial, string]> = [
+      [this.treeMat, this.cfg.tint],
+      [this.accentMat, this.cfg.accent],
+      [this.plantMat, this.cfg.plant],
+    ];
+    for (const [mat, colour] of pairs) {
+      mat.matcap?.dispose();
+      mat.matcap = paintMatcap(colour);
+      mat.needsUpdate = true;
+    }
+    this.groundMat.color.set(this.cfg.tint);
   }
 
   private track<T extends THREE.BufferGeometry>(geo: T): T {
@@ -287,21 +279,11 @@ class TreeScene {
     const bounds = sceneBounds();
     const disc = groundDisc();
 
-    // Ground: a low earth disc, its top face at y = 0.
-    this.ground = new THREE.Mesh(
-      this.track(new THREE.CylinderGeometry(disc.radius, disc.radius * 0.96, 0.05, 96)),
-      this.groundMat,
-    );
-    this.ground.position.set(disc.x, -0.025, 0);
+    // Ground: only its outline, a fine ring on the ground plane, as the logo draws a single line.
+    this.ground = new THREE.Mesh(this.track(new THREE.TorusGeometry(disc.radius, 0.007, 8, 160)), this.groundMat);
+    this.ground.rotation.x = Math.PI / 2;
+    this.ground.position.set(disc.x, 0, 0);
     this.model.add(this.ground);
-
-    // The canopy's shade, under the sweep, where the young plant stands.
-    const shade = new THREE.Mesh(this.track(new THREE.PlaneGeometry(1, 1)), this.shadeMat);
-    shade.rotation.x = -Math.PI / 2;
-    shade.scale.set(disc.radius * 1.5, disc.radius * 0.9, 1);
-    shade.position.set(SPROUT_PIVOT.x, 0.003, 0.05);
-    shade.renderOrder = 1;
-    this.model.add(shade);
 
     // Trunk with its fork, grown from the ground up.
     this.trunk = new THREE.Mesh(this.track(extrudeOutline(OUTLINES.trunk, () => TRUNK_DEPTH, { x: 0, y: 0 })), this.treeMat);
@@ -344,11 +326,14 @@ class TreeScene {
     const tiny = (v: number) => Math.max(0.001, v);
     const sway = clamp(this.cfg.sway, 0, 20, 4) * 0.004;
 
-    this.ground.scale.set(tiny(e.ground), 1, tiny(e.ground));
+    this.ground.scale.set(tiny(e.ground), tiny(e.ground), 1);
+    this.groundMat.opacity = 0.55 * e.ground;
     this.trunk.scale.set(1, tiny(e.trunk), 1);
 
     // The canopy unfolds sideways from a closed bud, and dips back to level.
-    this.canopyGroup.scale.set(tiny(0.15 + 0.85 * e.canopy), tiny(e.canopy), 1);
+    // Once open it breathes a little, so it reads as living rather than cast.
+    const breath = 1 + Math.sin(this.swayTime * 0.7) * sway * 0.5;
+    this.canopyGroup.scale.set(tiny(0.15 + 0.85 * e.canopy), tiny(e.canopy * breath), 1);
     this.canopyGroup.rotation.z = (1 - Math.min(1, e.canopy)) * 0.45 + Math.sin(this.swayTime) * sway;
 
     this.streakGroup.scale.set(tiny(e.streak), tiny(0.4 + 0.6 * e.streak), 1);
@@ -357,8 +342,6 @@ class TreeScene {
     this.sproutGroup.scale.setScalar(tiny(e.sprout));
     this.sproutGroup.rotation.z = Math.sin(this.swayTime * 1.3 + 1) * sway * 0.6;
 
-    // The shade arrives with the canopy that casts it.
-    this.shadeMat.opacity = Math.min(1, e.canopy);
   }
 
   private onPointerDown = (e: PointerEvent) => {
@@ -440,11 +423,9 @@ class TreeScene {
 
   updateConfig(cfg: SceneConfig) {
     if (this.disposed) return;
+    const recolour = cfg.tint !== this.cfg.tint || cfg.accent !== this.cfg.accent || cfg.plant !== this.cfg.plant;
     this.cfg = cfg;
-    this.treeMat.color.set(cfg.tint);
-    this.accentMat.color.set(cfg.accent);
-    this.plantMat.color.set(cfg.plant);
-    this.groundMat.color.set(cfg.ground);
+    if (recolour) this.paint();
     this.updateCamera();
   }
 
@@ -489,22 +470,23 @@ class TreeScene {
     window.removeEventListener('pointerup', this.onPointerUp);
     window.removeEventListener('pointercancel', this.onPointerUp);
     for (const g of this.geometries) g.dispose();
-    for (const m of [this.treeMat, this.accentMat, this.plantMat, this.groundMat, this.shadeMat]) m.dispose();
-    for (const t of this.textures) t.dispose();
+    for (const m of [this.treeMat, this.accentMat, this.plantMat]) {
+      m.matcap?.dispose();
+      m.dispose();
+    }
+    this.groundMat.dispose();
     this.renderer.dispose();
     if (el.parentNode === this.container) this.container.removeChild(el);
   }
 }
 
 export interface ParasolTreeProps {
-  /** Metal tint of the trunk and canopy. Defaults to the logo's purple. */
+  /** Colour of the trunk, the canopy and the ground line. Defaults to the logo's purple. */
   tint?: string;
-  /** Metal tint of the band under the canopy. Defaults to the logo's amber. */
+  /** Colour of the band under the canopy. Defaults to the logo's amber. */
   accent?: string;
-  /** Metal tint of the young plant. Defaults to the logo's amber. */
+  /** Colour of the young plant. Defaults to the logo's amber. */
   plant?: string;
-  /** Metal tint of the ground. Defaults to earth. */
-  ground?: string;
   /** Sway strength, 0..20. 0 holds the tree still. */
   sway?: number;
   /** How much of the frame the sculpture fills, 40..160. */
@@ -514,18 +496,17 @@ export interface ParasolTreeProps {
 }
 
 export default function ParasolTree({
-  tint = TREE_PURPLE,
+  tint = LOGO_PURPLE,
   accent = LOGO_AMBER,
   plant = LOGO_AMBER,
-  ground = GROUND_EARTH,
   sway = 4,
   sizePercent = 100,
   onFail,
 }: ParasolTreeProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const sceneRef = useRef<TreeScene | null>(null);
-  const cfgRef = useRef<SceneConfig>({ tint, accent, plant, ground, sway, sizePercent });
-  cfgRef.current = { tint, accent, plant, ground, sway, sizePercent };
+  const cfgRef = useRef<SceneConfig>({ tint, accent, plant, sway, sizePercent });
+  cfgRef.current = { tint, accent, plant, sway, sizePercent };
   const failRef = useRef(onFail);
   failRef.current = onFail;
 
@@ -559,7 +540,7 @@ export default function ParasolTree({
 
   useEffect(() => {
     sceneRef.current?.updateConfig(cfgRef.current);
-  }, [tint, accent, plant, ground, sway, sizePercent]);
+  }, [tint, accent, plant, sway, sizePercent]);
 
   return <div ref={containerRef} className="hero-tree__canvas" />;
 }

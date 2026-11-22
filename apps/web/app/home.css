@@ -5,8 +5,8 @@
    * The hero sits on the logo's cream in both themes, so the purple tree reads
    * the same everywhere. The light palette is pinned here for its text.
    */
-  --hero-cream: #fbf1e1;
-  --hero-glow: rgb(246 166 35 / 0.14);
+  --hero-cream: #fef3e2;
+  --hero-glow: rgb(252 169 33 / 0.12);
   --bg: var(--hero-cream);
   --surface: #fffaf2;
   --ink: #142029;
