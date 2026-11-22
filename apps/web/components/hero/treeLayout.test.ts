@@ -1,81 +1,78 @@
 import { describe, expect, it } from 'vitest';
 import {
-  CROWN,
+  CROWN_PIVOT,
   ENTRANCE_SECONDS,
-  SPROUT,
-  TREE_DEFAULTS,
-  TRUNK_HEIGHT,
-  canopyLeaves,
+  OUTLINES,
+  SPROUT_PIVOT,
+  STREAK_PIVOT,
+  boundsOf,
+  canopyDepth,
+  clamp,
   entranceAt,
   groundDisc,
-  leafReachX,
   sceneBounds,
-  settingsFor,
-  trunkPoint,
 } from './treeLayout';
 
 describe('Parasol tree layout', () => {
-  it('spans a canopy about two and a half times the trunk height', () => {
-    const { width } = sceneBounds(TREE_DEFAULTS);
-    expect(width / TRUNK_HEIGHT).toBeGreaterThan(2.2);
-    expect(width / TRUNK_HEIGHT).toBeLessThan(2.9);
+  it('keeps the logo proportions: a canopy far wider than the tree is tall', () => {
+    const b = sceneBounds();
+    expect(b.minY).toBe(0);
+    expect(b.width / b.height).toBeGreaterThan(1.6);
+    expect(b.width / b.height).toBeLessThan(2.1);
   });
 
-  it('keeps the young plant under the canopy and on the ground disc', () => {
-    const leaves = canopyLeaves(TREE_DEFAULTS);
-    const reachTowardSprout = Math.max(...leaves.filter((l) => Math.cos(l.around) > 0.9).map(leafReachX));
-    expect(SPROUT.x).toBeLessThan(reachTowardSprout - 0.2);
-    expect(SPROUT.x).toBeGreaterThan(trunkPoint(0).x);
-    const disc = groundDisc(TREE_DEFAULTS);
-    expect(Math.hypot(SPROUT.x - disc.x, SPROUT.z)).toBeLessThan(disc.radius);
+  it('puts the young plant under the sweep of the canopy, on the ground', () => {
+    const canopy = boundsOf(OUTLINES.canopy);
+    const sprout = boundsOf(OUTLINES.sprout);
+    expect(sprout.minY).toBe(0);
+    expect(sprout.maxY).toBeLessThan(canopy.minY);
+    expect(sprout.minX).toBeGreaterThan(boundsOf(OUTLINES.trunk).minX);
+    expect(sprout.maxX).toBeLessThan(canopy.maxX);
+    const disc = groundDisc();
+    expect(sprout.maxX).toBeLessThan(disc.x + disc.radius);
+    expect(boundsOf(OUTLINES.trunk).minX).toBeGreaterThan(disc.x - disc.radius);
   });
 
-  it('offsets each canopy row by half a step', () => {
-    const S = settingsFor(TREE_DEFAULTS);
-    const leaves = canopyLeaves(TREE_DEFAULTS);
-    expect(leaves).toHaveLength(S.leaves * S.rows);
-    const first = leaves.find((l) => l.row === 0)!;
-    const second = leaves.find((l) => l.row === 1)!;
-    expect(second.around - first.around).toBeCloseTo(Math.PI / S.leaves);
+  it('pivots each moving part where it meets the rest of the tree', () => {
+    const trunk = boundsOf(OUTLINES.trunk);
+    expect(CROWN_PIVOT.y).toBeGreaterThan(trunk.maxY - 0.05);
+    expect(CROWN_PIVOT.x).toBeGreaterThan(trunk.minX);
+    expect(STREAK_PIVOT.x).toBeCloseTo(boundsOf(OUTLINES.streak).minX, 1);
+    const sprout = boundsOf(OUTLINES.sprout);
+    expect(SPROUT_PIVOT.x).toBeGreaterThan(sprout.minX);
+    expect(SPROUT_PIVOT.x).toBeLessThan(sprout.maxX);
   });
 
-  it('opens outer rows wider, lower and longer than the top row', () => {
-    const leaves = canopyLeaves(TREE_DEFAULTS);
-    const top = leaves.find((l) => l.row === 0)!;
-    const outer = leaves.find((l) => l.row === TREE_DEFAULTS.rows - 1)!;
-    expect(outer.droop).toBeGreaterThan(top.droop);
-    expect(outer.drop).toBeLessThan(top.drop);
-    expect(outer.length).toBeGreaterThan(top.length);
+  it('makes the canopy thick over the crown and thin at the hooked tip', () => {
+    const c = boundsOf(OUTLINES.canopy);
+    expect(canopyDepth(c.minX)).toBeGreaterThan(canopyDepth(c.maxX) * 3);
+    expect(canopyDepth(c.minX + 0.1)).toBeCloseTo(canopyDepth(c.minX));
   });
 
-  it('grows the trunk from the ground to the crown', () => {
-    expect(trunkPoint(0).y).toBe(0);
-    expect(trunkPoint(1)).toEqual({ x: CROWN.x, y: CROWN.y });
-  });
-
-  it('runs the entrance in order: ground, trunk, canopy row by row, young plant last', () => {
-    const at = (s: number) => entranceAt(s, 3);
+  it('runs the entrance in order: ground, trunk, canopy, amber band, young plant last', () => {
+    const at = (s: number) => entranceAt(s);
     expect(at(0).ground).toBe(0);
     expect(at(0.5).ground).toBe(1);
     expect(at(0.5).trunk).toBeGreaterThan(0);
-    expect(at(0.5).rows[0]).toBe(0);
-    expect(at(1.2).rows[0]).toBeGreaterThan(at(1.2).rows[1]!);
-    expect(at(1.2).rows[1]).toBeGreaterThan(at(1.2).rows[2]!);
+    expect(at(0.5).canopy).toBe(0);
+    expect(at(1.2).canopy).toBeGreaterThan(0);
+    expect(at(1.2).streak).toBe(0);
+    expect(at(1.7).streak).toBeGreaterThan(0);
     expect(at(1.7).sprout).toBe(0);
     const end = at(ENTRANCE_SECONDS);
     expect(end.done).toBe(true);
-    expect([end.ground, end.trunk, end.crown, ...end.rows, end.underside, end.sprout].every((v) => v === 1)).toBe(true);
+    expect([end.ground, end.trunk, end.canopy, end.streak, end.sprout].every((v) => v === 1)).toBe(true);
   });
 
   it('skips the entrance when the visitor prefers reduced motion', () => {
-    const e = entranceAt(0, 3, true);
+    const e = entranceAt(0, true);
     expect(e.done).toBe(true);
-    expect(e.rows).toEqual([1, 1, 1]);
+    expect(e.canopy).toBe(1);
     expect(e.sprout).toBe(1);
   });
 
-  it('clamps props it cannot draw', () => {
-    expect(settingsFor({ canopyLeaves: 99, rows: 0, sway: -5 })).toMatchObject({ leaves: 18, rows: 1, sway: 0 });
-    expect(settingsFor({ canopyLeaves: Number.NaN, rows: 3, sway: 4 }).leaves).toBe(TREE_DEFAULTS.canopyLeaves);
+  it('clamps props it cannot use', () => {
+    expect(clamp(99, 0, 20, 4)).toBe(20);
+    expect(clamp(Number.NaN, 0, 20, 4)).toBe(4);
   });
 });

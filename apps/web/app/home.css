@@ -1,12 +1,30 @@
 /* Home screen layout. Tokens only. */
 
 .home-hero {
+  /*
+   * The hero sits on the logo's cream in both themes, so the purple tree reads
+   * the same everywhere. The light palette is pinned here for its text.
+   */
+  --hero-cream: #fbf1e1;
+  --hero-glow: rgb(246 166 35 / 0.14);
+  --bg: var(--hero-cream);
+  --surface: #fffaf2;
+  --ink: #142029;
+  --ink-2: #48535d;
+  --ink-3: #5f6a73;
+  --line: #e7dcc8;
+  --accent: #0d5a6b;
+  --accent-hover: #09485a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e0eef0;
+  --link: #0b5566;
+  color: var(--ink);
   margin-top: calc(-1 * var(--s-10));
   padding-block: var(--s-16) var(--s-12);
   border-bottom: 1px solid var(--line);
   background:
-    radial-gradient(60rem 30rem at 85% -10%, var(--accent-soft), transparent 70%),
-    linear-gradient(var(--bg), var(--bg));
+    radial-gradient(48rem 30rem at 78% 40%, var(--hero-glow), transparent 70%),
+    var(--hero-cream);
 }
 .home-hero__inner {
   display: grid;
