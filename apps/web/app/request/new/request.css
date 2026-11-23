@@ -98,3 +98,8 @@
 .req__buyer p {
   margin: 0;
 }
+.req__threshold-note {
+  margin: var(--s-2) 0 0;
+  padding-left: var(--s-3);
+  border-left: 2px solid var(--warn);
+}

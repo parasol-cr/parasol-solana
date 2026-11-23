@@ -219,10 +219,15 @@ describe('reference scenario replays on the demo clock (SPEC §10)', () => {
     expect(html).toContain('locked until');
     expect(html).not.toContain('Transfer confirmed');
     // E10-S4: the measurement, the threshold and the source together, and who acts.
-    expect(html).toContain('Observed 462.4 mm over 72 hours · threshold 400.0 mm · source');
+    expect(html).toContain('Trigger met');
+    expect(html).toContain('Recorded rainfall: 462.4 mm in 72 hours. Trigger threshold: 400.0 mm. Source:');
     expect(html).toContain('The operator publishes the result using public data. An arbiter signs the testnet payout.');
 
     await expectPayoutQueued(TARRAZU, id, sha('era5/tarrazu-2024.json'));
+    // CW-05: once queued, the result says what remains: the arbiter's signature, never a confirmed transfer.
+    const queued = renderToStaticMarkup(createElement(ProtectionView, { view: (await loadProtectionView(db, getEscrow(), BigInt(id), 600))!, now: await ruleNow() }));
+    expect(queued).toContain('Awaiting arbiter signature');
+    expect(queued).not.toContain('View confirmed Stellar transaction');
   });
 
   it('Nicoya: quake.magnitude_radius M ≥ 7.0 within 50 km triggers on the 5 September 2012 earthquake', async () => {

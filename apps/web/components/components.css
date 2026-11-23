@@ -515,6 +515,7 @@ html {
 }
 .ps-input {
   width: 100%;
+  min-width: 0;
   min-height: 44px;
   padding: var(--s-2) var(--s-3);
   border: 1.5px solid var(--line-strong);
@@ -754,6 +755,7 @@ code.ps-address {
   margin: 0;
 }
 .ps-stat {
+  min-width: 0;
   padding: var(--s-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -777,6 +779,10 @@ code.ps-address {
   line-height: 1.2;
   margin-top: var(--s-1) !important;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.ps-stat__value .ps-money {
+  white-space: normal;
 }
 .ps-stat__value .ps-money__value {
   font-weight: 600;
@@ -1020,6 +1026,12 @@ code.ps-address {
   color: var(--ink-2);
   font-size: var(--text-sm);
   background: var(--surface-2);
+}
+.ps-map__overlay p {
+  margin: 0;
+}
+.ps-map__overlay .ps-map__fallback-action {
+  margin-top: var(--s-3);
 }
 .ps-map .maplibregl-ctrl-attrib {
   font-size: 11px;

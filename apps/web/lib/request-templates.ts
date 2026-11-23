@@ -13,6 +13,8 @@ export type ThresholdSpec = {
   /** Shown next to the input ("mm"), or before it ("M"). */
   suffix?: string;
   prefix?: string;
+  /** One-sentence basis-risk example shown next to the threshold, when the template has one. */
+  note?: string;
   decimals: 1;
   /** Default in the stored unit. */
   default: number;
@@ -78,7 +80,7 @@ export const REQUEST_TEMPLATES: Readonly<Record<string, RequestTemplate>> = {
     paramSpecs: [
       {
         name: 'windowHours',
-        label: 'Rain window',
+        label: 'Measurement window',
         hint: 'Rain is summed over every run of this many consecutive hours in the term.',
         suffix: 'hours',
         default: 72,
@@ -87,9 +89,10 @@ export const REQUEST_TEMPLATES: Readonly<Record<string, RequestTemplate>> = {
     ],
     threshold: {
       unit: 'tenths_mm',
-      label: 'Rain threshold',
-      hint: 'Millimetres, at most one decimal (e.g. 400.0).',
+      label: 'Rainfall threshold',
+      hint: 'The amount the selected data source must record during the measurement window. Millimetres, at most one decimal (e.g. 400.0).',
       suffix: 'mm',
+      note: 'If a storm disrupts your operations but the recorded rainfall stays below the threshold, the trigger is not met.',
       decimals: 1,
       default: 4000,
       ...RAIN_LIMITS.thresholdTenths,
@@ -128,7 +131,7 @@ export const REQUEST_TEMPLATES: Readonly<Record<string, RequestTemplate>> = {
 };
 
 /**
- * Templates retired from the public catalog (E10-S1, hackathon submission). New requests are rejected and they are
+ * Templates retired from the public catalog (E10-S1). New requests are rejected and they are
  * left out of public discovery (home, Templates, selector, market). Existing requests keep reading and resolving
  * under their original terms, so the template entry above, its evaluator and its fixtures stay.
  */

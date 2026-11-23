@@ -107,7 +107,7 @@ export default function NewRequestPage() {
         templateId,
         lat: lat.trim(),
         lon: lon.trim(),
-        limit: usdc(limit, 'Limit'),
+        limit: usdc(limit, 'Payout amount'),
         maxRateBps: Number(maxRateBps),
         // Every time on this form is UTC, so the 14-day waiting rule reads the same for everyone:
         // term dates are UTC midnight, the auction end is a UTC date and time.
@@ -162,7 +162,7 @@ export default function NewRequestPage() {
         <span className="ps-eyebrow">Step 1 of 3 · List</span>
         <h1>Request protection</h1>
         <p>
-          Choose what the trigger measures and where, the limit you want paid if it fires, and the highest yearly rate
+          Choose what the trigger measures and where, the payout amount you want funded, and the highest yearly rate
           you will pay. Backers then bid in an open auction.
         </p>
       </header>
@@ -219,6 +219,7 @@ export default function NewRequestPage() {
               ))}
             </div>
           )}
+          {template?.threshold?.note && <p className="ps-field__hint req__threshold-note">{template.threshold.note}</p>}
 
           <div className="req__buyer" aria-live="polite">
             <p className="ps-field__label">Buyer wallet</p>
@@ -264,7 +265,7 @@ export default function NewRequestPage() {
 
         <Card title="Amount and auction" eyebrow="2" headingId="req-amount" className="req__card">
           <div className="ps-grid-2">
-            <Field label="Limit" hint="Test USDC paid if the trigger fires.">
+            <Field label="Payout amount" hint="The maximum gross amount you want the request to fund, in test USDC.">
               {(p) => (
                 <div className="req__affix">
                   <Input {...p} value={limit} onChange={(e) => setLimit(e.target.value)} inputMode="decimal" required />
@@ -296,7 +297,7 @@ export default function NewRequestPage() {
         </Card>
 
         <Card className="req__card" eyebrow="3">
-          <Fieldset legend="Your exposure" hint="You declare the asset and its value. Nobody verifies it in this version, and the limit cannot exceed it.">
+          <Fieldset legend="Your exposure" hint="You declare the asset and its value. Nobody verifies it in this version, and the payout amount cannot exceed it.">
             <div className="ps-grid-2">
               <Field label="What is exposed">
                 {(p) => (
@@ -346,7 +347,10 @@ export default function NewRequestPage() {
           <Button type="submit" size="lg" busy={busy} disabled={!wallet.ready}>
             {busy ? 'Submitting…' : 'Submit request'}
           </Button>
-          <p className="ps-field__hint">Test network, test USDC only. Parasol never holds your funds or keys.</p>
+          <p className="ps-field__hint">
+            Submitting locks no funds: you sign the testnet deposit on the next page. Test network, test USDC only. Parasol never holds your
+            funds or keys.
+          </p>
         </div>
       </form>
 

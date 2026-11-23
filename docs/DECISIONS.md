@@ -245,18 +245,18 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 
 ---
 
-## Hackathon submission (22 Nov 2026)
+## Vacation rental focus (22 Nov 2026)
 
-### D30. Focus the submission on short-term rentals in Costa Rica
-- **Decision:** the hackathon entry is positioned for owners and property managers of Costa Rican vacation rentals (Airbnb hosts among them). The app leads with **Explore a vacation rental scenario**, a clearly labeled guided example on the existing `rain.rolling_max` template: heavy rain can cut access and bookings while operating costs keep running. A public historical measurement is shown only when its source, location and observation window can be verified (the ERA5 cell for Liberia, Guanacaste: 213.9 mm in 72 h, October 2017). Tarrazú stays as a separately labeled historical rainfall case for the market evidence.
-- **Why:** a judge and Trustless Work co-founder recommended Costa Rican real estate; vacation rentals give a concrete buyer, exposure and cash-flow problem. This is the initial market hypothesis.
+### D30. Focus the first use case on short-term rentals in Costa Rica
+- **Decision:** the first use case is positioned for owners and property managers of Costa Rican vacation rentals (Airbnb hosts among them). The app leads with **Explore a vacation rental scenario**, a clearly labeled guided example on the existing `rain.rolling_max` template: heavy rain can cut access and bookings while operating costs keep running. A public historical measurement is shown only when its source, location and observation window can be verified (the ERA5 cell for Liberia, Guanacaste: 213.9 mm in 72 h, October 2017). Tarrazú stays as a separately labeled historical rainfall case for the market evidence.
+- **Why:** a Trustless Work co-founder recommended Costa Rican real estate; vacation rentals give a concrete buyer, exposure and cash-flow problem. This is the initial market hypothesis.
 - **Alternatives rejected:** leading with agriculture or earthquakes; inventing a rental loss; promising reimbursement for cancellations; implying a booking-platform integration or partnership.
 - **Trade-off:** one event and one evaluator; the trigger measures rainfall and can fire without a booking loss or miss a real interruption. The threshold shows the mechanism, not commercial suitability or pricing.
 - **Revisit when:** hosts and property managers confirm which disruptions create cash-flow gaps and which measurable triggers track them.
 
 ### D31. Retire earthquakes from the public catalog
-- **Decision:** `quake.magnitude_radius` and the Nicoya example leave the public flow (home, Templates, the request selector, market filters, list and map, judge materials). The server rejects new earthquake requests. Existing earthquake requests stay readable and resolve and settle under their original terms; evaluator code, fixtures and tests stay for compatibility. Two templates are open: `rain.rolling_max` and `wildfire.perimeter`.
-- **Why:** the submission should make the first use case obvious while honouring existing request state.
+- **Decision:** `quake.magnitude_radius` and the Nicoya example leave the public flow (home, Templates, the request selector, market filters, list and map, demo materials). The server rejects new earthquake requests. Existing earthquake requests stay readable and resolve and settle under their original terms; evaluator code, fixtures and tests stay for compatibility. Two templates are open: `rain.rolling_max` and `wildfire.perimeter`.
+- **Why:** the demo should make the first use case obvious while honouring existing request state.
 - **Alternatives rejected:** hiding only the selector while new requests stay possible; deleting legacy data; creating a third evaluator only to fill the slot.
 - **Trade-off:** old earthquake links still open by id, outside public discovery.
 - **Revisit when:** the team validates a new peril for the chosen buyers, with test coverage and reliable source data.

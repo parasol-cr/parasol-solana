@@ -65,7 +65,7 @@ export default function WalletPage() {
           <div>
             <h2>Connect and get test funds</h2>
             <p>
-              Connect Varial, then press <strong>Get test funds</strong>. Parasol asks the test network&apos;s Friendbot for test XLM,
+              Press <strong>Connect wallet</strong>, then <strong>Get test funds</strong>. Parasol asks the test network&apos;s Friendbot for test XLM,
               prepares one transaction that adds test USDC to your wallet and swaps test XLM for it, and you approve it once in
               Varial.
             </p>
