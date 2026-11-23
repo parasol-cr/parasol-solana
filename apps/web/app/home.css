@@ -19,6 +19,9 @@
   --mark-w: min(var(--mark-artwork-w), calc(2 * (75cqw - var(--copy-x) - var(--copy-w) - var(--s-4))));
   /* Sizes use cqw: the hero's own width without the scrollbar, as the reference canvas measures it. */
   container-type: inline-size;
+  /* The approved reference names Inter but loads no webfont, so browsers render it in the system UI face (Segoe UI on
+     Windows, SF on Apple). That face is what was approved: the hero uses the same stack so the headline fits as there. */
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   margin-top: calc(-1 * var(--s-10));
   background: var(--hero-bg);
   color: var(--hero-ink);
@@ -70,9 +73,9 @@
   color: var(--hero-ink);
 }
 .home-hero__title {
-  /* The approved reference sets the hero headline in Inter (the body face), which keeps "Cover what matters." on one
-     line in the copy column; Montserrat is wider and wrapped it to four lines, pushing the note and the mark down. */
-  font-family: var(--font-sans);
+  /* The hero's face (see .home-hero) keeps "Cover what matters." on one line in the copy column, as in the reference;
+     Montserrat and the Inter webfont are wider and wrap it, pushing the note and the mark down. */
+  font-family: inherit;
   margin: 14px 0 18px;
   width: 100%;
   text-wrap: wrap;
@@ -98,6 +101,7 @@
 .home-hero .home-hero__cta {
   border-radius: 10px;
   padding: 13px 20px;
+  font-weight: 700;
   font-size: 17px;
   line-height: 1.55;
 }
