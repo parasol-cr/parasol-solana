@@ -4,9 +4,13 @@ import type { Db } from '@parasol/db';
 import { createRequest } from '@parasol/db';
 import { openPgliteDb } from '@parasol/db/pglite';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import VacationRentalScenario from '../app/scenarios/vacation-rental/page';
 import { rentalMeasurement, tarrazuReplay } from '../lib/rental-scenario';
+
+// Pages read the visitor's view (D34) from a cookie; these tests choose it.
+const view = vi.hoisted(() => ({ mode: 'test' as 'test' | 'commercial' }));
+vi.mock('../lib/view-mode-server', () => ({ getViewMode: async () => view.mode }));
 
 let db: Db;
 let client: PGlite;
@@ -62,5 +66,16 @@ describe('/scenarios/vacation-rental', () => {
     expect(html).toContain('The operator publishes the result using public data. An arbiter signs the testnet payout.');
     expect(html).toContain('Separate historical rainfall case');
     expect(html).toContain('No historical replay is configured on this deployment.');
+  });
+
+  it('leaves test-network wording out of the commercial view (D34)', async () => {
+    view.mode = 'commercial';
+    try {
+      const html = renderToStaticMarkup(await VacationRentalScenario());
+      expect(html).toContain('An arbiter signs the payout.');
+      expect(html).not.toMatch(/test network|testnet|test USDC/i);
+    } finally {
+      view.mode = 'test';
+    }
   });
 });

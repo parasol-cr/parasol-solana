@@ -1226,3 +1226,49 @@ a.ps-card:hover,
 .home-item:focus-within {
   border-color: var(--accent);
 }
+
+/* The Commercial / Test view switch (D34), on the dark header bar: a small pill with two options. */
+.ps-viewtoggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 3px;
+  border: 1px solid rgb(255 244 226 / 0.28);
+  border-radius: var(--radius-pill);
+}
+.ps-viewtoggle label {
+  position: relative;
+}
+.ps-viewtoggle input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ps-viewtoggle input + span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: rgb(255 244 226 / 0.78);
+  transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
+}
+.ps-viewtoggle label:hover input + span {
+  color: var(--brand-cream);
+}
+.ps-viewtoggle input:checked + span {
+  background: var(--brand-cream);
+  color: var(--brand-aubergine);
+}
+.ps-viewtoggle input:focus-visible + span {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.ps-viewtoggle[aria-busy='true'] {
+  opacity: 0.7;
+}

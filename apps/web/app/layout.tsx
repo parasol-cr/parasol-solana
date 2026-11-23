@@ -10,6 +10,8 @@ import { RevealOnScroll } from '../components/RevealOnScroll';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { WalletProvider } from '../components/wallet/WalletProvider';
+import { ViewModeProvider } from '../components/view/ViewMode';
+import { getViewMode } from '../lib/view-mode-server';
 import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
@@ -32,23 +34,27 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Commercial or test view (D34), chosen per visitor; the demo clock and every test tool only exist in the test view.
+  const view = await getViewMode();
   return (
-    <html lang="en">
+    <html lang="en" data-view={view}>
       <body>
         <AmbientWeather />
         <RevealOnScroll />
+        <ViewModeProvider initial={view}>
         <WalletProvider>
           <a href="#main" className="ps-skip">
             Skip to content
           </a>
-          <DemoClock />
-          <SiteHeader />
+          {view === 'test' ? <DemoClock /> : null}
+          <SiteHeader view={view} />
           <div id="main" className="ps-main" tabIndex={-1}>
             {children}
           </div>
-          <SiteFooter />
+          <SiteFooter view={view} />
         </WalletProvider>
+        </ViewModeProvider>
       </body>
     </html>
   );

@@ -149,7 +149,21 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
 const day = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
 const micro = (v: number) => (v / 1_000_000).toFixed(4);
 
-export function ProtectionView({ view, now, evidence = null }: { view: View; now: number; evidence?: Evidence | null }) {
+export function ProtectionView({
+  view,
+  now,
+  evidence = null,
+  sample = false,
+  testView = false,
+}: {
+  view: View;
+  now: number;
+  evidence?: Evidence | null;
+  /** A sample protection from the test view's sample market (D34): read-only, not on the Stellar network. */
+  sample?: boolean;
+  /** The visitor is in the test view (D34): REPLAY marks and operator links show. */
+  testView?: boolean;
+}) {
   const { request, protection, shares, source, deposit, disputeWindowEndsAt, arbiterActions, disputes } = view;
   const windowOpen = disputeWindowEndsAt !== undefined && now < disputeWindowEndsAt;
   const o = protection.outcome;
@@ -195,11 +209,12 @@ export function ProtectionView({ view, now, evidence = null }: { view: View; now
             {tb.label}
           </Badge>
           <StatusPill status={protection.status} label={STATUS_TEXT[protection.status]} />
-          {request.replay ? (
+          {request.replay && testView ? (
             <Badge tone="warn" glyph="clock">
               REPLAY
             </Badge>
           ) : null}
+          {sample ? <Badge tone="neutral">Sample</Badge> : null}
         </div>
         <h1 className="pv-head__title">
           {KIND[request.exposure.kind] ?? request.exposure.kind} protection <span className="pv-head__id">#{id}</span>
@@ -244,7 +259,7 @@ export function ProtectionView({ view, now, evidence = null }: { view: View; now
       <div className="pv-grid">
         <div className="pv-main">
           <Card title="Outcome and evidence" eyebrow="Published from public data · signed by the arbiter" headingId="outcome">
-            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the testnet payout.</p>
+            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the {testView ? 'testnet ' : ''}payout.</p>
             {info ? <p className="pv-question">{info.question}</p> : null}
             {termsLine(request.templateId, request.params, request.threshold) ? (
               <p className="pv-question">Terms: {termsLine(request.templateId, request.params, request.threshold)}</p>
@@ -427,9 +442,11 @@ export function ProtectionView({ view, now, evidence = null }: { view: View; now
                   </li>
                 ))}
               </ul>
-              <Link href="/ops/arbiter" className="pv-small">
-                Open the arbiter panel →
-              </Link>
+              {testView && !sample ? (
+                <Link href="/ops/arbiter" className="pv-small">
+                  Open the arbiter panel →
+                </Link>
+              ) : null}
             </Card>
           )}
         </aside>

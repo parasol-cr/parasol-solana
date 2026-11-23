@@ -208,7 +208,7 @@ describe('reference scenario replays on the demo clock (SPEC §10)', () => {
 
     // The protection page shows the terms and the observed value in millimetres.
     const view = await loadProtectionView(db, getEscrow(), BigInt(id), 600);
-    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow() }));
+    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow(), testView: true }));
     expect(html).toContain('462.4 mm');
     expect(html).toContain('≥ 400.0 mm in any 72 h window');
     // E10-S3: price from clearing at six decimals, 100 filled vs 120 offered, the marginal bid's rest locked, and
@@ -241,7 +241,7 @@ describe('reference scenario replays on the demo clock (SPEC §10)', () => {
     expect(posted.body.sourceUrl).toMatch(/^https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/query\?/);
 
     const view = await loadProtectionView(db, getEscrow(), BigInt(id), 600);
-    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow() }));
+    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow(), testView: true }));
     expect(html).toContain('M7.6');
     expect(html).toContain('M7.0 or stronger within 50 km');
 
