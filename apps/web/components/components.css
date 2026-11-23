@@ -1424,3 +1424,66 @@ html[data-lang='es']:not([data-lang-ready]) body {
     flex-wrap: nowrap;
   }
 }
+
+/* Tables fit their box: cells wrap, and in a narrow box each row becomes a labelled block instead of scrolling sideways. */
+.ps-cell-label {
+  display: none;
+}
+.rq-table-wrap,
+.pv-table-wrap,
+.pc-table-wrap,
+.ops-table-wrap {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .rq-book thead,
+  .pv-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .rq-book,
+  .rq-book tbody,
+  .rq-book tr,
+  .pv-table,
+  .pv-table tbody,
+  .pv-table tr {
+    display: block;
+  }
+  .rq-book tr,
+  .pv-table tr {
+    padding-block: var(--s-3);
+    border-bottom: 1px solid var(--line);
+  }
+  .rq-book tr:last-child,
+  .pv-table tr:last-child {
+    border-bottom: 0;
+  }
+  .rq-book td,
+  .pv-table td {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s-1) var(--s-3);
+    padding: var(--s-1) var(--s-2);
+    border-bottom: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .rq-book .rq-depth__bar {
+    flex-basis: 100%;
+    max-width: 100%;
+    margin-top: 2px;
+  }
+  .ps-cell-label {
+    display: inline;
+    font-size: var(--text-xs);
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--ink-2);
+  }
+}

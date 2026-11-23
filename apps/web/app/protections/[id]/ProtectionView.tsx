@@ -424,9 +424,12 @@ export function ProtectionView({
                   {shares.map((s) => (
                     <tr key={s.bidId.toString()}>
                       <td>
+                        <span className="ps-cell-label">Backer</span>
                         <Address value={s.backer} kind="account" />
                       </td>
                       <td className="pv-num">
+                        <span className="ps-cell-label">Filled / offered</span>
+                        <span>
                         <Money value={s.amount} maxFraction={6} />
                         {s.offered !== undefined && s.offered !== s.amount ? (
                           <span className="pv-locked">
@@ -434,10 +437,12 @@ export function ProtectionView({
                             {settled ? 'went back to the backer at settlement' : 'locked until settlement'}
                           </span>
                         ) : null}
+                        </span>
                       </td>
-                      <td>{s.escrow ? <EscrowLink id={s.escrow.contractId} /> : '—'}</td>
-                      <td>{s.escrow ? <EscrowPill status={s.escrow.status} /> : 'no escrow recorded'}</td>
+                      <td><span className="ps-cell-label">Escrow</span>{s.escrow ? <EscrowLink id={s.escrow.contractId} /> : '—'}</td>
+                      <td><span className="ps-cell-label">State</span>{s.escrow ? <EscrowPill status={s.escrow.status} /> : 'no escrow recorded'}</td>
                       <td>
+                        <span className="ps-cell-label">Payouts</span>
                         <Payouts share={s} buyer={request.buyer} transfer={transferFor(s.escrow?.contractId, arbiterActions)} />
                       </td>
                     </tr>

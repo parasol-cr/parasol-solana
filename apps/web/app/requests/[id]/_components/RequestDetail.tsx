@@ -447,16 +447,20 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                     {book.rows.map((b) => (
                       <tr key={b.id} className={b.fill > 0n ? 'is-in' : 'is-out'}>
                         <td>
+                          <span className="ps-cell-label">Rate</span>
                           <Rate bps={b.rateBps} suffix={null} />
                         </td>
                         <td className="rq-num rq-depth">
+                          <span className="ps-cell-label">Capacity</span>
                           <Money value={b.capacity} maxFraction={0} />
                           <span className="rq-depth__bar" style={{ width: `${b.width}%` }} aria-hidden="true" />
                         </td>
                         <td className="rq-num rq-hide-sm">
+                          <span className="ps-cell-label">Cumulative</span>
                           <Money value={b.cumulative.toString()} maxFraction={0} unit={null} />
                         </td>
                         <td>
+                          <span className="ps-cell-label">Backer</span>
                           <Address value={b.backer} kind="account" />
                         </td>
                         <td>

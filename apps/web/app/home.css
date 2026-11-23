@@ -225,6 +225,7 @@
 }
 .home-market__body {
   display: grid;
+  grid-template-columns: minmax(0, 1fr); /* never as wide as its content: an open table must not widen the page */
   gap: var(--s-5);
 }
 .home-market__map {
@@ -232,7 +233,7 @@
 }
 @media (min-width: 960px) {
   .home-market__body {
-    grid-template-columns: 1.35fr 1fr;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
     align-items: start;
   }
   .home-market__mapcol {

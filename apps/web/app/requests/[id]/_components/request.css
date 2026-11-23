@@ -148,7 +148,6 @@
 .rq-book td {
   padding: var(--s-3) var(--s-2);
   border-bottom: 1px solid var(--line);
-  white-space: nowrap;
 }
 .rq-book tr:last-child td {
   border-bottom: 0;
