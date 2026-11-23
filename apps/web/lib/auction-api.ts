@@ -48,6 +48,7 @@ import {
 import { z } from 'zod';
 import { logEvent } from './log';
 import { marketConfig, operatorWalletProblem } from './market-config';
+import { formatScaled } from './units';
 import { toJson as requestJson, type ApiResult } from './requests-api';
 
 const MICRO = 1_000_000;
@@ -281,7 +282,7 @@ const bidBody = z
   .strict();
 
 function plainBidRule(message: string, r: ProtectionRequestRecord): string {
-  if (message === 'rate above buyer maximum') return `The rate cannot be above the buyer's maximum of ${r.maxRateBps} bps a year.`;
+  if (message === 'rate above buyer maximum') return `The rate cannot be above the buyer's maximum of ${formatScaled(BigInt(r.maxRateBps), 2)} % a year.`;
   if (message === 'auction closed') return 'The auction has ended; no more bids are accepted.';
   if (message === 'capacity must be positive') return 'The capacity must be more than zero.';
   if (message === 'rate must be a positive integer') return 'The rate must be a whole number of basis points above zero.';
