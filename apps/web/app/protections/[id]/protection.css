@@ -339,3 +339,8 @@
   color: var(--ink-2);
   white-space: normal;
 }
+
+/* Maps fill the box their page gives them (the shared minimum made them overlap what follows). */
+.pv-map .ps-map {
+  min-height: 0;
+}

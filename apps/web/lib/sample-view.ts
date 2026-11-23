@@ -3,7 +3,8 @@
 import { listMarketApi } from './market-api';
 import { listOpenRequestsApi, type ApiResult } from './requests-api';
 import type { EscrowPort } from '@parasol/core';
-import type { Db } from '@parasol/db';
+import { getEscrow as getEscrowRecord, listRequestsByStatus, type Db } from '@parasol/db';
+import { isRetiredTemplate } from './request-templates';
 import { getSampleMarket, isSampleId } from './sample-market';
 
 type Listed = Record<string, unknown>;
@@ -40,4 +41,14 @@ export async function dbForRequest(
   if (view !== 'test') return undefined;
   const { db, escrow } = await getSampleMarket();
   return { db, escrow, sample: true };
+}
+
+/** A real request anyone can bid on now (deposit funded, auction running), for the link on sample pages. */
+export async function realRequestOpenForBids(db: Db, now: number): Promise<string | undefined> {
+  const open = (await listRequestsByStatus(db, 'open')).filter((r) => !isRetiredTemplate(r.templateId) && r.auctionEnd > now);
+  for (const r of open.sort((a, b) => b.auctionEnd - a.auctionEnd)) {
+    const deposit = r.depositEscrowId ? await getEscrowRecord(db, r.depositEscrowId) : undefined;
+    if (deposit?.status === 'funded') return r.id.toString();
+  }
+  return undefined;
 }

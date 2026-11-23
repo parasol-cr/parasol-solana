@@ -117,7 +117,7 @@ const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 
 /** While the auction is open the book refreshes on its own; funded bids from other backers appear without a reload. */
 const POLL_MS = 5_000;
 
-export function RequestDetail({ initial, history = null, brief = null }: { initial: RequestDetailData; history?: HistoryView | null; brief?: ReactNode }) {
+export function RequestDetail({ initial, history = null, brief = null, realOpenId }: { initial: RequestDetailData; history?: HistoryView | null; brief?: ReactNode; realOpenId?: string }) {
   const sample = initial.sample === true;
   const testView = useIsTestView();
   const [data, setData] = useState(initial);
@@ -553,7 +553,14 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
             {sample ? (
               <Callout tone="info" title="Sample listing.">
                 This request is part of the test view's sample market: it shows how the app looks with real activity. It is
-                not on the Stellar network, so bids and actions are off here. Open a real request to try them.
+                not on the Stellar network, so bids and actions are off here.{' '}
+                {realOpenId ? (
+                  <Link href={`/requests/${realOpenId}`}>Place a real bid on request #{realOpenId}</Link>
+                ) : (
+                  <>
+                    No real auction is open right now: <Link href="/request/new">open a real request</Link> to try the full flow.
+                  </>
+                )}
               </Callout>
             ) : (
             <>

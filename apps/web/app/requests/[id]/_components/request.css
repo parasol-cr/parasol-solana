@@ -428,3 +428,7 @@ li:not(.is-done):not(.is-current) .rq-steps__label {
   max-width: 68ch;
   line-height: 1.6;
 }
+
+.rq-map .ps-map {
+  min-height: 0;
+}
