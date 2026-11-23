@@ -11,7 +11,8 @@ import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { WalletProvider } from '../components/wallet/WalletProvider';
 import { ViewModeProvider } from '../components/view/ViewMode';
-import { getViewMode } from '../lib/view-mode-server';
+import { LanguageProvider } from '../components/i18n/Language';
+import { getLang, getViewMode } from '../lib/view-mode-server';
 import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
@@ -37,9 +38,12 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: { children: ReactNode }) {
   // Commercial or test view (D34), chosen per visitor; the demo clock and every test tool only exist in the test view.
   const view = await getViewMode();
+  // Spanish is applied on the client (E14); data-lang hides the page until then so no English flashes.
+  const lang = await getLang();
   return (
-    <html lang="en" data-view={view}>
+    <html lang="en" data-view={view} data-lang={lang}>
       <body>
+        <LanguageProvider initial={lang}>
         <AmbientWeather />
         <RevealOnScroll />
         <ViewModeProvider initial={view}>
@@ -55,6 +59,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <SiteFooter view={view} />
         </WalletProvider>
         </ViewModeProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

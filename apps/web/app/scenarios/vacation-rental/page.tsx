@@ -79,7 +79,7 @@ export default async function VacationRentalScenario() {
           </div>
           <div>
             <dt>Settlement</dt>
-            <dd>The operator publishes the result using public data. An arbiter signs the {test ? 'testnet ' : ''}payout.</dd>
+            <dd>The operator publishes the result using public data. An arbiter signs the {test ? 'testnet payout.' : 'payout.'}</dd>
           </div>
           <div>
             <dt>Basis risk</dt>
@@ -206,10 +206,14 @@ export default async function VacationRentalScenario() {
                 </dd>
               </div>
             </dl>
-            <p className="scn__links">
-              <Link href={`/requests/${replay.id}`}>Open the request and its bids</Link> ·{' '}
-              <Link href={`/protections/${replay.id}`}>Open the protection, evidence and settlement state</Link>
-            </p>
+            <ul className="scn__links">
+              <li>
+                <Link href={`/requests/${replay.id}`}>Open the request and its bids</Link>
+              </li>
+              <li>
+                <Link href={`/protections/${replay.id}`}>Open the protection, evidence and settlement state</Link>
+              </li>
+            </ul>
           </div>
         ) : (
           <Callout tone="warn" title="The historical replay is not available here.">

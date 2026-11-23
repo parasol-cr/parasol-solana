@@ -320,7 +320,7 @@ export function ProtectionView({
       <div className="pv-grid">
         <div className="pv-main">
           <Card title="Outcome and evidence" eyebrow="Published from public data · signed by the arbiter" headingId="outcome">
-            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the {testView ? 'testnet ' : ''}payout.</p>
+            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the {testView ? 'testnet payout.' : 'payout.'}</p>
             {info ? <p className="pv-question">{info.question}</p> : null}
             {termsLine(request.templateId, request.params, request.threshold) ? (
               <p className="pv-question">Terms: {termsLine(request.templateId, request.params, request.threshold)}</p>

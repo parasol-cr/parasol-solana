@@ -1,6 +1,7 @@
 // Request detail / bid screen (SPEC §9 screen 3; E1-S2, E1-S3). Data comes from the same function as
 // GET /api/requests/:id; the client component refreshes through that route after each action.
 import { Suspense } from 'react';
+import { Streamed } from '../../../components/i18n/Language';
 import { notFound } from 'next/navigation';
 import { getRequestDetailApi, parseId } from '../../../lib/auction-api';
 import { getDb } from '../../../lib/db';
@@ -30,8 +31,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const history = historyForRequest(hr);
   // The risk brief (E8) streams in on its own so an AI call never delays the bid screen.
   const brief = (
-    <Suspense fallback={<RiskBriefLoading />}>
-      <RiskBrief id={id} request={hr} sample={source.sample} />
+    <Suspense fallback={<Streamed><RiskBriefLoading /></Streamed>}>
+      <Streamed><RiskBrief id={id} request={hr} sample={source.sample} /></Streamed>
     </Suspense>
   );
   return <RequestDetail initial={initial} history={history} brief={brief} realOpenId={realOpenId} />;

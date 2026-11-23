@@ -17,7 +17,7 @@ export function SiteFooter({ view }: { view: ViewMode }) {
           <p className="ps-footer__promise">
             Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows
             on {test ? 'the Stellar test network' : 'Stellar'}. The operator publishes the result using public data. An
-            arbiter signs the {test ? 'testnet ' : ''}payout.
+            arbiter signs the {test ? 'testnet payout.' : 'payout.'}
           </p>
         </div>
         <div>
