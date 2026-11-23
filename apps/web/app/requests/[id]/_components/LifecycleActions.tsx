@@ -4,6 +4,8 @@
 // signed-in wallet is the backer or the buyer; these buttons only show where that is likely.
 import { Button } from '../../../../components/Button';
 import { Callout } from '../../../../components/Callout';
+import { useLang } from '../../../../components/i18n/Language';
+import { toSpanish } from '../../../../lib/i18n/translate';
 
 type Props = {
   base: string; // `/api/requests/:id`
@@ -12,6 +14,8 @@ type Props = {
   auctionOpen: boolean;
   cleared: boolean;
   bids: { id: string; backer: string }[]; // backer is anonymised by the server
+  /** A deposit was really locked (in escrow now, or released since); false when it was never signed. */
+  depositFunded: boolean;
   walletAddress: string;
   busy: boolean;
   run: (label: string, fn: () => Promise<string>) => Promise<void>;
@@ -29,11 +33,16 @@ async function send<T>(url: string, method: 'POST' | 'DELETE'): Promise<T> {
 
 const tx = (hash: string | null) => (hash ? ` (tx ${hash})` : '');
 
-export function LifecycleActions({ base, status, buyer, auctionOpen, cleared, bids, walletAddress, busy, run }: Props) {
+export function LifecycleActions({ base, status, buyer, auctionOpen, cleared, bids, depositFunded, walletAddress, busy, run }: Props) {
+  // The browser's own confirm dialog is outside the page, so its text is translated here.
+  const lang = useLang();
+  const tr = (text: string) => (lang === 'es' ? toSpanish(text) : text);
   if (status === 'cancelled') {
     return (
       <Callout tone="info" title="Request cancelled.">
-        The buyer cancelled this request before any bid; the deposit went back to the buyer.
+        {depositFunded
+          ? 'The buyer cancelled this request before any bid; the deposit went back to the buyer.'
+          : 'The buyer cancelled this request before any deposit was made. No funds moved.'}
       </Callout>
     );
   }
@@ -44,7 +53,7 @@ export function LifecycleActions({ base, status, buyer, auctionOpen, cleared, bi
   if (mine.length === 0 && !canCancel) return null;
 
   function withdraw(bidId: string) {
-    if (!window.confirm(`Withdraw bid #${bidId}? Its escrow is released back to your wallet and the bid leaves the book.`)) return;
+    if (!window.confirm(tr(`Withdraw bid #${bidId}? Its escrow is released back to your wallet and the bid leaves the book.`))) return;
     void run('Withdrawing the bid', async () => {
       const res = await send<{ txHash: string | null }>(`${base}/bids/${bidId}`, 'DELETE');
       return `Bid #${bidId} withdrawn; its escrow was released to you${tx(res.txHash)}.`;
@@ -52,10 +61,10 @@ export function LifecycleActions({ base, status, buyer, auctionOpen, cleared, bi
   }
 
   function cancel() {
-    if (!window.confirm('Cancel this request? The deposit escrow is released back to you and no one can bid any more.')) return;
+    if (!window.confirm(tr(depositFunded ? 'Cancel this request? Your deposit is released back to you and no one can bid any more.' : 'Cancel this request? No deposit was made, so no funds move.'))) return;
     void run('Cancelling the request', async () => {
       const res = await send<{ txHash: string | null }>(`${base}/cancel`, 'POST');
-      return `Request cancelled; the deposit was released to you${tx(res.txHash)}.`;
+      return res.txHash ? `Request cancelled; the deposit was released to you${tx(res.txHash)}.` : 'Request cancelled. No deposit had been made, so no funds moved.';
     });
   }
 
@@ -72,7 +81,7 @@ export function LifecycleActions({ base, status, buyer, auctionOpen, cleared, bi
           <Button variant="danger" onClick={cancel} disabled={busy}>
             Cancel request
           </Button>
-          <p className="rq-small">Possible only before the first bid; the deposit comes back whole.</p>
+          <p className="rq-small">{depositFunded ? 'Possible only before the first bid; the deposit comes back whole.' : 'You have not made a deposit, so cancelling moves no funds.'}</p>
         </>
       ) : null}
     </div>

@@ -177,6 +177,9 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
             Buyers set a limit and the highest yearly rate they will pay. Backers bid; the auction clears at one public
             price.
           </p>
+          <p>
+            <Link href="/back">How to back a request</Link>
+          </p>
         </div>
         <fieldset className="ps-segmented" aria-label="Filter by template">
           {[{ id: 'all', label: 'All' }, ...TEMPLATES].map((t) => (
@@ -294,7 +297,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
             <section className="home-replays" aria-labelledby="historical-replays">
               <h3 id="historical-replays">Historical replays</h3>
               <p className="ps-muted">
-                Past events run on the Stellar test network under a demo clock, against recorded public data. They show how an
+                {mode === 'test' ? 'Past events run on the Stellar test network under a demo clock, against recorded public data.' : 'Past events, run against recorded public data.'} They show how an
                 auction clears and settles.
               </p>
               {replays.length > 0 ? (

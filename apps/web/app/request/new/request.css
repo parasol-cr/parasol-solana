@@ -24,6 +24,7 @@
   margin-bottom: 0;
 }
 .req__mono {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }
@@ -31,8 +32,8 @@
   margin: 0;
 }
 .req__map {
-  height: 300px;
-  margin: var(--s-2) 0 var(--s-4);
+  height: 320px; /* the map's own minimum; less made it overlap the fields below */
+  margin: var(--s-2) 0 var(--s-5);
 }
 .req__map .ps-map__canvas {
   cursor: crosshair;

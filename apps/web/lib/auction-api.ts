@@ -47,7 +47,7 @@ import {
 } from '@parasol/db';
 import { z } from 'zod';
 import { logEvent } from './log';
-import { marketConfig } from './market-config';
+import { marketConfig, operatorWalletProblem } from './market-config';
 import { toJson as requestJson, type ApiResult } from './requests-api';
 
 const MICRO = 1_000_000;
@@ -220,6 +220,8 @@ export async function prepareDepositApi(db: Db, escrow: EscrowPort, id: bigint, 
     const r = await getRequest(tx, id);
     if (!r) return notFound('Request');
     if (p.data.from !== r.buyer) return bad('Only the buyer who created this request can fund its deposit.');
+    const operator = operatorWalletProblem(r.buyer);
+    if (operator) return bad(operator);
     if (r.status !== 'open') return bad(`This request is ${r.status}; its deposit can no longer be funded.`);
     if (nowSeconds >= r.auctionEnd) return bad('The auction has ended; the deposit can no longer be funded.');
     let record = r.depositEscrowId ? await getEscrowRecord(tx, r.depositEscrowId) : undefined;
@@ -305,6 +307,8 @@ export async function placeBidApi(db: Db, escrow: EscrowPort, id: bigint, json: 
       return bad(plainBidRule((e as Error).message, r));
     }
     if (b.backer === r.buyer) return bad('The buyer cannot back their own request.');
+    const operator = operatorWalletProblem(b.backer);
+    if (operator) return bad(operator);
     const deposit = r.depositEscrowId ? await getEscrowRecord(tx, r.depositEscrowId) : undefined;
     if (deposit?.status !== 'funded') return bad("The auction opens once the buyer's deposit is funded.");
 

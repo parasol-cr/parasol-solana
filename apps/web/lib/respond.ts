@@ -7,6 +7,12 @@ export async function respond(tag: string, run: () => Promise<ApiResult>): Promi
     return Response.json(body, { status });
   } catch (e) {
     console.error(`[${tag}]`, e);
+    if (e instanceof Error && e.message.startsWith('Trustless Work')) {
+      return Response.json(
+        { error: 'The escrow service did not accept this step. Check that your wallet holds enough USDC for the amount, then try again.' },
+        { status: 502 },
+      );
+    }
     return Response.json({ error: 'Something went wrong on the server. Please try again.' }, { status: 500 });
   }
 }

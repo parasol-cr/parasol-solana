@@ -1,0 +1,21 @@
+# Text files are stored with LF in the repository; the checkout follows each person's git settings.
+* text=auto
+
+# Lockfiles are text.
+pnpm-lock.yaml text linguist-generated
+
+# Binary: never normalise line endings.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.webp binary
+*.avif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.pdf binary
+*.wasm binary

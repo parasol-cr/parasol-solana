@@ -102,7 +102,7 @@ describe('POST /api/requests', () => {
   it('rejects an unknown template with 400', async () => {
     const res = await post(validBody({ templateId: 'hail.size' }));
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toBe('Unknown template "hail.size".');
+    expect((await res.json()).error).toBe('Unknown template.');
   });
 
   it("rejects stacking past the declared value with the same wallet's open requests within 100 m", async () => {
@@ -187,7 +187,7 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
   it('rejects a new earthquake request over HTTP: the template is retired (E10-S1)', async () => {
     const res = await post(quakeBody());
     expect(res.status).toBe(400);
-    expect((await res.json()).error).toMatch(/quake.magnitude_radius" is retired for new requests/);
+    expect((await res.json()).error).toMatch(/template is retired for new requests/);
     expect(await (await GET()).json()).toEqual({ requests: [] });
   });
 
@@ -221,8 +221,8 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     ['rain with a fractional window', () => rainBody({ params: { windowHours: 71.5 } }), /params\.windowHours must be a whole number of hours/],
     ['quake with a rain parameter', () => quakeBody({ params: { windowHours: 72 } }), /params/],
     ['quake with a radius too large', () => quakeBody({ params: { radiusKm: 5000 } }), /params\.radiusKm must be at most 300/],
-    ['wildfire with a threshold', () => validBody({ threshold: 10 }), /threshold is not used by wildfire\.perimeter/],
-    ['wildfire with params', () => validBody({ params: { radiusM: 5000 } }), /params cannot be set for wildfire\.perimeter/],
+    ['wildfire with a threshold', () => validBody({ threshold: 10 }), /threshold is not used for wildfire/],
+    ['wildfire with params', () => validBody({ params: { radiusM: 5000 } }), /params cannot be set for wildfire/],
   ])('rejects wrong params: %s', async (_name, body, message) => {
     const res = await (_name.startsWith('quake') ? legacy(body()) : post(body()));
     expect(res.status).toBe(400);

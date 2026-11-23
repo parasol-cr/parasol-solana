@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { accessConfig, attestationHash, verifyStellarSignature } from './config';
 import { logEvent } from './log';
+import { operatorWalletProblem } from './market-config';
 import { isRetiredTemplate, OPEN_REQUEST_TEMPLATES, QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
 
@@ -85,8 +86,8 @@ const TERMS: Record<string, z.ZodType<{ threshold?: number; params?: Record<stri
   // Fixed parameters (D7 anti-manipulation defaults) and no threshold: the comparator is "intersects".
   'wildfire.perimeter': z
     .object({
-      threshold: z.undefined('is not used by wildfire.perimeter: the trigger is the perimeter reaching the circle'),
-      params: z.undefined('cannot be set for wildfire.perimeter: its radius, minimum area and ignition distance are fixed'),
+      threshold: z.undefined('is not used for wildfire: the trigger is the perimeter reaching the circle'),
+      params: z.undefined('cannot be set for wildfire: its radius, minimum area and ignition distance are fixed'),
     })
     .strict(),
   'rain.rolling_max': z
@@ -126,7 +127,7 @@ const badRequest = (error: string, issues?: { path: string; message: string }[])
 
 // Core rule messages, said in plain words for the buyer.
 function plainRule(templateId: string, message: string): string {
-  if (message.startsWith('unknown template')) return `Unknown template "${templateId}".`;
+  if (message.startsWith('unknown template')) return "Unknown template.";
   if (message === 'term must be positive') return 'The term must end after it starts.';
   const wait = /^term must start at least (\d+) days after the auction ends$/.exec(message);
   if (wait?.[1] === '0') return 'The protection term cannot start before the auction ends.';
@@ -168,11 +169,13 @@ export async function createRequestApi(
     return badRequest(issues.map((i) => (i.path ? `${i.path} ${i.message}` : i.message)).join('; '), issues);
   }
   const b = parsed.data;
+  const operator = operatorWalletProblem(b.buyer);
+  if (operator) return badRequest(operator);
 
   if (isRetiredTemplate(b.templateId) && !opts.allowRetired) {
     // E10-S1: retired for new requests; existing protections on it keep their original terms.
     return badRequest(
-      `Template "${b.templateId}" is retired for new requests. Open templates: ${OPEN_REQUEST_TEMPLATES.map((t) => t.id).join(', ')}.`,
+      `This template is retired for new requests. Open templates: ${OPEN_REQUEST_TEMPLATES.map((t) => t.label).join(', ')}.`,
     );
   }
 
@@ -184,12 +187,12 @@ export async function createRequestApi(
   const template = REQUEST_TEMPLATES[b.templateId];
   const termsSchema = TERMS[b.templateId];
   if (!template || !termsSchema) {
-    return badRequest(`Template "${b.templateId}" is not open for requests yet; open templates: ${Object.keys(REQUEST_TEMPLATES).join(', ')}.`);
+    return badRequest(`This template is not open for requests yet. Open templates: ${OPEN_REQUEST_TEMPLATES.map((t) => t.label).join(', ')}.`);
   }
   const terms = termsSchema.safeParse({ threshold: b.threshold, params: b.params });
   if (!terms.success) {
     const issues = terms.error.issues.map((i) => ({ path: i.path.join('.'), message: i.message }));
-    return badRequest(`For ${b.templateId}: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`, issues);
+    return badRequest(`${template.label}: ${issues.map((i) => `${i.path} ${i.message}`).join('; ')}`, issues);
   }
   const params = { ...template.params, ...terms.data.params };
   const threshold = terms.data.threshold;

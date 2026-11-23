@@ -1,12 +1,13 @@
 // Request detail / bid screen (SPEC §9 screen 3; E1-S2, E1-S3). Data comes from the same function as
 // GET /api/requests/:id; the client component refreshes through that route after each action.
 import { Suspense } from 'react';
+import { Streamed } from '../../../components/i18n/Language';
 import { notFound } from 'next/navigation';
 import { getRequestDetailApi, parseId } from '../../../lib/auction-api';
 import { getDb } from '../../../lib/db';
 import { ruleNow } from '../../../lib/demo-clock';
 import { historyForRequest } from '../../../lib/market-history';
-import { dbForRequest } from '../../../lib/sample-view';
+import { dbForRequest, realRequestOpenForBids } from '../../../lib/sample-view';
 import { getViewMode } from '../../../lib/view-mode-server';
 import { RequestDetail, type RequestDetailData } from './_components/RequestDetail';
 import { RiskBrief, RiskBriefLoading } from './_components/RiskBrief';
@@ -22,15 +23,17 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const res = await getRequestDetailApi(source.db, id, source.sample ? Math.floor(Date.now() / 1000) : await ruleNow());
   if (res.status !== 200) notFound();
   const initial = { ...(res.body as RequestDetailData), ...(source.sample ? { sample: true } : {}) };
+  // A sample page points judges to a real request; a database problem only drops the link's target.
+  const realOpenId = source.sample ? await getDb().then(async (db) => realRequestOpenForBids(db, await ruleNow())).catch(() => undefined) : undefined;
   const r = initial.request;
   // History from the same facts the risk brief reads (E8); it does not change while the page is open.
   const hr = { templateId: r.templateId, lat: Number(r.lat), lon: Number(r.lon), params: r.params ?? {}, threshold: r.threshold };
   const history = historyForRequest(hr);
   // The risk brief (E8) streams in on its own so an AI call never delays the bid screen.
   const brief = (
-    <Suspense fallback={<RiskBriefLoading />}>
-      <RiskBrief id={id} request={hr} sample={source.sample} />
+    <Suspense fallback={<Streamed><RiskBriefLoading /></Streamed>}>
+      <Streamed><RiskBrief id={id} request={hr} sample={source.sample} /></Streamed>
     </Suspense>
   );
-  return <RequestDetail initial={initial} history={history} brief={brief} />;
+  return <RequestDetail initial={initial} history={history} brief={brief} realOpenId={realOpenId} />;
 }

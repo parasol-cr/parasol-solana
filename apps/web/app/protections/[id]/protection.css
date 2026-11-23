@@ -29,7 +29,7 @@
   margin: 0 0 var(--s-2);
 }
 .pv-head__id {
-  color: var(--ink-3);
+  color: inherit;
   font-weight: 500;
 }
 .pv-head__sub {
@@ -338,4 +338,9 @@
   font-size: var(--text-sm);
   color: var(--ink-2);
   white-space: normal;
+}
+
+/* Maps fill the box their page gives them (the shared minimum made them overlap what follows). */
+.pv-map .ps-map {
+  min-height: 0;
 }

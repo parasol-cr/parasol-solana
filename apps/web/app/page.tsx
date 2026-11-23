@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { BPS, impliedAnnualPercent, protectionPrice } from '@parasol/core';
+import { impliedAnnualPercent, protectionPrice } from '@parasol/core';
 import { ButtonLink } from '../components/Button';
 import { GlyphIcon } from '../components/Badge';
 import { HeroMark } from '../components/hero/HeroMark';
@@ -112,8 +112,8 @@ export default async function Home() {
             ))}
           </ol>
           <p className="home-engine">
-            Engine check: 100,000 USDC of protection clearing at {impliedAnnualPercent(420)}% a year costs{' '}
-            {examplePrice.toLocaleString('en-US')} USDC (rates in basis points, {BPS.toString()} = 100%).
+            Example: 100,000 USDC of protection clearing at {impliedAnnualPercent(420)}% a year costs{' '}
+            {examplePrice.toLocaleString('en-US')} USDC for the year.
           </p>
         </section>
 

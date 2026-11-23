@@ -143,16 +143,19 @@ describe('who may open a request', () => {
   });
 });
 
-describe('demo clock operator token', () => {
-  it('on a real escrow, switching the clock needs the operator token', async () => {
+describe('demo clock access', () => {
+  it('on a real escrow, any visitor can switch the test-network clock', async () => {
     realWallets();
     process.env.STELLAR_NETWORK = 'testnet';
     process.env.DEMO_CLOCK_ENABLED = '1';
     process.env.RESOLVER_TOKEN = 'operator-token';
-    const denied = await postClock(post('/api/demo-clock', { enabled: false }));
-    expect(denied.status).toBe(401);
-    expect((await denied.json()).needsToken).toBe(true);
-    expect((await postClock(post('/api/demo-clock', { enabled: false }, { authorization: 'Bearer wrong' }))).status).toBe(401);
-    expect((await postClock(post('/api/demo-clock', { enabled: false }, { authorization: 'Bearer operator-token' }))).status).toBe(200);
+    expect((await postClock(post('/api/demo-clock', { enabled: false }))).status).toBe(200);
+  });
+
+  it('stays unavailable off the test network', async () => {
+    realWallets();
+    process.env.STELLAR_NETWORK = 'mainnet';
+    process.env.DEMO_CLOCK_ENABLED = '1';
+    expect((await postClock(post('/api/demo-clock', { enabled: false }))).status).toBe(404);
   });
 });

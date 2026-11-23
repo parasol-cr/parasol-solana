@@ -30,7 +30,7 @@
   margin: 0 0 var(--s-2);
 }
 .rq-head__id {
-  color: var(--ink-3);
+  color: inherit;
   font-weight: 500;
 }
 .rq-head__sub {
@@ -42,7 +42,7 @@
   margin-bottom: var(--s-6);
 }
 .rq-stats--compact {
-  grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr)); /* wraps instead of overflowing at 320 px */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); /* wraps instead of overflowing at 320 px */
   gap: var(--s-2);
   margin: var(--s-3) 0;
 }
@@ -159,18 +159,15 @@
 .rq-num {
   text-align: right !important;
 }
-.rq-depth {
-  position: relative;
-}
-.rq-depth > *:not(.rq-depth__bar) {
-  position: relative;
-}
+/* A thin bar under the amount shows the bid's relative size; the number never shares its box. */
 .rq-depth__bar {
-  position: absolute;
-  inset-block: 6px;
-  right: 0;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  display: block;
+  height: 4px;
+  min-width: 6px;
+  margin: 6px 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0.45;
 }
 tr.is-out .rq-depth__bar {
   background: var(--surface-2);
@@ -410,8 +407,8 @@ li:not(.is-done):not(.is-current) .rq-steps__label {
 }
 .rq-brief__label {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: var(--s-2);
   margin: 0;
 }
@@ -427,4 +424,8 @@ li:not(.is-done):not(.is-current) .rq-steps__label {
   margin: 0;
   max-width: 68ch;
   line-height: 1.6;
+}
+
+.rq-map .ps-map {
+  min-height: 0;
 }

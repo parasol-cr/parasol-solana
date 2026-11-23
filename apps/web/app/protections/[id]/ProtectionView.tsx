@@ -104,7 +104,7 @@ const DISPUTE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
 };
 
 /** Challenges to the outcome (E4-S4): counter-evidence anyone filed during the dispute window. */
-function Challenges({ disputes, windowOpen, requestId }: { disputes: View['disputes']; windowOpen: boolean; requestId: string }) {
+function Challenges({ disputes, windowOpen }: { disputes: View['disputes']; windowOpen: boolean }) {
   if (disputes.length === 0 && !windowOpen) return null;
   return (
     <section className="pv-challenges" aria-labelledby="challenges">
@@ -113,8 +113,8 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
       </h3>
       {windowOpen ? (
         <p className="pv-small">
-          Anyone can challenge this outcome until the window closes, with a short explanation plus a URL or the SHA-256 of a file:{' '}
-          <code className="pv-code">POST /api/protections/{requestId}/disputes</code>. Nothing moves while a challenge is open.
+          Anyone can challenge this outcome until the window closes, with a short explanation and a link or a file's
+          fingerprint. Nothing moves while a challenge is open.
         </p>
       ) : null}
       {disputes.length > 0 ? (
@@ -135,7 +135,7 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
                 ) : null}
                 {d.fileSha256 ? (
                   <p className="pv-small">
-                    File SHA-256 <code className="pv-hash">{d.fileSha256}</code>
+                    File fingerprint <code className="pv-hash">{d.fileSha256}</code>
                   </p>
                 ) : null}
               </li>
@@ -270,13 +270,14 @@ export function ProtectionView({
               REPLAY
             </Badge>
           ) : null}
+          {request.replay && !testView ? <Badge tone="neutral">Historical case</Badge> : null}
           {sample ? <Badge tone="neutral">Sample</Badge> : null}
         </div>
         <h1 className="pv-head__title">
           {KIND[request.exposure.kind] ?? request.exposure.kind} protection <span className="pv-head__id">#{id}</span>
         </h1>
         <p className="pv-head__sub">
-          {info?.title ?? request.templateId} v{request.templateVersion} · {micro(request.latMicro)}, {micro(request.lonMicro)} · buyer{' '}
+          {info?.title ?? 'Protection'} · {micro(request.latMicro)}, {micro(request.lonMicro)} · buyer{' '}
           <Address value={request.buyer} kind="account" />
         </p>
       </header>
@@ -295,7 +296,7 @@ export function ProtectionView({
         <Stat
           label="Annual clearing rate"
           value={<Rate bps={protection.clearingRateBps} suffix={null} />}
-          hint={`Per year (${protection.clearingRateBps} bps), not the term price.`}
+          hint="Per year, not the term price."
         />
         <Stat label="Price set at auction" value={<Money value={protection.price} maxFraction={6} />} hint="Cost for the full term." />
         <Stat label="Settlement status" value={settlement.label} hint={settlement.detail} />
@@ -319,7 +320,7 @@ export function ProtectionView({
       <div className="pv-grid">
         <div className="pv-main">
           <Card title="Outcome and evidence" eyebrow="Published from public data · signed by the arbiter" headingId="outcome">
-            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the {testView ? 'testnet ' : ''}payout.</p>
+            <p className="pv-small">The operator publishes the result using public data. An arbiter signs the {testView ? 'testnet payout.' : 'payout.'}</p>
             {info ? <p className="pv-question">{info.question}</p> : null}
             {termsLine(request.templateId, request.params, request.threshold) ? (
               <p className="pv-question">Terms: {termsLine(request.templateId, request.params, request.threshold)}</p>
@@ -356,8 +357,7 @@ export function ProtectionView({
                         <a href={source.url} target="_blank" rel="noreferrer">
                           {source.name}
                         </a>
-                      ) : null}{' '}
-                      ({o.dataVersion})
+                      ) : null}
                     </dd>
                   </div>
                   <div>
@@ -367,9 +367,12 @@ export function ProtectionView({
                     </dd>
                   </div>
                   <div>
-                    <dt>Data SHA-256</dt>
+                    <dt>Data fingerprint</dt>
                     <dd>
-                      <code className="pv-hash">{o.dataSha256}</code>
+                      <details className="ps-verify">
+                        <summary>Show</summary>
+                        <code className="pv-hash">{o.dataSha256}</code>
+                      </details>
                     </dd>
                   </div>
                   <div>
@@ -389,7 +392,7 @@ export function ProtectionView({
                     </div>
                   )}
                 </dl>
-                <Challenges disputes={disputes} windowOpen={windowOpen} requestId={id} />
+                <Challenges disputes={disputes} windowOpen={windowOpen} />
               </>
             )}
             {source && !o ? (
@@ -442,7 +445,7 @@ export function ProtectionView({
                 </tbody>
               </table>
             </div>
-            <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays (D23).</p>
+            <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays.</p>
           </Card>
         </div>
 

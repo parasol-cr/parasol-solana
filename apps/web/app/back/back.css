@@ -1,0 +1,52 @@
+/* Back a request. Tokens only. */
+.back section {
+  margin-bottom: var(--s-10);
+}
+.back__list {
+  list-style: none;
+  margin: var(--s-4) 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: var(--s-4);
+}
+.back__item {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--s-3);
+  min-width: 0;
+  padding: var(--s-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+.back__item h3 {
+  margin: 0;
+}
+.back__item .ps-btn {
+  margin-top: auto;
+}
+.back__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.back__facts {
+  width: 100%;
+  margin: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+.back__facts div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--s-2);
+}
+.back__facts dt {
+  color: var(--ink-2);
+}
+.back__facts dd {
+  margin: 0;
+}

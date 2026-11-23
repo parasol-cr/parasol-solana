@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { clear as clearAuctionPreview, protectionPrice, templateInfo, type UnsignedTx } from '@parasol/core';
-import { USDC_DECIMALS, parseScaled } from '../../../../lib/units';
+import { USDC_DECIMALS, formatScaled, parseScaled } from '../../../../lib/units';
 import { termsLine } from '../../../../lib/request-templates';
 import { Address } from '../../../../components/Address';
 import { Badge, StatusPill, type Glyph, type Tone } from '../../../../components/Badge';
@@ -84,7 +84,7 @@ async function post<T>(url: string, body?: unknown): Promise<T> {
 /** The wallet did not return a signature (refused, locked or failed); nothing was sent. */
 class SignatureError extends Error {}
 
-const FEE_NOTE = 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it (D23).';
+const FEE_NOTE = 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it.';
 
 const TEMPLATE_BADGE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
   'wildfire.perimeter': { label: 'Wildfire', tone: 'warn', glyph: 'bolt' },
@@ -117,7 +117,7 @@ const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 
 /** While the auction is open the book refreshes on its own; funded bids from other backers appear without a reload. */
 const POLL_MS = 5_000;
 
-export function RequestDetail({ initial, history = null, brief = null }: { initial: RequestDetailData; history?: HistoryView | null; brief?: ReactNode }) {
+export function RequestDetail({ initial, history = null, brief = null, realOpenId }: { initial: RequestDetailData; history?: HistoryView | null; brief?: ReactNode; realOpenId?: string }) {
   const sample = initial.sample === true;
   const testView = useIsTestView();
   const [data, setData] = useState(initial);
@@ -204,7 +204,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
     });
     return { total, preview, rows };
   }, [data.bids, data.protection, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.auctionEnd, r.buyer]);
-  // Settlement resolves every share escrow (D28): a partial fill's unused capacity goes back to its backer then.
+  // Settlement resolves every share escrow: a partial fill's unused capacity goes back to its backer then.
   const settled = data.protection?.status === 'triggered' || data.protection?.status === 'expired';
   const coverage = Math.min(100, pct(book.total, limit));
 
@@ -242,19 +242,19 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
 
   // ---- bid ----
   const [capacity, setCapacity] = useState('');
-  const [rateBps, setRateBps] = useState('');
+  const [ratePercent, setRatePercent] = useState(''); // typed in percent; basis points in the API
   const [unfundedBid, setUnfundedBid] = useState<string | null>(null);
 
   const bidPreview = useMemo(() => {
     try {
       const cap = parseScaled(capacity, USDC_DECIMALS);
-      const rate = Number(rateBps);
+      const rate = Number(parseScaled(ratePercent, 2));
       if (cap <= 0n || !Number.isInteger(rate) || rate <= 0 || rate > r.maxRateBps) return null;
       return { cap, rate, earn: protectionPrice(cap > limit ? limit : cap, rate, r.termStart, r.termEnd) };
     } catch {
       return null;
     }
-  }, [capacity, rateBps, r.maxRateBps, r.termStart, r.termEnd, limit]);
+  }, [capacity, ratePercent, r.maxRateBps, r.termStart, r.termEnd, limit]);
 
   async function signBid(bidId: string, tx: UnsignedTx): Promise<string> {
     const signedXdr = await walletSign(tx, 'the testnet bid (it locks the capital in your own escrow)');
@@ -263,11 +263,26 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
     return `Bid funded (tx ${res.txHash}); it is in the book.`;
   }
 
+  /** What a practice bid on a sample listing would get if the auction closed now (cheapest first; ties go to earlier bids). */
+  function practiceResult(): string {
+    if (!bidPreview) throw new Error('enter the capital and a rate up to the maximum');
+    const ahead = data.bids.filter((b) => b.rateBps <= bidPreview.rate).reduce((sum, b) => sum + BigInt(b.capacity), 0n);
+    const room = limit > ahead ? limit - ahead : 0n;
+    const accepted = room < bidPreview.cap ? room : bidPreview.cap;
+    const usdc = (v: bigint) => `${formatScaled(v, USDC_DECIMALS)} USDC`;
+    if (accepted === 0n) return 'Practice bid: cheaper bids already fill the limit, so this one would not be accepted. Try a lower rate. Nothing was signed.';
+    return `Practice bid: ${usdc(accepted)} of ${usdc(bidPreview.cap)} would be used if the auction filled with the bids so far. Nothing was signed.`;
+  }
+
   function submitBid(e: FormEvent) {
     e.preventDefault();
+    if (sample) {
+      void run('Practice bid', () => Promise.resolve(practiceResult()));
+      return;
+    }
     void run('Placing the bid', async () => {
       const cap = parseScaled(capacity, USDC_DECIMALS);
-      const rate = Number(rateBps);
+      const rate = Number(parseScaled(ratePercent, 2));
       const res = await post<{ bid: { id: string }; tx: UnsignedTx }>(`${base}/bids`, {
         backer: wallet.address,
         capacity: cap.toString(),
@@ -288,7 +303,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
   const clearAuction = () =>
     run('Clearing', async () => {
       const res = await post<{ clearing: { sha256: string; result: { status: string } } }>(`${base}/clear`);
-      return `Cleared: ${res.clearing.result.status}. SHA-256 ${res.clearing.sha256}.`;
+      return `Auction result: ${res.clearing.result.status}.`;
     });
 
   const pending = data.arbiterActions.filter((a) => a.status === 'pending');
@@ -324,13 +339,14 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
               REPLAY
             </Badge>
           ) : null}
+          {r.replay && !testView ? <Badge tone="neutral">Historical case</Badge> : null}
           {sample ? <Badge tone="neutral">Sample</Badge> : null}
         </div>
         <h1 className="rq-head__title">
           {KIND[r.exposure.kind] ?? r.exposure.kind} protection <span className="rq-head__id">#{r.id}</span>
         </h1>
         <p className="rq-head__sub">
-          {info?.title ?? r.templateId} · {r.lat}, {r.lon} · buyer <Address value={r.buyer} kind="account" />
+          {info?.title ?? 'Protection'} · {r.lat}, {r.lon} · buyer <Address value={r.buyer} kind="account" />
         </p>
       </header>
 
@@ -360,7 +376,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
       <div className="rq-grid">
         <div className="rq-main">
           <Card title="The question" eyebrow="What decides the payout" headingId="question">
-            <p className="rq-question">{info?.question ?? r.templateId}</p>
+            <p className="rq-question">{info?.question ?? ''}</p>
             {termsLine(r.templateId, r.params ?? {}, r.threshold) ? (
               <p className="rq-source">
                 <strong>Terms:</strong> {termsLine(r.templateId, r.params ?? {}, r.threshold)}
@@ -434,8 +450,8 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                           <Rate bps={b.rateBps} suffix={null} />
                         </td>
                         <td className="rq-num rq-depth">
-                          <span className="rq-depth__bar" style={{ width: `${b.width}%` }} aria-hidden="true" />
                           <Money value={b.capacity} maxFraction={0} />
+                          <span className="rq-depth__bar" style={{ width: `${b.width}%` }} aria-hidden="true" />
                         </td>
                         <td className="rq-num rq-hide-sm">
                           <Money value={b.cumulative.toString()} maxFraction={0} unit={null} />
@@ -552,10 +568,16 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
             {sample ? (
               <Callout tone="info" title="Sample listing.">
                 This request is part of the test view's sample market: it shows how the app looks with real activity. It is
-                not on the Stellar network, so bids and actions are off here. Open a real request to try them.
+                not on the Stellar network, so a bid here is practice: it signs nothing and locks nothing.{' '}
+                {realOpenId ? (
+                  <Link href={`/requests/${realOpenId}`}>Place a real bid on request #{realOpenId}</Link>
+                ) : (
+                  <>
+                    No real auction is open right now: <Link href="/request/new">open a real request</Link> to try the full flow.
+                  </>
+                )}
               </Callout>
             ) : (
-            <>
             <div className="rq-wallet">
               {wallet.mode === 'dev' ? (
                 <Field label="Act as" hint="Dev signer for the in-memory escrow: paste a G… address.">
@@ -570,11 +592,12 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 {wallet.address ? <Address value={wallet.address} kind="account" /> : 'No wallet'} · {wallet.status}
               </p>
             </div>
+            )}
 
             {auctionOpen && depositFunded ? (
               <form onSubmit={submitBid} className="rq-form">
                 <h2 id="ticket" className="rq-ticket__title">
-                  Back this protection
+                  {sample ? 'Practice a bid' : 'Back this protection'}
                 </h2>
                 <Field label="Capital to lock" hint="Test USDC locked in your own escrow when you sign. If not accepted, it comes back at clearing; if only partly accepted, the rest stays locked until settlement.">
                   {(p) => (
@@ -584,11 +607,11 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                     </div>
                   )}
                 </Field>
-                <Field label="Annual rate requested" hint={`Basis points a year, at most ${r.maxRateBps}.`}>
+                <Field label="Annual rate requested" hint={`Percent a year, at most ${formatScaled(BigInt(r.maxRateBps), 2)} %.`}>
                   {(p) => (
                     <div className="rq-affix">
-                      <Input {...p} value={rateBps} onChange={(e) => setRateBps(e.target.value)} inputMode="numeric" placeholder={String(r.maxRateBps)} required />
-                      <span>bps</span>
+                      <Input {...p} value={ratePercent} onChange={(e) => setRatePercent(e.target.value)} inputMode="decimal" placeholder={formatScaled(BigInt(r.maxRateBps), 2)} required />
+                      <span>%</span>
                     </div>
                   )}
                 </Field>
@@ -596,7 +619,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                   {[r.maxRateBps, book.preview?.status === 'cleared' ? book.preview.clearingRateBps : null]
                     .filter((v, i, a): v is number => v !== null && a.indexOf(v) === i)
                     .map((v) => (
-                      <button key={v} type="button" className="rq-chip" onClick={() => setRateBps(String(v))}>
+                      <button key={v} type="button" className="rq-chip" onClick={() => setRatePercent(formatScaled(BigInt(v), 2))}>
                         {v === r.maxRateBps ? 'Max' : 'Indicative'} · <Rate bps={v} suffix={null} />
                       </button>
                     ))}
@@ -630,11 +653,11 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                     </div>
                   </dl>
                 ) : null}
-                <Button type="submit" size="lg" busy={busy} disabled={!wallet.ready || wallet.address === r.buyer}>
-                  Sign testnet bid
+                <Button type="submit" size="lg" busy={busy} disabled={!sample && (!wallet.ready || wallet.address === r.buyer)}>
+                  {sample ? 'Try this bid' : 'Sign testnet bid'}
                 </Button>
-                <p className="rq-small">Review the amount your wallet will lock before you sign.</p>
-                {wallet.address === r.buyer ? <p className="rq-small">The buyer cannot back their own request.</p> : null}
+                <p className="rq-small">{sample ? 'Practice only: nothing is signed and no funds are locked.' : 'Review the amount your wallet will lock before you sign.'}</p>
+                {!sample && wallet.address === r.buyer ? <p className="rq-small">The buyer cannot back their own request.</p> : null}
                 {unfundedBid && (
                   <Button variant="secondary" onClick={() => void retryBid(unfundedBid)} disabled={busy}>
                     Sign bid #{unfundedBid} again
@@ -643,6 +666,9 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 <p className="rq-small">{FEE_NOTE}</p>
               </form>
             ) : null}
+
+            {sample ? null : (
+            <>
 
             {!depositFunded && r.status === 'open' ? (
               <div className="rq-form">
@@ -684,12 +710,17 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 </h2>
                 {data.clearing ? (
                   <p className="rq-small">
-                    Result <strong>{data.clearing.status}</strong> · SHA-256 <code className="rq-hash">{data.clearing.sha256}</code> ·{' '}
-                    <a href={`${base}/clearing`}>inputs and result (JSON)</a>
+                    Result <strong>{data.clearing.status}</strong> · <a href={`${base}/clearing`}>check the calculation</a>
                   </p>
                 ) : (
                   <p>The auction is over. Anyone can clear it; the last accepted bid sets one rate for all accepted amounts.</p>
                 )}
+                {data.clearing ? (
+                  <details className="ps-verify">
+                    <summary>Result fingerprint</summary>
+                    <code className="rq-hash">{data.clearing.sha256}</code>
+                  </details>
+                ) : null}
                 {data.protection ? (
                   <StatGroup label="Clearing result" className="rq-stats rq-stats--compact">
                     <Stat label="Filled limit" value={<Money value={data.protection.filledLimit} maxFraction={6} />} />
@@ -697,9 +728,12 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                     <Stat label="Price set at auction" value={<Money value={data.protection.price} maxFraction={6} />} hint="for the term" />
                   </StatGroup>
                 ) : null}
-                <Button variant={data.clearing ? 'secondary' : 'primary'} size="lg" onClick={() => void clearAuction()} busy={busy}>
-                  {data.clearing ? 'Retry escrow steps' : 'Clear the auction'}
-                </Button>
+                {/* Retrying escrow steps is an operator tool: it stays in the test view (D34). */}
+                {data.clearing && !testView ? null : (
+                  <Button variant={data.clearing ? 'secondary' : 'primary'} size="lg" onClick={() => void clearAuction()} busy={busy}>
+                    {data.clearing ? 'Retry escrow steps' : 'Clear the auction'}
+                  </Button>
+                )}
                 {data.protection ? (
                   <Link className="rq-link" href={`/protections/${r.id}`}>
                     Open the protection →
@@ -727,6 +761,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
               auctionOpen={auctionOpen}
               cleared={data.clearing !== null}
               bids={data.bids}
+              depositFunded={data.deposit.escrow !== null && data.deposit.escrow.status !== 'created'}
               walletAddress={wallet.address}
               busy={busy}
               run={run}
