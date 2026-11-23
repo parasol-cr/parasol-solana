@@ -33,11 +33,11 @@ export function settlementStatus(input: {
     return { label: 'Transfer confirmed', detail: `${n} ${n === 1 ? 'transfer' : 'transfers'} signed by the arbiter, with transaction links below.`, tone: 'ok' };
   }
   if (payouts.some((a) => a.status !== 'submitted' || !a.txHash)) {
-    return { label: 'Transfer pending', detail: "Result published. Waiting for the arbiter's signature on the payout.", tone: 'warn' };
+    return { label: 'Settlement pending', detail: "Result published. Waiting for the arbiter's signature on the payout.", tone: 'warn' };
   }
   const bids = escrows.filter((e): e is EscrowRecord => e !== undefined);
   if (!outcome.triggered && bids.length > 0 && bids.every((e) => e.status === 'released_to_backer')) {
     return { label: 'Returned to backers', detail: 'No trigger. The escrows were released back to the backers.', tone: 'neutral' };
   }
-  return { label: 'Result published', detail: 'Settlement starts after the dispute window closes.', tone: 'info' };
+  return { label: 'Settlement pending', detail: 'Result published. Settlement starts after the dispute window closes.', tone: 'info' };
 }

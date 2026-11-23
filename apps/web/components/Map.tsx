@@ -3,7 +3,7 @@
 // Markers are real <button>s, so they are keyboard reachable; every screen that uses the map
 // must also list the same items as text (the map is never the only way in).
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Map as MlMap, Marker as MlMarker } from 'maplibre-gl';
 import type { Tone } from './Badge';
 
@@ -38,9 +38,11 @@ type Props = {
   zoom?: number;
   ariaLabel: string;
   className?: string;
+  /** A way out shown under the message when the map cannot load, e.g. a link to a replay. */
+  fallbackAction?: ReactNode;
 };
 
-export function Map({ markers = [], selectedId, onSelect, onPick, picked, center = [-100, 25], zoom = 2, ariaLabel, className }: Props) {
+export function Map({ markers = [], selectedId, onSelect, onPick, picked, center = [-100, 25], zoom = 2, ariaLabel, className, fallbackAction }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const lib = useRef<typeof import('maplibre-gl') | null>(null);
@@ -72,7 +74,11 @@ export function Map({ markers = [], selectedId, onSelect, onPick, picked, center
         m.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
         m.on('click', (e) => handlers.current.onPick?.({ lat: e.lngLat.lat, lon: e.lngLat.lng }));
         m.on('load', () => !cancelled && setState('ready'));
-        m.on('error', (e) => console.warn('[map]', e.error?.message ?? e));
+        m.on('error', (e) => {
+          console.warn('[map]', e.error?.message ?? e);
+          // Without its style (e.g. the tile server is unreachable) the map never loads: show the fallback.
+          if (!cancelled && !m.loaded() && !m.isStyleLoaded()) setState((s) => (s === 'loading' ? 'failed' : s));
+        });
         map.current = m;
       } catch (e) {
         console.warn('[map] could not start', e);
@@ -165,7 +171,10 @@ export function Map({ markers = [], selectedId, onSelect, onPick, picked, center
       ) : null}
       {state === 'failed' ? (
         <div className="ps-map__overlay" role="status">
-          The map could not load in this browser. Every item is also listed as text.
+          <div>
+            <p>The map could not load. Every item is also listed as text.</p>
+            {fallbackAction ? <p className="ps-map__fallback-action">{fallbackAction}</p> : null}
+          </div>
         </div>
       ) : null}
     </div>

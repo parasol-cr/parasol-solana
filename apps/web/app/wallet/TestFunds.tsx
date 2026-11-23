@@ -41,9 +41,9 @@ export function TestFunds() {
     try {
       setMessage('Preparing your transaction…');
       const prepared = await call<Prepared>('POST');
-      setMessage(`Approve in Varial: ${prepared.steps.join(', ')}.`);
+      setMessage(`Waiting for wallet signature. Approve in Varial: ${prepared.steps.join(', ')}.`);
       const signed = await signTransaction(prepared.xdr, { networkPassphrase: TESTNET_PASSPHRASE, address: wallet.address });
-      if (signed.error) throw new Error(typeof signed.error === 'string' ? signed.error : 'Varial did not sign the transaction.');
+      if (signed.error) throw new Error(typeof signed.error === 'string' ? signed.error : 'Varial did not sign the transaction. Nothing was sent; you can try again.');
       setMessage('Submitting to the test network…');
       setDone(await call<{ hash: string; balances: Balances }>('PUT', { signedXdr: signed.signedTxXdr }));
       setMessage(null);
@@ -63,9 +63,12 @@ export function TestFunds() {
         </Button>
       ) : (
         <Button size="lg" onClick={() => void wallet.connect().catch(() => undefined)} busy={wallet.busy}>
-          Connect Varial
+          Connect wallet
         </Button>
       )}
+      {wallet.ready && wallet.address ? (
+        <p className="wal__note">You sign one testnet transaction in Varial. It adds test USDC to your wallet and locks nothing in escrow.</p>
+      ) : null}
       <p role="status" className="wal__status">
         {message ?? (wallet.ready ? '' : wallet.status)}
       </p>

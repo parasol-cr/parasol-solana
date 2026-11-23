@@ -4,7 +4,7 @@
 import Link from 'next/link';
 import { templateInfo } from '@parasol/core';
 import type { ProtectionView as View } from '../../../lib/protection-view';
-import { formatMeasured, termsLine } from '../../../lib/request-templates';
+import { termsLine } from '../../../lib/request-templates';
 import { explorerContract, explorerTx, onChain, utc } from '../../../lib/format';
 import { Address } from '../../../components/Address';
 import { Badge, StatusPill, type Glyph, type Tone } from '../../../components/Badge';
@@ -15,6 +15,7 @@ import { Money, Rate } from '../../../components/Money';
 import { Stat, StatGroup } from '../../../components/Stat';
 import { Countdown } from './Countdown';
 import { settlementStatus, transferFor, type Transfer } from '../../../lib/settlement-status';
+import { outcomeSummary, settlementStep } from '../../../lib/outcome-summary';
 import { TriggerEvidence } from '../../../components/charts/TriggerEvidence';
 import type { Evidence } from '../../../lib/evidence';
 import './protection.css';
@@ -146,6 +147,61 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
   );
 }
 
+/** The result at a glance (CW-05): trigger met or not, what the source recorded against the threshold, and what remains to settle. */
+function OutcomeResult({ view, windowOpen, fireName }: { view: View; windowOpen: boolean; fireName?: string | null }) {
+  const { request, protection, source, disputes, arbiterActions, shares } = view;
+  const o = protection.outcome!;
+  const sum = outcomeSummary(request, o, fireName);
+  const step = settlementStep({ outcome: o, disputes, actions: arbiterActions, escrows: shares.map((s) => s.escrow), windowOpen });
+  const overturned = disputes.some((d) => d.status === 'upheld');
+  return (
+    <div className={`pv-result ${o.triggered ? 'is-triggered' : ''}`}>
+      <span className="pv-result__label">Result</span>
+      <strong>{sum.headline}</strong>
+      {sum.observed || sum.threshold ? (
+        <span>
+          {[sum.observed, sum.threshold].filter(Boolean).join(' ')}
+          {source ? ` Source: ${source.name}.` : ''}
+        </span>
+      ) : null}
+      {overturned ? <span>The arbiter overturned this result after a challenge; settlement follows the opposite result.</span> : null}
+      <p className="pv-result__step">
+        {step.kind === 'confirmed' ? (
+          <Badge tone="ok" glyph="check">
+            {step.title}
+          </Badge>
+        ) : (
+          <Badge tone={step.kind === 'returned' ? 'neutral' : step.kind === 'awaiting_arbiter' || step.kind === 'challenged' ? 'warn' : 'info'} glyph={step.kind === 'returned' ? 'arrow' : 'clock'}>
+            {step.title}
+          </Badge>
+        )}{' '}
+        {step.text}
+        {step.kind === 'awaiting_arbiter' ? (
+          <>
+            {' '}
+            <Link href="/ops/arbiter">Open the arbiter panel →</Link>
+          </>
+        ) : null}
+        {step.kind === 'confirmed'
+          ? step.txHashes.map((h, i) => (
+              <span key={h} className="pv-result__tx">
+                {onChain(h) ? (
+                  <a href={explorerTx(h)} target="_blank" rel="noreferrer">
+                    View confirmed Stellar transaction{step.txHashes.length > 1 ? ` ${i + 1}` : ''} ↗
+                  </a>
+                ) : (
+                  <>
+                    Transaction{step.txHashes.length > 1 ? ` ${i + 1}` : ''} <code className="pv-code">{h}</code>
+                  </>
+                )}
+              </span>
+            ))
+          : null}
+      </p>
+    </div>
+  );
+}
+
 const day = (unix: number) => new Date(unix * 1000).toISOString().slice(0, 10);
 const micro = (v: number) => (v / 1_000_000).toFixed(4);
 
@@ -227,18 +283,22 @@ export function ProtectionView({
       </header>
 
       <StatGroup label="Key figures" className="pv-stats">
-        <Stat label="Requested limit" value={<Money value={request.limit} maxFraction={6} />} hint="asked for by the buyer" />
+        <Stat label="Requested protection amount" value={<Money value={request.limit} maxFraction={6} />} hint="Asked for by the buyer; backers may fund less." />
         <Stat
-          label="Filled limit"
+          label="Funded protection amount"
           value={<Money value={protection.filledLimit} maxFraction={6} />}
           hint={
             <>
-              gross payout if triggered · <Money value={offeredTotal} maxFraction={6} /> offered by {shares.length} backers
+              Gross payout if the trigger is met · <Money value={offeredTotal} maxFraction={6} /> offered by {shares.length} backers
             </>
           }
         />
-        <Stat label="Clearing rate" value={<Rate bps={protection.clearingRateBps} suffix={null} />} hint="a year" />
-        <Stat label="Price set at auction" value={<Money value={protection.price} maxFraction={6} />} hint="for the term, from clearing" />
+        <Stat
+          label="Annual clearing rate"
+          value={<Rate bps={protection.clearingRateBps} suffix={null} />}
+          hint="Per year, not the term price."
+        />
+        <Stat label="Price set at auction" value={<Money value={protection.price} maxFraction={6} />} hint="Cost for the full term." />
         <Stat label="Settlement status" value={settlement.label} hint={settlement.detail} />
       </StatGroup>
 
@@ -272,18 +332,7 @@ export function ProtectionView({
               </Callout>
             ) : (
               <>
-                <div className={`pv-result ${o.triggered ? 'is-triggered' : ''}`}>
-                  <span className="pv-result__label">Result</span>
-                  <strong>{o.triggered ? 'Triggered' : 'Not triggered'}</strong>
-                  {o.observedValue !== undefined ? (
-                    <span>
-                      Observed {formatMeasured(request.templateId, o.observedValue)}
-                      {request.params.windowHours ? ` over ${request.params.windowHours} hours` : ''}
-                      {request.threshold !== undefined ? ` · threshold ${formatMeasured(request.templateId, request.threshold)}` : ''}
-                      {source ? ` · source ${source.name}` : ''}
-                    </span>
-                  ) : null}
-                </div>
+                <OutcomeResult view={view} windowOpen={windowOpen} fireName={evidence?.kind === 'wildfire' && o.triggered ? evidence.fire?.name : null} />
                 {evidence ? (
                   <section className="pv-evidence" aria-labelledby="evidence-chart">
                     <h3 id="evidence-chart" className="pv-evidence__title">
@@ -381,8 +430,8 @@ export function ProtectionView({
                         <Money value={s.amount} maxFraction={6} />
                         {s.offered !== undefined && s.offered !== s.amount ? (
                           <span className="pv-locked">
-                            of <Money value={s.offered} maxFraction={6} /> offered; <Money value={s.offered - s.amount} maxFraction={6} /> locked until
-                            settlement
+                            of <Money value={s.offered} maxFraction={6} /> offered; <Money value={s.offered - s.amount} maxFraction={6} />{' '}
+                            {settled ? 'went back to the backer at settlement' : 'locked until settlement'}
                           </span>
                         ) : null}
                       </td>

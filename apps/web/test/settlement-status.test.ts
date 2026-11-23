@@ -20,12 +20,17 @@ describe('transferFor', () => {
 describe('settlementStatus', () => {
   it('never says paid from a triggered outcome alone', () => {
     expect(settlementStatus({ disputes: [], actions: [], escrows: [] }).label).toBe('Not settled');
-    expect(settlementStatus({ outcome, disputes: [], actions: [], escrows: [] }).label).toBe('Result published');
-    expect(settlementStatus({ outcome, disputes: [], actions: [action({})], escrows: [] }).label).toBe('Transfer pending');
+    expect(settlementStatus({ outcome, disputes: [], actions: [], escrows: [] }).label).toBe('Settlement pending');
+    expect(settlementStatus({ outcome, disputes: [], actions: [action({})], escrows: [] }).label).toBe('Settlement pending');
     expect(
       settlementStatus({ outcome, disputes: [], actions: [action({ status: 'submitted', txHash: 'a' }), action({ escrowId: 'C2' })], escrows: [] }).label,
-    ).toBe('Transfer pending');
+    ).toBe('Settlement pending');
     expect(settlementStatus({ outcome, disputes: [], actions: [action({ status: 'submitted', txHash: 'a' })], escrows: [] }).label).toBe('Transfer confirmed');
+  });
+
+  it('tells the two pending stages apart in the detail', () => {
+    expect(settlementStatus({ outcome, disputes: [], actions: [], escrows: [] }).detail).toContain('dispute window');
+    expect(settlementStatus({ outcome, disputes: [], actions: [action({})], escrows: [] }).detail).toContain("arbiter's signature");
   });
 
   it('waits on an open challenge', () => {

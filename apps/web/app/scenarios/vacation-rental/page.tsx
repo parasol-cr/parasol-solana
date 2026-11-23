@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { impliedAnnualPercent } from '@parasol/core';
-import { Badge } from '../../../components/Badge';
 import { ButtonLink } from '../../../components/Button';
 import { Callout } from '../../../components/Callout';
 import { Money } from '../../../components/Money';
@@ -36,6 +35,8 @@ export default async function VacationRentalScenario() {
   const replay = await loadReplay();
   const test = (await getViewMode()) === 'test'; // test-network wording belongs to the test view (D34)
   const threshold = tenthsText(RENTAL_TERMS.thresholdTenths);
+  // "Completed auction" only when the replay's auction has cleared at a recorded rate.
+  const auctionCleared = replay.available && replay.clearingRateBps !== undefined;
 
   return (
     <main className="ps-container scn">
@@ -44,7 +45,7 @@ export default async function VacationRentalScenario() {
       </p>
 
       <header className="ps-page-head">
-        <span className="ps-eyebrow">Guided example · Costa Rica vacation rentals</span>
+        <span className="ps-eyebrow">Illustrative scenario · Guanacaste vacation rental</span>
         <h1>When heavy rain cuts the road, bookings stop. The costs keep running.</h1>
         <p>
           You own or manage a vacation rental in {RENTAL_TERMS.region}. Guests book through channels such as Airbnb. When a
@@ -91,6 +92,7 @@ export default async function VacationRentalScenario() {
       </section>
 
       <section data-reveal className="scn__section" aria-labelledby="scn-history">
+        <span className="ps-eyebrow">Historical rainfall observation · Liberia</span>
         <h2 id="scn-history">What the public record shows for this point</h2>
         {m ? (
           <div className="scn__card">
@@ -144,11 +146,17 @@ export default async function VacationRentalScenario() {
       </section>
 
       <section data-reveal className="scn__section" aria-labelledby="scn-replay">
+        <span className="ps-eyebrow">
+          {auctionCleared ? 'See a completed auction' : 'Separate auction'} · Tarrazú rainfall replay
+        </span>
         <h2 id="scn-replay">See the market work on a separate historical case</h2>
+        <p className="scn__bridge">
+          You&rsquo;ve seen how a rental owner could define a trigger.{' '}
+          {auctionCleared
+            ? 'Now see how backers priced a separate rainfall request in Tarrazú.'
+            : 'A separate rainfall request in Tarrazú shows how backers price one, when this deployment has the replay.'}
+        </p>
         <p>
-          <Badge tone="info" glyph="info">
-            Separate historical rainfall case
-          </Badge>{' '}
           A coffee farm in Tarrazú, Costa Rica, replayed{test ? ' on the test network' : ''} with recorded November 2024 rainfall. It is not a
           vacation rental; it shows the same template, auction and escrows end to end.
         </p>
