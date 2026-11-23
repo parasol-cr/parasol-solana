@@ -736,6 +736,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
               auctionOpen={auctionOpen}
               cleared={data.clearing !== null}
               bids={data.bids}
+              depositFunded={data.deposit.escrow !== null && data.deposit.escrow.status !== 'created'}
               walletAddress={wallet.address}
               busy={busy}
               run={run}

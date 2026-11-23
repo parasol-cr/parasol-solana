@@ -12,6 +12,7 @@ import {
 import { z } from 'zod';
 import { accessConfig, attestationHash, verifyStellarSignature } from './config';
 import { logEvent } from './log';
+import { operatorWalletProblem } from './market-config';
 import { isRetiredTemplate, OPEN_REQUEST_TEMPLATES, QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
 
@@ -168,6 +169,8 @@ export async function createRequestApi(
     return badRequest(issues.map((i) => (i.path ? `${i.path} ${i.message}` : i.message)).join('; '), issues);
   }
   const b = parsed.data;
+  const operator = operatorWalletProblem(b.buyer);
+  if (operator) return badRequest(operator);
 
   if (isRetiredTemplate(b.templateId) && !opts.allowRetired) {
     // E10-S1: retired for new requests; existing protections on it keep their original terms.
