@@ -195,7 +195,7 @@ corepack pnpm recompute https://parasol-six.vercel.app/requests/2
 ### Engineering
 
 - **399 tests pass** in 39 files ([CI run on commit `c0c202b`](https://github.com/parasol-cr/parasol/actions/runs/45107148345)); 5 more, in 2 files, are skipped because they need testnet keys or a live Postgres.
-- **CI** runs a frozen install, lint, typecheck, tests and the web build on Node 22 for every pull request and every push to `m1-foundations`, with no secrets: [see the runs](https://github.com/parasol-cr/parasol/actions/workflows/ci.yml).
+- **CI** runs a frozen install, lint, typecheck, tests and the web build on Node 22 for every pull request and every push to `main`, with no secrets: [see the runs](https://github.com/parasol-cr/parasol/actions/workflows/ci.yml).
 - The risk brief validator is tested offline, and a 20-case evaluation runs the real model when a key is present.
 
 ## Quickstart
@@ -265,7 +265,7 @@ Code: [`risk-brief.ts`](apps/web/lib/risk-brief.ts) and [`lib/ai`](apps/web/lib/
 
 - **Sources of truth:** [VISION](VISION.md), [SPEC](SPEC.md), [DECISIONS](docs/DECISIONS.md) and [PRD](docs/PRD.md). They change only with the founders' approval; newer decisions say what they supersede.
 - **One ticket at a time** from [docs/BACKLOG.md](docs/BACKLOG.md), each with acceptance criteria.
-- **Branch from `m1-foundations`**, open a pull request against it, and merge when CI is green.
+- **Branch from `main`**, open a pull request against it, and merge when CI is green.
 - Setup, Definition of Done and vocabulary: [CONTRIBUTING.md](CONTRIBUTING.md). Agents follow [CLAUDE.md](CLAUDE.md).
 
 ## Repository map

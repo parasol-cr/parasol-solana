@@ -31,11 +31,11 @@ No environment variables are needed to start: the app uses an in-memory escrow a
 ## How a change gets in
 
 1. **Pick one ticket** from [docs/BACKLOG.md](docs/BACKLOG.md). Read its acceptance criteria, agent notes and the SPEC sections or decisions it names.
-2. **Branch from `m1-foundations`:** `git fetch origin`, then `git switch -c your-branch origin/m1-foundations`.
+2. **Branch from `main`:** `git fetch origin`, then `git switch -c your-branch origin/main`.
 3. **Change only what the ticket needs.** List unrelated problems in the pull request instead of fixing them there.
 4. **Test the behaviour you change** and run the commands above.
-5. **Open the pull request against `m1-foundations`.** Name the ticket, what changed, how you checked it and anything left out.
-6. **Merge once CI is green.** Do not push changes directly to `m1-foundations`.
+5. **Open the pull request against `main`.** Name the ticket, what changed, how you checked it and anything left out.
+6. **Merge once CI is green.** Do not push changes directly to `main`.
 
 ## Definition of Done
 

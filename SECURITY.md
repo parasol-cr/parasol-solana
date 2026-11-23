@@ -14,7 +14,7 @@ Please leave out secrets and personal data. If you find a leaked key, tell us wh
 
 ## Supported version
 
-Only the latest commit on `m1-foundations` receives fixes.
+Only the latest commit on `main` receives fixes.
 
 ## Scope
 

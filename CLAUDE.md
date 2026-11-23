@@ -7,4 +7,4 @@
 - Test network and test USDC only (D18). Parasol never holds funds or user keys. No secrets in git.
 - Integer arithmetic only for money, rates and measured values (SPEC §1).
 - Commands (pnpm via Corepack, D25): `corepack pnpm install`, `corepack pnpm test`, `corepack pnpm typecheck`, `corepack pnpm --filter web build`.
-- Branch from m1-foundations; open the PR against m1-foundations. Communicate with the user in Spanish; write code and docs in English.
+- Branch from main; open the PR against main. Communicate with the user in Spanish; write code and docs in English.

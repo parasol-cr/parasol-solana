@@ -41,7 +41,7 @@ node scripts/e2e/palisades-replay.ts clear
 
 ## Public deployment (testnet)
 
-The demo can run on **https://parasol-six.vercel.app** (Vercel + Neon, `ESCROW_ADAPTER=trustless-work`, deployed from `m1-foundations`). Seeded there up to clearing (22 Nov 2026):
+The demo can run on **https://parasol-six.vercel.app** (Vercel + Neon, `ESCROW_ADAPTER=trustless-work`, deployed from `main`). Seeded there up to clearing (22 Nov 2026):
 
 | Request | Scenario | State |
 |---|---|---|

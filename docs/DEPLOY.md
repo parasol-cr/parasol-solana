@@ -4,7 +4,7 @@ Parasol runs as one Next.js app (`apps/web`) with hosted Postgres (D26). Test ne
 
 ## 0. Before you start
 
-- `m1-foundations` merged into `main` with the usual single squash commit (this PR included).
+- Every change to deploy is merged into `main` (Vercel deploys it automatically).
 - The `.env.local` used for the testnet runs in `docs/DEMO.md` (Trustless Work API key, admin, resolver, platform and arbiter accounts). Without it, `node scripts/spikes/testnet-keys.ts` creates the server keys.
 - Varial installed in your browser with the **arbiter** account imported, on **Test Net**.
 
@@ -81,7 +81,7 @@ Each flag is off while its variable is unset, so only the L0 exposure rules (D24
 ### Logs and CI
 
 - Every state change (request, deposit, bid, clearing, outcome, settlement step, arbiter resolution) writes one JSON line with `event: "parasol.settlement"`, `step`, `protectionId` and `txHash` (`apps/web/lib/log.ts`). No addresses or personal data. `PARASOL_LOG=off` silences it; it is quiet under tests unless `PARASOL_LOG=on`.
-- `.github/workflows/ci.yml` runs install (frozen lockfile), typecheck, tests and the web build on Node 22 for every pull request and every push to `m1-foundations`. It needs no secrets.
+- `.github/workflows/ci.yml` runs install (frozen lockfile), typecheck, tests and the web build on Node 22 for every pull request and every push to `main`. It needs no secrets.
 
 ## Notes
 
