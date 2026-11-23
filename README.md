@@ -17,7 +17,69 @@ Parasol is not an insurer. A buyer asks for protection against an event that pub
 
 Sample listings are marked **Sample**, are numbered from 9001 and live in their own in-memory database; they never touch the real data or the Stellar network. Both views run on the Stellar testnet.
 
-**Contents:** [Problem](#problem) · [Insight](#insight) · [Big Idea](#big-idea) · [Execution](#execution) · [Results](#results) · [Quickstart](#quickstart) · [Walk the demo](#walk-the-demo) · [AI risk brief](#the-ai-risk-brief-with-and-without-a-key) · [Commands](#useful-commands) · [Team](#how-the-team-works) · [Repository map](#repository-map) · [Limitations](#known-limitations)
+**Contents:** [**Test it yourself**](#test-it-yourself-for-judges) · [Problem](#problem) · [Insight](#insight) · [Big Idea](#big-idea) · [Execution](#execution) · [Results](#results) · [Quickstart](#quickstart) · [Walk the demo](#walk-the-demo) · [AI risk brief](#the-ai-risk-brief-with-and-without-a-key) · [Commands](#useful-commands) · [Team](#how-the-team-works) · [Repository map](#repository-map) · [Limitations](#known-limitations)
+
+## Test it yourself (for judges)
+
+Everything below runs on the public app, **https://parasol-six.vercel.app**. Nothing costs real money: all funds are Stellar testnet funds.
+
+**Start here:** choose **Test** in the **Commercial / Test** switch in the header (below 1440 px it is inside the ☰ menu). **EN / ES** next to it changes the language.
+
+### What you can do
+
+| I want to… | Where | Wallet? |
+|---|---|---|
+| See a busy market | Home, Test view: map, 10 open sample auctions and the market figures | No |
+| See every state of a request | [Open](https://parasol-six.vercel.app/requests/9001) · [no bids yet](https://parasol-six.vercel.app/requests/9009) · [cleared](https://parasol-six.vercel.app/requests/9011) · [unfilled](https://parasol-six.vercel.app/requests/9021) (Test view only) | No |
+| See settled protections | [Paid out](https://parasol-six.vercel.app/protections/9017) · [ended without a trigger](https://parasol-six.vercel.app/protections/9019) (Test view only) | No |
+| Practise a bid | **For backers** → **Practise a bid** on any sample: it says how much would be accepted, and signs nothing | No |
+| Check real escrows | [Protection 1](https://parasol-six.vercel.app/protections/1) and [protection 2](https://parasol-six.vercel.app/protections/2): follow the Stellar Expert links | No |
+| Verify a clearing | `corepack pnpm recompute https://parasol-six.vercel.app/requests/2` (see [Check it yourself](#check-it-yourself)) | No |
+| Get test funds | [/wallet](https://parasol-six.vercel.app/wallet) → **Get test funds** | Yes |
+| Request protection | **Request protection**, then sign the deposit | Yes |
+| Place a real bid | An open real request → **Sign testnet bid** | Yes |
+| Withdraw a bid or cancel a request | On the request page: a bid while the auction is open, a request before its first bid | Yes |
+| Clear an auction | On the request page, once its auction has ended | No |
+| Replay a past date | **Demo clock**, bottom right | No |
+
+### 1. Without a wallet (3 minutes)
+
+1. On **Home** in the Test view, read *Market at a glance* and filter the open requests by Rain or Wildfire.
+2. Open a sample marked **Sample**: read the question, the basis risk, the bid book and the price against history.
+3. In **Practice a bid**, enter `1000` USDC and a rate, then press **Try this bid**. Lower the rate and compare.
+4. Open the [paid out](https://parasol-six.vercel.app/protections/9017) sample and follow its timeline. Samples are illustrative: their addresses and transactions are not on Stellar, so their explorer links lead nowhere. Protections 1 and 2 are the real ones.
+
+### 2. Set up a wallet (2 minutes)
+
+1. Install [Varial](https://chromewebstore.google.com/detail/bcacfldlkkdogcmkkibnjlakofdplcbk) (Chrome), create a wallet and choose **Test Net**.
+2. Open [/wallet](https://parasol-six.vercel.app/wallet) in the Test view, press **Connect wallet** and approve the sign-in message (it moves no funds).
+3. Press **Get test funds** and sign once: you get test XLM and test USDC. The USDC amount depends on the testnet exchange.
+
+Parasol never asks for your recovery phrase, password or secret key. **Use two accounts** to try both sides: a buyer cannot back their own request. Parasol's own operator accounts cannot do either.
+
+### 3. As a buyer
+
+1. **Request protection** → choose the **Heavy rainfall** template (its term can start right after the auction; wildfire needs 14 days).
+2. Pick a point on the map, a small payout amount (for example `10` USDC) and a maximum rate. To see it clear soon, end the auction 15 minutes from now. All times are UTC.
+3. Declare the exposed asset: the payout amount cannot be above its value.
+4. Submit, then **Sign testnet deposit** on the request page. Bids open once the deposit is funded.
+
+### 4. As a backer
+
+1. Switch to your second account, reconnect, and open the request.
+2. Enter the capital to lock and the yearly rate, up to the buyer's maximum. Check what you would earn.
+3. **Sign testnet bid**: your capital goes to your own escrow.
+4. When the auction ends, press **Clear the auction** (anyone can). If the bids fill the request, the protection page opens with the filled amount, the single rate and the price.
+
+### 5. What the team completes
+
+The **result** is published by the operator and **payouts and deposit splits are signed by the arbiter**: a visitor cannot do either, by design. To see that part, use the sample paid-out protection, or the recorded testnet replays with their transactions in [docs/DEMO.md](docs/DEMO.md).
+
+### Please note
+
+- **The demo clock is shared.** Anyone can move it, and it moves for everyone. Turn it **Off** when you finish. It never runs ahead of real time, so it cannot end a live auction early.
+- **Requests made while the clock is On** are replays of past dates.
+- **If a step fails,** check that Varial is on Test Net, that the account has enough test USDC, and that you are not using the buyer's account to bid.
 
 ## Problem
 
@@ -132,8 +194,8 @@ corepack pnpm recompute https://parasol-six.vercel.app/requests/2
 
 ### Engineering
 
-- **382 tests pass** in 37 files ([CI run on commit `9156953`](https://github.com/parasol-cr/parasol/actions/runs/45097851272)); 5 more, in 2 files, are skipped because they need testnet keys or a live Postgres.
-- **CI** runs a frozen install, typecheck, tests and the web build on Node 22 for every pull request and every push to `m1-foundations`, with no secrets: [see the runs](https://github.com/parasol-cr/parasol/actions/workflows/ci.yml).
+- **399 tests pass** in 39 files ([CI run on commit `c0c202b`](https://github.com/parasol-cr/parasol/actions/runs/45107148345)); 5 more, in 2 files, are skipped because they need testnet keys or a live Postgres.
+- **CI** runs a frozen install, lint, typecheck, tests and the web build on Node 22 for every pull request and every push to `m1-foundations`, with no secrets: [see the runs](https://github.com/parasol-cr/parasol/actions/workflows/ci.yml).
 - The risk brief validator is tested offline, and a 20-case evaluation runs the real model when a key is present.
 
 ## Quickstart
@@ -141,7 +203,7 @@ corepack pnpm recompute https://parasol-six.vercel.app/requests/2
 You need Node.js 22.18 or later and Git. pnpm comes through Corepack. No database, account or key is needed.
 
 ```powershell
-git clone -b m1-foundations https://github.com/parasol-cr/parasol.git
+git clone https://github.com/parasol-cr/parasol.git
 ```
 
 ```powershell
@@ -167,9 +229,9 @@ No wallet needed; about three minutes.
 3. Open the **separate historical rainfall case**, Tarrazú ([request 2](https://parasol-six.vercel.app/requests/2)): two funded bids and why both accepted portions earn 4 %. Backer 2 filled 40 of 60; the other 20 stays locked until settlement.
 4. Open [protection 2](https://parasol-six.vercel.app/protections/2): requested and filled limit, clearing rate, **Price set at auction** (3.989041 test USDC), escrows on Stellar Expert and the settlement status.
 5. Compare with the **Palisades** wildfire case ([request 1](https://parasol-six.vercel.app/requests/1)): the same market, another template.
-6. Switch to **Test**: 22 sample listings in every state (open, cleared, unfilled, paid out, expired), the test-network tape and the demo clock. Bids and actions on samples are off.
+6. Switch to **Test**: 22 sample listings in every state (open, cleared, unfilled, paid out, expired), the test-network tape and the demo clock. On samples a bid is practice only.
 
-To try it as a buyer or backer, get a test wallet at [/wallet](https://parasol-six.vercel.app/wallet) (test funds appear in the test view). The 90-second live script, with the operator and arbiter steps, is in [docs/DEMO.md](docs/DEMO.md).
+To try it as a buyer or backer, follow [Test it yourself](#test-it-yourself-for-judges). The 90-second live script, with the operator and arbiter steps, is in [docs/DEMO.md](docs/DEMO.md).
 
 ## The AI risk brief, with and without a key
 
@@ -229,7 +291,7 @@ Code: [`risk-brief.ts`](apps/web/lib/risk-brief.ts) and [`lib/ai`](apps/web/lib/
 - **Operator-run steps.** The operator publishes outcomes, and clearing runs in the backend. Both publish evidence anyone can check; decentralised resolution is on the roadmap.
 - **Two open templates**, rainfall and wildfire. Outcomes currently read stored data, not a live feed.
 - **Basis risk.** ERA5 is a grid of about 25 km and can miss a local storm; the rental threshold shows the mechanism, not a recommended product.
-- **The demo clock is global** to a deployment: moving it (operator only) moves it for everyone. Stellar transactions always use real time.
+- **The demo clock is global** to a deployment: any visitor can move it, and it moves for everyone. Stellar transactions always use real time.
 - **Exposure is declared, not verified**, on the test network.
 - **The unused part of a partially filled bid stays locked** until settlement.
 - **Thin market:** the public app has a handful of real testnet requests from test wallets. Volume in the test view is illustrative.
