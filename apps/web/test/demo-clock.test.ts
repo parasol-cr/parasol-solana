@@ -163,7 +163,7 @@ describe('demo clock replay (D29)', () => {
     const detail = await call(detailRoute(req(`/api/requests/${id}`), p({ id })));
     expect(detail.body.request.replay).toBe(true);
     const view = await loadProtectionView(db, getEscrow(), BigInt(id), 600);
-    expect(renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow() }))).toContain('REPLAY');
+    expect(renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow(), testView: true }))).toContain('REPLAY');
   });
 
   it('with the clock off the same request runs on real time: refused at creation, and closed once switched off', async () => {

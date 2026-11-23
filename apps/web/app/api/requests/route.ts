@@ -2,6 +2,8 @@
 import { getDb } from '../../../lib/db';
 import { demoClockState } from '../../../lib/demo-clock';
 import { createRequestApi, listOpenRequestsApi, type ApiResult } from '../../../lib/requests-api';
+import { listOpenRequestsWithSamples } from '../../../lib/sample-view';
+import { viewModeFromRequest } from '../../../lib/view-mode';
 import { sessionAddress, walletGate } from '../../../lib/wallet-session';
 
 export const dynamic = 'force-dynamic';
@@ -37,6 +39,10 @@ export async function POST(req: Request): Promise<Response> {
   });
 }
 
-export async function GET(): Promise<Response> {
-  return respond(async () => listOpenRequestsApi(await getDb()));
+export async function GET(req?: Request): Promise<Response> {
+  return respond(async () => {
+    const real = await listOpenRequestsApi(await getDb());
+    // The test view adds the sample market (D34); the commercial view lists real requests only.
+    return viewModeFromRequest(req) === 'test' ? listOpenRequestsWithSamples(real) : real;
+  });
 }

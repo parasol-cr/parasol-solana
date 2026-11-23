@@ -242,6 +242,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** skipping time rules for replayed requests (hides real rule checks); synthetic future events (not real evidence).
 - **Trade-off:** one global clock for the whole test-network instance; never available on mainnet.
 - **Revisit when:** the pilot runs on live data only.
+- **Note (22 Nov 2026):** the demo clock widget and REPLAY marks only show in the test view (D34).
 
 ---
 
@@ -274,3 +275,10 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** rounding every amount to whole USDC; using a clearing hash as proof of transfer; changing bid or escrow rules to simplify the display.
 - **Trade-off:** more than one monetary figure on screen; the three key figures stay together and detail stays in existing views.
 - **Revisit when:** there is a dedicated receipt backed by independently reconciled transfer data.
+
+### D34. Two views of the test-network app: commercial and test
+- **Decision:** a per-visitor toggle (cookie) switches between the commercial view, the product as it will run, with no test tooling, and the test view (test-network tape, demo clock, Get test funds, ops links, REPLAY marks, and sample listings). Both run on the Stellar test network with test USDC (D18).
+- **Why:** judges and partners need to see the product without test scaffolding, and testers need realistic volume to judge dashboards and indicators.
+- **Alternatives rejected:** a separate deployment per view; writing sample rows to the database.
+- **Trade-off:** the commercial view hides that money is test money, except at wallet connection.
+- **Revisit when:** the first jurisdiction allows real money (the test view then stays on testnet only).

@@ -732,6 +732,32 @@
 - Given a section or card group entering the viewport, When it appears, Then it fades in with a short upward offset (cards staggered); content stays visible with reduced motion or without the script, with no layout shift.
 - Given clickable cards, buttons and links, When hovered, focused or pressed, Then colour, border and plum or amber shadows change smoothly, elevation is reserved for interactive elements, and keyboard focus stays evident on its own.
 
+### [E12] Commercial and test views (22 Nov 2026)
+Goal: one deployment shows the product as it will run (commercial view) or with every test tool and a sample market (test view), chosen by the visitor (D34). Both views run on the Stellar test network with test USDC (D18).
+
+### [E12] E12-S1: Commercial / Test view switch
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given a first visit, When any page loads, Then it shows the commercial view; a Commercial / Test switch in the header changes the view for that visitor and is remembered in a cookie.
+- Given the commercial view, When any page renders, Then it shows no test-network tape, demo clock, REPLAY mark, Get test funds, operator links or test-USDC wording; the wallet page still says in one line that Parasol runs on the Stellar testnet.
+- Given the test view, When any page renders, Then it shows the app as before E12: tape, demo clock, test funds, REPLAY marks and operator links.
+
+### [E12] E12-S2: Sample market in the test view
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/db`
+**Acceptance criteria (Given / When / Then):**
+- Given the test view, When the market loads, Then at least 20 sample requests listed over the last 30 days appear with the real ones, marked Sample, in every state (open with and without bids, cleared, unfilled, paid out, expired), built through the real request, deposit, bid, clearing, outcome and arbiter flows.
+- Given a sample request, When its request or protection page opens in the test view, Then it reads like a real one and its bids and actions are off; in the commercial view it answers 404.
+- Given the deployment's database, When the sample market is built, Then nothing is written to it: samples live in their own in-memory database, numbered from 9001.
+
+### [E12] E12-S3: Market at a glance
+`Type: story   ·   Priority: P1   ·   Estimate: S`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given the home screen, When it loads, Then it shows open requests and limit, capital locked by backers, active protections and amount protected, limit-weighted average clearing rate, distinct backers, settled and paid-out protections, and requests listed per day over 30 days, with integer arithmetic.
+- Given the test view, When the figures load, Then they include the sample market; in the commercial view they count real requests only.
+
 ---
 
 ## Epic table
@@ -750,6 +776,7 @@
 | E9 | Access controls and hardening | 4 | M4 | no |
 | E10 | Hackathon submission | 6 | Hackathon (22 Nov 2026) | yes |
 | E11 | Approved hero and site visual language | 3 | Hackathon (22 Nov 2026) | no |
+| E12 | Commercial and test views | 3 | Hackathon (22 Nov 2026) | no |
 
 ## Milestones
 
