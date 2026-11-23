@@ -61,6 +61,28 @@ What a tester can do on their own:
 - **Back a protection:** on another request, place a bid; Varial signs the escrow funding.
 - Clearing, outcomes and payouts are run by the team at `/ops` (operator token) and `/ops/arbiter` (arbiter wallet). With two testers, one buys and the other backs the same request.
 
+## 5. Operational settings (server environment only)
+
+### Resolver and arbiter
+
+- `RESOLVER_TOKEN`: bearer token for `POST /api/ops/outcomes` and `POST /api/ops/settlements`, and typed on `/ops`. With none set, every resolver call is refused.
+- `DISPUTE_WINDOW_SECONDS`: dispute window after an outcome (default 259200 = 72 h; minutes on the test network). Fixed per outcome when it is posted.
+- `ARBITER_ADDRESS`: the arbiter's `G…` address (a person's Varial wallet, D22); `/ops/arbiter` only signs from it.
+- `ESCROW_ADAPTER`: `memory` (default) or `trustless-work`; `PARASOL_DATA_DIR`: stored fixtures (defaults to `data/`).
+
+### Access controls (SPEC §14; off on the test network)
+
+Each flag is off while its variable is unset, so only the L0 exposure rules (D24) apply. Code: `packages/core/src/access.ts`, `apps/web/lib/config.ts`.
+
+- `ALLOWED_REGIONS`: `name:minLon,minLat,maxLon,maxLat;…` in decimal degrees (e.g. `CR:-86.0,8.0,-82.5,11.3`). Requests outside every region are rejected and hidden from the open list.
+- `KYC_THRESHOLD`: USDC base units. A request whose limit is above it needs an L1 attestation (`exposure.attestation`); a triggered payout above it waits until the attestation is valid.
+- `ATTESTATION_VERIFIERS`: comma-separated `G…` addresses of approved verifiers. An attestation is the verifier's ed25519 signature (base64) over the UTF-8 text `parasol-attestation:v1\nwallet:<G…>\ncapValue:<base units>\nexpiresAt:<unix seconds>`. Only the attestation and its hash are kept; documents stay with the verifier.
+
+### Logs and CI
+
+- Every state change (request, deposit, bid, clearing, outcome, settlement step, arbiter resolution) writes one JSON line with `event: "parasol.settlement"`, `step`, `protectionId` and `txHash` (`apps/web/lib/log.ts`). No addresses or personal data. `PARASOL_LOG=off` silences it; it is quiet under tests unless `PARASOL_LOG=on`.
+- `.github/workflows/ci.yml` runs install (frozen lockfile), typecheck, tests and the web build on Node 22 for every pull request and every push to `m1-foundations`. It needs no secrets.
+
 ## Notes
 
 - The demo clock widget asks for the operator token before it moves; visitors see the REPLAY banner but cannot change the time.
