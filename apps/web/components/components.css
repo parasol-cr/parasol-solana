@@ -192,7 +192,7 @@ html {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-@media (max-width: 1359px) {
+@media (max-width: 1439px) {
   .ps-menu-toggle {
     display: inline-flex;
   }
@@ -1337,7 +1337,7 @@ a.ps-card:hover,
 .ps-wallet__hint .ps-wallet__net {
   padding: 0 var(--s-2);
 }
-@media (max-width: 1359px) {
+@media (max-width: 1439px) {
   .ps-header__end .ps-viewtoggle {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -1412,5 +1412,15 @@ html[data-lang='es']:not([data-lang-ready]) body {
 @keyframes ps-lang-hold {
   from {
     visibility: hidden;
+  }
+}
+
+/* The bar carries navigation, two switches and the wallet: it uses the full width, and folds before it would wrap. */
+.ps-header .ps-header__inner {
+  max-width: 1680px;
+}
+@media (min-width: 1440px) {
+  .ps-header .ps-header__end {
+    flex-wrap: nowrap;
   }
 }
