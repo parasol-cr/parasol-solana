@@ -18,7 +18,6 @@ describe('/templates (E7-S3, SPEC §9 screen 5; E10-S1)', () => {
 
   it('shows question, source, licence, basis risk and protection count for each open template', () => {
     for (const t of open) {
-      expect(html).toContain(t.id);
       expect(html).toContain(escape(t.question));
       expect(html).toContain(escape(t.source.name));
       expect(html).toContain(escape(t.source.licence));
@@ -28,7 +27,7 @@ describe('/templates (E7-S3, SPEC §9 screen 5; E10-S1)', () => {
   });
 
   it('leaves the retired earthquake template out (E10-S1)', () => {
-    expect(html).not.toContain('quake.magnitude_radius');
+    expect(html).not.toMatch(/wildfire[.]perimeter|rain[.]rolling_max|quake[.]magnitude_radius/);
     expect(html).not.toMatch(/earthquake/i);
   });
 });

@@ -602,3 +602,29 @@ describe('wallet-gated lifecycle', () => {
     });
   });
 });
+
+describe('operator wallets (SPEC §2, D22)', () => {
+  it('refuses a request and a bid from the arbiter account with a clear reason', async () => {
+    const before = process.env.ARBITER_ADDRESS;
+    process.env.ARBITER_ADDRESS = BUYER;
+    try {
+      const res = await call(
+        createRequestRoute(
+          req(
+            '/api/requests',
+            json({
+              buyer: BUYER, exposed: true, templateId: 'wildfire.perimeter', lat: '34.05', lon: '-118.5', limit: (10n * USDC).toString(), maxRateBps: 500,
+              auctionEnd: clock + DAY, termStart: clock + 20 * DAY, termEnd: clock + 60 * DAY,
+              exposure: { kind: 'home', declaredValue: (20n * USDC).toString() },
+            }),
+          ),
+        ),
+      );
+      expect(res.status).toBe(400);
+      expect(res.body.error).toContain("Parasol's arbiter account");
+    } finally {
+      if (before === undefined) delete process.env.ARBITER_ADDRESS;
+      else process.env.ARBITER_ADDRESS = before;
+    }
+  });
+});

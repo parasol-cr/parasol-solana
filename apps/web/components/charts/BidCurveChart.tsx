@@ -2,7 +2,7 @@
 // Live bid curve (request page): funded bids, cheapest first, as a supply staircase. x = cumulative capacity, y = the
 // annual rate. The buyer's limit is a vertical line (a quantity), the maximum rate a horizontal ceiling, and the
 // clearing rate the amber line at the height of the step that crosses the limit. The marginal bid's unused part is
-// hatched: it stays locked in its escrow until settlement (D28). Hand-written SVG, measured to the container width.
+// hatched: it stays locked in its escrow until settlement. Hand-written SVG, measured to the container width.
 import { useId, useState } from 'react';
 import { linear, niceTicks, compactUsdc } from '../../lib/charts/axis';
 import type { BidCurve, CurveStep } from '../../lib/charts/bid-curve';
@@ -26,7 +26,7 @@ function topRounded(x: number, y: number, w: number, h: number, r: number): stri
   return `M${x},${y + h}V${y + rr}Q${x},${y} ${x + rr},${y}H${x + w - rr}Q${x + w},${y} ${x + w},${y + rr}V${y + h}Z`;
 }
 
-/** settled: the protection settled, so a partial fill's unused capacity already went back to its backer (D28). */
+/** settled: the protection settled, so a partial fill's unused capacity already went back to its backer. */
 export function BidCurveChart({ curve, idPrefix, settled = false }: { curve: BidCurve; idPrefix?: string; settled?: boolean }) {
   const [box, width] = useChartWidth<HTMLDivElement>();
   const [tip, setTip] = useState<Tip>(null);
@@ -74,10 +74,10 @@ export function BidCurveChart({ curve, idPrefix, settled = false }: { curve: Bid
             : `${final ? 'Cleared' : 'If the auction cleared now it would clear'} at ${formatBps(clearingRateBps)} a year with ${usdc(filled)} filled.`,
           partial
             ? settled
-              ? `Bid #${partial.id} was partly filled: ${usdc(lockedUnused)} went back to its backer at settlement (D28).`
+              ? `Bid #${partial.id} was partly filled: ${usdc(lockedUnused)} went back to its backer at settlement.`
               : final
-              ? `Bid #${partial.id} is partly filled: ${usdc(lockedUnused)} stays locked in its escrow until settlement (D28).`
-              : `Bid #${partial.id} would be partly filled: ${usdc(lockedUnused)} would stay locked in its escrow until settlement (D28).`
+              ? `Bid #${partial.id} is partly filled: ${usdc(lockedUnused)} stays locked in its escrow until settlement.`
+              : `Bid #${partial.id} would be partly filled: ${usdc(lockedUnused)} would stay locked in its escrow until settlement.`
             : '',
         ]
           .filter(Boolean)
@@ -139,7 +139,7 @@ export function BidCurveChart({ curve, idPrefix, settled = false }: { curve: Bid
             </text>
           ))}
           <text x={M.l + IW} y={H - 4} textAnchor="end">
-            Cumulative capacity, test USDC
+            Cumulative capacity, USDC
           </text>
 
           {/* The buyer's maximum rate: a ceiling no bid can pass. */}
@@ -185,7 +185,7 @@ export function BidCurveChart({ curve, idPrefix, settled = false }: { curve: Bid
         ) : null}
         {partial ? (
           <li>
-            <span className="pc-key pc-key--hatch" /> {settled ? 'Unused, returned at settlement (D28)' : 'Unused, locked until settlement (D28)'}
+            <span className="pc-key pc-key--hatch" /> {settled ? 'Unused, returned at settlement' : 'Unused, locked until settlement'}
           </li>
         ) : null}
         {steps.some((s) => s.state === 'refunded' || s.state === 'waiting') ? (

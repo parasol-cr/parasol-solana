@@ -25,14 +25,17 @@ function Provenance({ e }: { e: Evidence }) {
         Source:{' '}
         <a href={e.sourceUrl} target="_blank" rel="noreferrer">
           {e.sourceShort}
-        </a>{' '}
-        ({e.dataVersion}), retrieved {e.retrievedAtUtc.slice(0, 10)}
+        </a>
+        , retrieved {e.retrievedAtUtc.slice(0, 10)}
       </span>
       <span>
         Event id: <code>{e.eventId}</code>
       </span>
       <span>
-        Data SHA-256: <code>{e.dataSha256}</code>
+        <details className="ps-verify">
+          <summary>Data fingerprint</summary>
+          <code>{e.dataSha256}</code>
+        </details>
       </span>
     </div>
   );

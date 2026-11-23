@@ -62,7 +62,7 @@ node scripts/e2e/tarrazu-replay.ts outcome
 node scripts/e2e/tarrazu-replay.ts settle
 ```
 
-Then sign the payouts at `https://parasol-six.vercel.app/ops/arbiter` and turn the clock off with `node scripts/e2e/palisades-replay.ts off`. The demo clock on the public app needs the operator token (`RESOLVER_TOKEN`), which the scripts send. After any new merge, production must be redeployed (Vercel's production branch is still `main`). The local replay state from the 21 Nov runs is backed up in `.local-data/replay-state-local/`.
+Then sign the payouts at `https://parasol-six.vercel.app/ops/arbiter` and turn the clock off with `node scripts/e2e/palisades-replay.ts off`. Any visitor can move the demo clock on the public app; outcomes and settlements still need the operator token (`RESOLVER_TOKEN`), which the scripts send. After any new merge, production must be redeployed (Vercel's production branch is still `main`). The local replay state from the 21 Nov runs is backed up in `.local-data/replay-state-local/`.
 
 ## The 90 seconds
 

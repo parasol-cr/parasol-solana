@@ -16,11 +16,11 @@ import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
   title: 'Parasol · Open Risk Market',
-  description: 'Open Risk Market. Let the bids price the risk. Parasol is not an insurer: the operator publishes results from public data and an arbiter signs testnet payouts.',
+  description: 'Open Risk Market. Let the bids price the risk. Parasol is not an insurer: the operator publishes results from public data and an arbiter signs payouts.',
   applicationName: 'Parasol',
   openGraph: {
     title: 'Parasol · Open Risk Market',
-    description: 'Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on the Stellar test network.',
+    description: 'Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on Stellar.',
     siteName: 'Parasol',
     type: 'website',
   },

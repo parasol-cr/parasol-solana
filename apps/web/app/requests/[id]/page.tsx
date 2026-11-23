@@ -6,7 +6,7 @@ import { getRequestDetailApi, parseId } from '../../../lib/auction-api';
 import { getDb } from '../../../lib/db';
 import { ruleNow } from '../../../lib/demo-clock';
 import { historyForRequest } from '../../../lib/market-history';
-import { dbForRequest } from '../../../lib/sample-view';
+import { dbForRequest, realRequestOpenForBids } from '../../../lib/sample-view';
 import { getViewMode } from '../../../lib/view-mode-server';
 import { RequestDetail, type RequestDetailData } from './_components/RequestDetail';
 import { RiskBrief, RiskBriefLoading } from './_components/RiskBrief';
@@ -22,6 +22,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const res = await getRequestDetailApi(source.db, id, source.sample ? Math.floor(Date.now() / 1000) : await ruleNow());
   if (res.status !== 200) notFound();
   const initial = { ...(res.body as RequestDetailData), ...(source.sample ? { sample: true } : {}) };
+  // A sample page points judges to a real request; a database problem only drops the link's target.
+  const realOpenId = source.sample ? await getDb().then(async (db) => realRequestOpenForBids(db, await ruleNow())).catch(() => undefined) : undefined;
   const r = initial.request;
   // History from the same facts the risk brief reads (E8); it does not change while the page is open.
   const hr = { templateId: r.templateId, lat: Number(r.lat), lon: Number(r.lon), params: r.params ?? {}, threshold: r.threshold };
@@ -32,5 +34,5 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       <RiskBrief id={id} request={hr} sample={source.sample} />
     </Suspense>
   );
-  return <RequestDetail initial={initial} history={history} brief={brief} />;
+  return <RequestDetail initial={initial} history={history} brief={brief} realOpenId={realOpenId} />;
 }

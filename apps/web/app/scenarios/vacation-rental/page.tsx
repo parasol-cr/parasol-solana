@@ -15,7 +15,7 @@ export const runtime = 'nodejs';
 
 export const metadata: Metadata = {
   title: 'Vacation rental scenario · Parasol',
-  description: 'A guided example: rainfall protection for a Costa Rican vacation rental, priced by an open auction on the Stellar test network.',
+  description: 'A guided example: rainfall protection for a Costa Rican vacation rental, priced by an open auction on Stellar.',
 };
 
 const day = (iso: string) => iso.slice(0, 16).replace('T', ' ') + ' UTC';
@@ -66,7 +66,7 @@ export default async function VacationRentalScenario() {
             <dt>Trigger</dt>
             <dd>
               Rain at the rental&apos;s point reaches {threshold} mm in any {RENTAL_TERMS.windowHours}-hour window during the term
-              (template <code>{RENTAL_TERMS.templateId}</code>).
+              (heavy rainfall template).
             </dd>
           </div>
           <div>
@@ -109,7 +109,7 @@ export default async function VacationRentalScenario() {
                 <dt>Source</dt>
                 <dd>
                   <a href={m.sourceUrl} target="_blank" rel="noreferrer">
-                    {m.dataset}
+                    {m.dataset.replace(' (models=era5)', '')}
                   </a>{' '}
                   via {m.provider} ({m.licence}). {m.attribution}
                 </dd>
@@ -128,9 +128,12 @@ export default async function VacationRentalScenario() {
                 </dd>
               </div>
               <div>
-                <dt>Data SHA-256</dt>
+                <dt>Data fingerprint</dt>
                 <dd>
-                  <code className="scn__hash">{m.sha256}</code>
+                  <details className="ps-verify">
+                        <summary>Show</summary>
+                        <code className="scn__hash">{m.sha256}</code>
+                      </details>
                 </dd>
               </div>
             </dl>
