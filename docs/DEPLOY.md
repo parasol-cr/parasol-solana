@@ -86,6 +86,5 @@ Each flag is off while its variable is unset, so only the L0 exposure rules (D24
 ## Notes
 
 - The demo clock widget asks for the operator token before it moves; visitors see the REPLAY banner but cannot change the time.
-- `/spike` (the throwaway E0-S2 page) answers 404 in production.
 - Local development is unchanged: without `DATABASE_URL` the app uses PGlite under `.local-data/`; with the in-memory escrow the header offers a simulated wallet ("Act as G…") instead of Varial.
 - Driver tests against a real server: `DATABASE_URL=<empty db> node packages/db/scripts/migrate.ts`, then `PARASOL_TEST_DATABASE_URL=<same url> corepack pnpm test packages/db/test/postgres.test.ts`.
