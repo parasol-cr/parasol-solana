@@ -34,7 +34,7 @@ export const ES_PATTERNS: readonly Pattern[] = [
   [/^(\d+) open requests?$/, 'Solicitudes abiertas: $1'],
   [/^(\d+) historical replays?$/, 'Repeticiones históricas: $1'],
   [/^best ([\d.,]+ %)$/, 'mejor $1'],
-  [new RegExp(`^${TEMPLATE} #(\d+)$`), (m, t) => `${t(m[1]!)} n.º ${m[2]}`],
+  [new RegExp(`^${TEMPLATE} #([0-9]+)$`), (m, t) => `${t(m[1]!)} n.º ${m[2]}`],
   [/^(\d+ (?:d|h|min|s)(?: \d+ (?:h|min))?) left$/, 'Quedan $1'],
   [/^([\d.,]+ %) · cleared$/, '$1 · cerrada'],
   [/^no bids · ended$/, 'sin ofertas · terminada'],
