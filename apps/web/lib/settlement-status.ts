@@ -30,10 +30,10 @@ export function settlementStatus(input: {
   const payouts = actions.filter((a) => a.purpose !== 'deposit_split');
   if (payouts.length > 0 && payouts.every((a) => a.status === 'submitted' && a.txHash)) {
     const n = payouts.length;
-    return { label: 'Transfer confirmed', detail: `${n} testnet ${n === 1 ? 'transfer' : 'transfers'} signed by the arbiter, with transaction links below.`, tone: 'ok' };
+    return { label: 'Transfer confirmed', detail: `${n} ${n === 1 ? 'transfer' : 'transfers'} signed by the arbiter, with transaction links below.`, tone: 'ok' };
   }
   if (payouts.some((a) => a.status !== 'submitted' || !a.txHash)) {
-    return { label: 'Transfer pending', detail: "Result published. Waiting for the arbiter's signature on the testnet payout.", tone: 'warn' };
+    return { label: 'Transfer pending', detail: "Result published. Waiting for the arbiter's signature on the payout.", tone: 'warn' };
   }
   const bids = escrows.filter((e): e is EscrowRecord => e !== undefined);
   if (!outcome.triggered && bids.length > 0 && bids.every((e) => e.status === 'released_to_backer')) {

@@ -7,7 +7,7 @@ import './wallet.css';
 
 export const metadata: Metadata = {
   title: 'Get a wallet · Parasol',
-  description: 'Create a Stellar test-network wallet with Varial and get test USDC in about two minutes.',
+  description: 'Create a Stellar wallet with Varial in about two minutes.',
 };
 
 // Varial (formerly Freighter) in the Chrome Web Store, by its extension id.

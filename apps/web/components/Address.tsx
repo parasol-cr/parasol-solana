@@ -34,7 +34,7 @@ export function Address({
     );
   }
   return (
-    <a className={c} href={explorerUrl(value, kind)} title={`${value}, view on Stellar Expert (test network)`} target="_blank" rel="noreferrer">
+    <a className={c} href={explorerUrl(value, kind)} title={`${value}, view on Stellar Expert`} target="_blank" rel="noreferrer">
       <code>{body}</code>
       <span className="sr-only"> (opens Stellar Expert in a new tab)</span>
       <svg className="ps-address__ext" width="11" height="11" viewBox="0 0 16 16" aria-hidden="true" focusable="false">

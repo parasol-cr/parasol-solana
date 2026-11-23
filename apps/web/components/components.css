@@ -754,6 +754,8 @@ code.ps-address {
   margin: 0;
 }
 .ps-stat {
+  min-width: 0;
+  overflow-wrap: anywhere;
   padding: var(--s-4);
   border: 1px solid var(--line);
   border-radius: var(--radius-md);
@@ -777,6 +779,10 @@ code.ps-address {
   line-height: 1.2;
   margin-top: var(--s-1) !important;
   font-variant-numeric: tabular-nums;
+}
+/* A long amount drops its unit to the next line instead of leaving the card. */
+.ps-stat .ps-money {
+  white-space: normal;
 }
 .ps-stat__value .ps-money__value {
   font-weight: 600;
@@ -1271,4 +1277,116 @@ a.ps-card:hover,
 }
 .ps-viewtoggle[aria-busy='true'] {
   opacity: 0.7;
+}
+
+/* Proof details (hashes, fingerprints) stay one click away instead of in the reading flow. */
+.ps-verify summary {
+  cursor: pointer;
+  font-size: var(--text-sm);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-verify code {
+  display: block;
+  margin-top: var(--s-2);
+  font-size: var(--text-xs);
+  overflow-wrap: anywhere;
+}
+.ps-wallet__hint {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.25;
+}
+.ps-wallet__net {
+  font-size: var(--text-xs);
+  opacity: 0.8;
+}
+/* Long labels wrap on narrow phones instead of leaving the screen. */
+.ps-btn {
+  max-width: 100%;
+}
+@media (max-width: 420px) {
+  .ps-btn--lg {
+    padding-block: var(--s-3);
+    line-height: 1.25;
+    white-space: normal;
+    text-align: center;
+  }
+}
+.ps-field,
+.ps-fieldset {
+  min-width: 0;
+}
+
+/* Folded menu: the view switch and the wallet each get a full row with comfortable targets. */
+.ps-wallet__hint .ps-wallet__new {
+  min-height: 24px;
+}
+.ps-wallet__hint .ps-wallet__net {
+  padding: 0 var(--s-2);
+}
+@media (max-width: 1023px) {
+  .ps-header__end .ps-viewtoggle {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    width: 100%;
+    padding: 4px;
+    border-radius: 14px;
+  }
+  .ps-header__end .ps-viewtoggle input + span {
+    display: flex;
+    justify-content: center;
+    min-height: 44px;
+    border-radius: 10px;
+    font-size: var(--text-md);
+  }
+  .ps-header__end .ps-wallet {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--s-3);
+  }
+  .ps-header__end .ps-wallet__btn {
+    width: 100%;
+    font-size: var(--text-md);
+    border-radius: 14px;
+  }
+  .ps-header__end .ps-wallet__hint {
+    align-items: center;
+  }
+  .ps-header__end .ps-wallet__hint .ps-wallet__new {
+    min-height: 44px;
+  }
+  .ps-header__end .ps-wallet__addr {
+    text-align: center;
+  }
+}
+
+/* A tag that opens a paragraph sits on its own line; the text starts below it. */
+p > .ps-badge:first-child {
+  display: flex;
+  width: fit-content;
+  margin-bottom: var(--s-2);
+}
+
+/* A button that opens a paragraph or hint sits on its own row; the text starts below it. */
+p > .ps-btn:first-child {
+  display: flex;
+  width: fit-content;
+  margin-bottom: var(--s-2);
+}
+/* Native date inputs have a wide intrinsic size; let them shrink with their column. */
+.ps-field .ps-input {
+  min-width: 0;
+  max-width: 100%;
+}
+input[type='datetime-local'].ps-input {
+  padding-inline: var(--s-2);
+  -webkit-appearance: none;
+  appearance: none;
+}
+.ps-grid-2 > *,
+.ps-grid-3 > * {
+  min-width: 0;
 }

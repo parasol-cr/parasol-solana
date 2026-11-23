@@ -2,7 +2,6 @@ import { USDC_DECIMALS, formatBps, formatUnits } from './format';
 
 /**
  * An amount of test USDC from base units (bigint or decimal string). Integer formatting only.
- * Screen readers hear "100,000 test USDC".
  */
 export function Money({
   value,
@@ -23,9 +22,7 @@ export function Money({
       {unit ? (
         <>
           {' '}
-          <abbr className="ps-money__unit" title={`test ${unit} on the Stellar test network`}>
-            {unit}
-          </abbr>
+          <span className="ps-money__unit">{unit}</span>
         </>
       ) : null}
     </span>

@@ -43,8 +43,8 @@ export function RiskBriefCard({ view }: { view: RiskBriefCardView | null }) {
   const why = ai
     ? 'Written by AI from the public facts only; every number in it was checked against those facts.'
     : brief.reason === 'no API key'
-      ? 'Facts only: no AI is configured here, so this text is filled in from the public facts.'
-      : 'Facts only: the AI text was not used, so this text is filled in from the public facts.';
+      ? 'Facts only: this text is filled in from the public facts.'
+      : 'Facts only: this text is filled in from the public facts.';
   return (
     <RiskBriefShell>
       <div className="rq-brief">

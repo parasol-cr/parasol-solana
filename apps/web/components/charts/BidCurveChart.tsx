@@ -2,7 +2,7 @@
 // Live bid curve (request page): funded bids, cheapest first, as a supply staircase. x = cumulative capacity, y = the
 // annual rate. The buyer's limit is a vertical line (a quantity), the maximum rate a horizontal ceiling, and the
 // clearing rate the amber line at the height of the step that crosses the limit. The marginal bid's unused part is
-// hatched: it stays locked in its escrow until settlement (D28). Hand-written SVG, measured to the container width.
+// hatched: it stays locked in its escrow until settlement. Hand-written SVG, measured to the container width.
 import { useId, useState } from 'react';
 import { linear, niceTicks, compactUsdc } from '../../lib/charts/axis';
 import type { BidCurve, CurveStep } from '../../lib/charts/bid-curve';
@@ -73,8 +73,8 @@ export function BidCurveChart({ curve, idPrefix }: { curve: BidCurve; idPrefix?:
             : `${final ? 'Cleared' : 'If the auction cleared now it would clear'} at ${formatBps(clearingRateBps)} a year with ${usdc(filled)} filled.`,
           partial
             ? final
-              ? `Bid #${partial.id} is partly filled: ${usdc(lockedUnused)} stays locked in its escrow until settlement (D28).`
-              : `Bid #${partial.id} would be partly filled: ${usdc(lockedUnused)} would stay locked in its escrow until settlement (D28).`
+              ? `Bid #${partial.id} is partly filled: ${usdc(lockedUnused)} stays locked in its escrow until settlement.`
+              : `Bid #${partial.id} would be partly filled: ${usdc(lockedUnused)} would stay locked in its escrow until settlement.`
             : '',
         ]
           .filter(Boolean)
@@ -136,7 +136,7 @@ export function BidCurveChart({ curve, idPrefix }: { curve: BidCurve; idPrefix?:
             </text>
           ))}
           <text x={M.l + IW} y={H - 4} textAnchor="end">
-            Cumulative capacity, test USDC
+            Cumulative capacity, USDC
           </text>
 
           {/* The buyer's maximum rate: a ceiling no bid can pass. */}
@@ -182,7 +182,7 @@ export function BidCurveChart({ curve, idPrefix }: { curve: BidCurve; idPrefix?:
         ) : null}
         {partial ? (
           <li>
-            <span className="pc-key pc-key--hatch" /> Unused, locked until settlement (D28)
+            <span className="pc-key pc-key--hatch" /> Unused, locked until settlement
           </li>
         ) : null}
         {steps.some((s) => s.state === 'refunded' || s.state === 'waiting') ? (

@@ -112,8 +112,8 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
       </h3>
       {windowOpen ? (
         <p className="pv-small">
-          Anyone can challenge this outcome until the window closes, with a short explanation plus a URL or the SHA-256 of a file:{' '}
-          <code className="pv-code">POST /api/protections/{requestId}/disputes</code>. Nothing moves while a challenge is open.
+          Anyone can challenge this outcome until the window closes, with a short explanation and a link or a file's
+          fingerprint. Nothing moves while a challenge is open.
         </p>
       ) : null}
       {disputes.length > 0 ? (
@@ -134,7 +134,7 @@ function Challenges({ disputes, windowOpen, requestId }: { disputes: View['dispu
                 ) : null}
                 {d.fileSha256 ? (
                   <p className="pv-small">
-                    File SHA-256 <code className="pv-hash">{d.fileSha256}</code>
+                    File fingerprint <code className="pv-hash">{d.fileSha256}</code>
                   </p>
                 ) : null}
               </li>
@@ -214,13 +214,14 @@ export function ProtectionView({
               REPLAY
             </Badge>
           ) : null}
+          {request.replay && !testView ? <Badge tone="neutral">Historical case</Badge> : null}
           {sample ? <Badge tone="neutral">Sample</Badge> : null}
         </div>
         <h1 className="pv-head__title">
           {KIND[request.exposure.kind] ?? request.exposure.kind} protection <span className="pv-head__id">#{id}</span>
         </h1>
         <p className="pv-head__sub">
-          {info?.title ?? request.templateId} v{request.templateVersion} · {micro(request.latMicro)}, {micro(request.lonMicro)} · buyer{' '}
+          {info?.title ?? 'Protection'} · {micro(request.latMicro)}, {micro(request.lonMicro)} · buyer{' '}
           <Address value={request.buyer} kind="account" />
         </p>
       </header>
@@ -236,7 +237,7 @@ export function ProtectionView({
             </>
           }
         />
-        <Stat label="Clearing rate" value={<Rate bps={protection.clearingRateBps} suffix={null} />} hint={`a year (${protection.clearingRateBps} bps)`} />
+        <Stat label="Clearing rate" value={<Rate bps={protection.clearingRateBps} suffix={null} />} hint="a year" />
         <Stat label="Price set at auction" value={<Money value={protection.price} maxFraction={6} />} hint="for the term, from clearing" />
         <Stat label="Settlement status" value={settlement.label} hint={settlement.detail} />
       </StatGroup>
@@ -307,8 +308,7 @@ export function ProtectionView({
                         <a href={source.url} target="_blank" rel="noreferrer">
                           {source.name}
                         </a>
-                      ) : null}{' '}
-                      ({o.dataVersion})
+                      ) : null}
                     </dd>
                   </div>
                   <div>
@@ -318,9 +318,12 @@ export function ProtectionView({
                     </dd>
                   </div>
                   <div>
-                    <dt>Data SHA-256</dt>
+                    <dt>Data fingerprint</dt>
                     <dd>
-                      <code className="pv-hash">{o.dataSha256}</code>
+                      <details className="ps-verify">
+                        <summary>Show</summary>
+                        <code className="pv-hash">{o.dataSha256}</code>
+                      </details>
                     </dd>
                   </div>
                   <div>
@@ -393,7 +396,7 @@ export function ProtectionView({
                 </tbody>
               </table>
             </div>
-            <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays (D23).</p>
+            <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays.</p>
           </Card>
         </div>
 

@@ -61,7 +61,7 @@ export default function NewRequestPage() {
   const [lat, setLat] = useState('34.0522');
   const [lon, setLon] = useState('-118.5000');
   const [limit, setLimit] = useState('100000');
-  const [maxRateBps, setMaxRateBps] = useState('500');
+  const [maxRatePercent, setMaxRatePercent] = useState('5'); // typed in percent; basis points in the API
   const [auctionEnd, setAuctionEnd] = useState(isoMinute(now + 3 * DAY));
   const [termStart, setTermStart] = useState(isoDate(now + 18 * DAY));
   const [termEnd, setTermEnd] = useState(isoDate(now + 18 * DAY + 365 * DAY));
@@ -110,7 +110,7 @@ export default function NewRequestPage() {
         lat: lat.trim(),
         lon: lon.trim(),
         limit: usdc(limit, 'Limit'),
-        maxRateBps: Number(maxRateBps),
+        maxRateBps: Number(parseScaled(maxRatePercent, 2)),
         // Every time on this form is UTC, so the 14-day waiting rule reads the same for everyone:
         // term dates are UTC midnight, the auction end is a UTC date and time.
         termStart: toUnix(`${termStart}T00:00:00Z`, 'Term start'),
@@ -274,11 +274,11 @@ export default function NewRequestPage() {
                 </div>
               )}
             </Field>
-            <Field label="Maximum rate" hint="Basis points a year; 100 bps = 1 %.">
+            <Field label="Maximum rate" hint="Percent a year.">
               {(p) => (
                 <div className="req__affix">
-                  <Input {...p} type="number" min={1} max={10000} step={1} value={maxRateBps} onChange={(e) => setMaxRateBps(e.target.value)} required />
-                  <span aria-hidden="true">bps</span>
+                  <Input {...p} type="number" min={0.01} max={100} step={0.01} value={maxRatePercent} onChange={(e) => setMaxRatePercent(e.target.value)} required />
+                  <span aria-hidden="true">%</span>
                 </div>
               )}
             </Field>
@@ -359,7 +359,7 @@ export default function NewRequestPage() {
       )}
       {created && (
         <Callout tone="ok" role="status" title={`Request #${created.id} is ${created.status}.`} className="req__result">
-          The deposit escrow is not created yet (coming with E1-S3).
+          Next, fund the deposit on the request page.
         </Callout>
       )}
     </main>

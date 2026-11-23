@@ -53,7 +53,7 @@ describe('risk brief on the request page', () => {
 
     const html = renderToStaticMarkup(createElement(RiskBriefCard, { view }));
     expect(html).toContain('>Template<');
-    expect(html).toContain('no AI is configured here');
+    expect(html).toContain('filled in from the public facts');
     expect(html).toContain('not advice');
     expect(html).not.toMatch(/\b(policy|premium|claim|adjuster)/i);
   });

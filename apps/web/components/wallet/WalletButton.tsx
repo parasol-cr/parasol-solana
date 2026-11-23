@@ -73,9 +73,12 @@ export function WalletButton() {
       >
         {wallet.busy ? 'Connecting…' : 'Connect wallet'}
       </button>
-      <Link href="/wallet" className="ps-wallet__new">
-        New? Get a wallet
-      </Link>
+      <span className="ps-wallet__hint">
+        <Link href="/wallet" className="ps-wallet__new">
+          New? Get a wallet
+        </Link>
+        <span className="ps-wallet__net">Stellar testnet</span>
+      </span>
       <WalletStatus status={wallet.status} />
     </div>
   );

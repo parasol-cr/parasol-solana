@@ -29,7 +29,7 @@
   margin: 0 0 var(--s-2);
 }
 .pv-head__id {
-  color: var(--ink-3);
+  color: inherit;
   font-weight: 500;
 }
 .pv-head__sub {

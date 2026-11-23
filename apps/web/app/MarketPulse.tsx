@@ -55,7 +55,7 @@ export function MarketPulse() {
     <section className="home-pulse" aria-labelledby="pulse" data-reveal>
       <div className="home-pulse__head">
         <span className="ps-eyebrow">Market at a glance</span>
-        <h2 id="pulse">Live figures from the order book and the escrows</h2>
+        <h2 id="pulse">{mode === 'test' ? 'Figures including the sample listings' : 'Figures from the order book and the escrows'}</h2>
       </div>
       <div className="home-pulse__body">
         <StatGroup label="Market figures" className="home-pulse__stats">
