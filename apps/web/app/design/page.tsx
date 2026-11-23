@@ -1,5 +1,6 @@
 // Living reference of the Parasol design system (docs/DESIGN.md). Example data only; no fetching.
 import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
 import { TEMPLATE_INFO } from '@parasol/core';
 import { Address } from '../../components/Address';
 import { Badge, GlyphIcon, STATUS, StatusPill, type Glyph } from '../../components/Badge';
@@ -96,6 +97,7 @@ function ChipList({ chips, varFor }: { chips: Chip[]; varFor?: (c: Chip, i: numb
 }
 
 export default function DesignPage() {
+  if (process.env.NODE_ENV === 'production') notFound(); // an internal reference: local development only
   return (
     <PreviewFrame>
       <section className="pds-hero" aria-labelledby="pds-title">
