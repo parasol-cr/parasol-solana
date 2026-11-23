@@ -227,7 +227,7 @@ describe('POST /api/requests/:id/bids (E1-S2)', () => {
     await fundDeposit(id);
     const high = await placeBid(id, A, 10_000n, 501);
     expect(high.status).toBe(400);
-    expect(high.body.error).toMatch(/maximum of 500 bps/);
+    expect(high.body.error).toMatch(/maximum of 5 % a year/);
     expect(high.body.tx).toBeUndefined();
 
     clock = auctionEnd + 1;
