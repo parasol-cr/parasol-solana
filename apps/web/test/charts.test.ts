@@ -4,7 +4,10 @@
 import { readFileSync } from 'node:fs';
 import { clear, type HourlySeries } from '@parasol/core';
 import type { OutcomeRecord, ProtectionRequestRecord } from '@parasol/db';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
+import { BidCurveChart } from '../components/charts/BidCurveChart';
 import { buildBidCurve, sortBook, stepPath, type BookBid } from '../lib/charts/bid-curve';
 import { compactUsdc, niceTicks } from '../lib/charts/axis';
 import { boundsOf, fitFrame, localProjector, metresLabel, ringsPath, scaleBarMetres, simplify, type XY } from '../lib/charts/geo-frame';
@@ -39,6 +42,18 @@ describe('bid curve', () => {
     expect(c.filled).toBe(100n * U);
     expect(c.lockedUnused).toBe(20n * U);
     expect(c.xMax).toBe(120n * U); // the book is longer than the limit
+  });
+
+  it('the partial fill reads locked until settlement, and returned once the protection settled (D28)', () => {
+    const bids = [bid('2', 60n, 400), bid('1', 60n, 300)];
+    const curve = buildBidCurve({ bids, limit: 100n * U, maxRateBps: 1000, accepted: accepted(bids, 100n * U), final: true });
+    const before = renderToStaticMarkup(createElement(BidCurveChart, { curve, idPrefix: 'a' }));
+    expect(before).toContain('20 USDC stays locked in its escrow until settlement');
+    expect(before).toContain('Unused, locked until settlement');
+    const after = renderToStaticMarkup(createElement(BidCurveChart, { curve, idPrefix: 'b', settled: true }));
+    expect(after).toContain('20 USDC went back to its backer at settlement');
+    expect(after).toContain('Unused, returned at settlement');
+    expect(after).not.toContain('locked until settlement');
   });
 
   it('bids above the clearing rate are refunded; the limit sets the axis when the book is short', () => {

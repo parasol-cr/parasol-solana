@@ -2,7 +2,8 @@
 // Open requests on the home screen (SPEC §9 screen 1, E7-S1): a price map and the same items as a list,
 // filterable by template. The list reads GET /api/requests; the map reads GET /api/market, which adds cleared
 // requests and colours every marker by its rate a year (clearing rate, or best funded bid while open) on the
-// sequential amber scale. The legend's table view lists every marker as text.
+// sequential amber scale. The legend's table view lists every marker as text. Requests created under the demo clock
+// (`replay`, D29) are historical replays and are listed apart from the open requests.
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Address } from '../components/Address';
@@ -33,6 +34,7 @@ type OpenRequest = {
   termStart: number;
   termEnd: number;
   exposure: { kind: string; declaredValue: string };
+  replay: boolean;
   /** From the test view's sample market (D34). */
   sample?: boolean;
 };
@@ -50,7 +52,12 @@ function timeLeft(auctionEnd: number, now: number): string {
   return s > 0 ? `${formatDuration(s)} left` : 'Auction ended';
 }
 
-export function OpenRequests() {
+/** Link to the configured Tarrazú replay request (DEMO_RAIN_REPLAY_REQUEST_ID), or null when none is configured. */
+function replayHref(id: string | undefined): string | null {
+  return id && /^\d+$/.test(id) ? `/requests/${id}` : null;
+}
+
+export function OpenRequests({ replayRequestId }: { replayRequestId?: string } = {}) {
   const [requests, setRequests] = useState<OpenRequest[] | null>(null);
   const [market, setMarket] = useState<MarketPointJson[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -67,7 +74,8 @@ export function OpenRequests() {
       if (!res.ok || !json?.requests) throw new Error(json?.error ?? `The server answered ${res.status}.`);
       setRequests(json.requests);
     } catch (e) {
-      setError((e as Error).message);
+      // fetch rejects with a TypeError when the server cannot be reached at all.
+      setError(e instanceof TypeError ? 'The server could not be reached. Check your connection.' : (e as Error).message);
     }
     // The price map is an enhancement: if it fails, the map falls back to the open requests above.
     try {
@@ -83,18 +91,26 @@ export function OpenRequests() {
     void load();
   }, [load, mode]);
 
-  const shown = useMemo(() => (requests ?? []).filter((r) => filter === 'all' || r.templateId === filter), [requests, filter]);
+  const replayLink = replayHref(replayRequestId);
+  const live = useMemo(() => (requests ?? []).filter((r) => !r.replay), [requests]);
+  const shown = useMemo(() => live.filter((r) => filter === 'all' || r.templateId === filter), [live, filter]);
 
   // Every request on the price map: open ones (best funded bid, or neutral) and cleared ones (clearing rate).
-  const priced = useMemo<(PricedRow & { lat: number; lon: number; templateId: string; auctionEnd: number })[]>(() => {
-    const src: MarketPointJson[] =
-      market ??
-      (requests ?? []).map((r) => ({
-        id: r.id, status: 'open', templateId: r.templateId, lat: r.lat, lon: r.lon, limit: r.limit, maxRateBps: r.maxRateBps,
-        auctionEnd: r.auctionEnd, exposureKind: r.exposure.kind, replay: false, rateBps: null, fundedBids: 0,
-      }));
-    return src
-      .filter((p) => filter === 'all' || p.templateId === filter)
+  const points = useMemo<MarketPointJson[]>(
+    () =>
+      (
+        market ??
+        (requests ?? []).map((r) => ({
+          id: r.id, status: 'open' as const, templateId: r.templateId, lat: r.lat, lon: r.lon, limit: r.limit, maxRateBps: r.maxRateBps,
+          auctionEnd: r.auctionEnd, exposureKind: r.exposure.kind, replay: r.replay, rateBps: null, fundedBids: 0,
+        }))
+      ).filter((p) => filter === 'all' || p.templateId === filter),
+    [market, requests, filter],
+  );
+  const replays = useMemo(() => points.filter((p) => p.replay), [points]);
+
+  const priced = useMemo<(PricedRow & { lat: number; lon: number; templateId: string; auctionEnd: number; replay: boolean })[]>(() => {
+    return points
       .map((p) => ({
         id: p.id,
         status: p.status,
@@ -103,10 +119,11 @@ export function OpenRequests() {
         lon: Number(p.lon),
         templateId: p.templateId,
         auctionEnd: p.auctionEnd,
-        label: `${templateOf(p.templateId).label} #${p.id}`,
+        replay: p.replay,
+        label: `${templateOf(p.templateId).label}${p.replay ? ' replay' : ''} #${p.id}`,
         place: `${p.lat}, ${p.lon}`,
       }));
-  }, [market, requests, filter]);
+  }, [points]);
 
   const markers: MapMarker[] = useMemo(
     () =>
@@ -118,10 +135,11 @@ export function OpenRequests() {
           m.kind === 'cleared' ? `${formatBps(m.rateBps)} · cleared`
             : m.kind === 'best_bid' ? `best ${formatBps(m.rateBps)}`
             : `no bids · ${p.auctionEnd > now ? formatDuration(p.auctionEnd - now) : 'ended'}`;
+        const what = `${t.label} ${p.replay ? 'replay' : 'request'} ${p.id}`;
         const label =
-          m.kind === 'cleared' ? `${t.label} request ${p.id}: cleared at ${formatBps(m.rateBps)} a year`
-            : m.kind === 'best_bid' ? `${t.label} request ${p.id}: open, best funded bid ${formatBps(m.rateBps)} a year${left}`
-            : `${t.label} request ${p.id}: open, no funded bids yet${left}`;
+          m.kind === 'cleared' ? `${what}: cleared at ${formatBps(m.rateBps)} a year`
+            : m.kind === 'best_bid' ? `${what}: open, best funded bid ${formatBps(m.rateBps)} a year${left}`
+            : `${what}: open, no funded bids yet${left}`;
         return {
           id: p.id,
           lat: p.lat,
@@ -138,10 +156,16 @@ export function OpenRequests() {
   );
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: requests?.length ?? 0 };
-    for (const r of requests ?? []) c[r.templateId] = (c[r.templateId] ?? 0) + 1;
+    const c: Record<string, number> = { all: live.length };
+    for (const r of live) c[r.templateId] = (c[r.templateId] ?? 0) + 1;
     return c;
-  }, [requests]);
+  }, [live]);
+
+  const replayCta = replayLink ? (
+    <ButtonLink href={replayLink} variant="secondary" size="sm">
+      View the Tarrazú replay
+    </ButtonLink>
+  ) : null;
 
   return (
     <section aria-labelledby="open-requests" className="home-market" data-reveal>
@@ -170,14 +194,14 @@ export function OpenRequests() {
       <div className="home-market__body">
         <div className="home-market__mapcol">
           <div className="home-market__map">
-            <Map markers={markers} selectedId={selected} onSelect={setSelected} ariaLabel="Price map of requests, coloured by rate a year" />
+            <Map markers={markers} selectedId={selected} onSelect={setSelected} ariaLabel="Price map of requests, coloured by rate a year" fallbackAction={replayCta} />
           </div>
           <PriceLegend points={priced} />
         </div>
 
         <div className="home-market__list">
           {error ? (
-            <Callout tone="danger" title="Could not load open requests." role="alert">
+            <Callout tone="danger" title="We couldn’t load the requests." role="alert">
               <p>{error}</p>
               <p style={{ marginTop: 'var(--s-3)' }}>
                 <Button variant="secondary" size="sm" onClick={() => void load()}>
@@ -191,10 +215,21 @@ export function OpenRequests() {
             </p>
           ) : shown.length === 0 ? (
             <EmptyState
-              title={requests.length === 0 ? 'No open requests yet' : 'No open requests for this template'}
-              action={<ButtonLink href="/request/new">Request protection</ButtonLink>}
+              title={live.length === 0 ? 'No requests are open for bidding right now' : 'No open requests for this template'}
+              action={
+                <span className="home-empty__actions">
+                  {replayLink ? <ButtonLink href={replayLink}>View the Tarrazú replay</ButtonLink> : null}
+                  <ButtonLink href="/request/new" variant={replayLink ? 'secondary' : 'primary'}>
+                    Request protection
+                  </ButtonLink>
+                </span>
+              }
             >
-              <p>When a buyer lists a protection, it appears here and on the map, with its limit, rate and time left.</p>
+              <p>
+                {replayLink || replays.length > 0
+                  ? 'Explore a historical replay to see how an auction clears.'
+                  : 'When a buyer lists a protection, it appears here and on the map, with its limit, rate and time left.'}
+              </p>
             </EmptyState>
           ) : (
             <ul className="home-list" aria-label={`${shown.length} open requests`}>
@@ -254,6 +289,46 @@ export function OpenRequests() {
               })}
             </ul>
           )}
+
+          {requests !== null && !error && (replays.length > 0 || replayLink) ? (
+            <section className="home-replays" aria-labelledby="historical-replays">
+              <h3 id="historical-replays">Historical replays</h3>
+              <p className="ps-muted">
+                Past events run on the Stellar test network under a demo clock, against recorded public data. They show how an
+                auction clears and settles.
+              </p>
+              {replays.length > 0 ? (
+                <ul className="home-replays__list" aria-label={`${replays.length} historical replays`}>
+                  {replays.map((p) => {
+                    const t = templateOf(p.templateId);
+                    return (
+                      <li key={p.id} className="home-replay">
+                        <Link href={`/requests/${p.id}`}>
+                          {KIND[p.exposureKind] ?? p.exposureKind} protection #{p.id}
+                        </Link>
+                        <span className="home-replay__facts">
+                          <Badge tone={t.tone} glyph={t.glyph}>
+                            {t.label}
+                          </Badge>
+                          <StatusPill status={p.status} />
+                          <span className="ps-muted">
+                            {p.status === 'cleared' && p.rateBps !== null ? (
+                              <>Cleared at {formatBps(p.rateBps)} a year</>
+                            ) : p.rateBps !== null ? (
+                              <>Best funded bid {formatBps(p.rateBps)} a year</>
+                            ) : (
+                              'No funded bids yet'
+                            )}
+                          </span>
+                        </span>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : null}
+              {replayCta && shown.length > 0 ? <p className="home-replays__cta">{replayCta}</p> : null}
+            </section>
+          ) : null}
         </div>
       </div>
     </section>

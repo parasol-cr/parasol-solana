@@ -6,7 +6,7 @@ A 90-second walkthrough of Parasol on the Stellar test network, plus the prepara
 
 > A vacation rental in Guanacaste loses its guests when a storm cuts the road, but staff, cleaning and loan payments keep running. On Parasol, the owner lists protection against that rainfall, strangers bid to back it, the cheapest bids set one price, the money is locked in escrow before the protection starts, the operator publishes the result using public data, and an arbiter signs the testnet payout. The rental case is a guided example; the market is shown end to end on a separate historical rainfall case, a coffee farm in Tarrazú.
 
-## Judge walkthrough (hackathon submission, E10)
+## Guided walkthrough (E10)
 
 No wallet and no map needed. Read-only on https://parasol-six.vercel.app.
 
@@ -16,7 +16,7 @@ No wallet and no map needed. Read-only on https://parasol-six.vercel.app.
 4. `/protections/2`: requested limit, filled limit (the gross triggered limit), clearing rate, **Price set at auction** (3.989041 test USDC), and the settlement status. A transfer says **Transfer confirmed** only with the arbiter's transaction link.
 5. Rainfall evidence and the published clearing evidence (`/api/requests/2/clearing`, SHA-256).
 
-Earthquakes are retired from the submission catalog; earlier earthquake records stay readable but are not linked.
+Earthquakes are retired from the public catalog; earlier earthquake records stay readable but are not linked.
 
 ## Before the demo (15 minutes earlier)
 

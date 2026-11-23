@@ -59,12 +59,16 @@ describe('/scenarios/vacation-rental', () => {
   it('is a labeled guided example with the verified measurement, the workflow sentence and an explicit missing replay', async () => {
     delete process.env.DEMO_RAIN_REPLAY_REQUEST_ID;
     const html = renderToStaticMarkup(await VacationRentalScenario());
-    expect(html).toContain('Guided example');
+    expect(html).toContain('Illustrative scenario · Guanacaste vacation rental');
+    expect(html).toContain('Historical rainfall observation · Liberia');
     expect(html).toContain('illustrative example');
     expect(html).toContain('not connected to Airbnb or any booking platform');
     expect(html).toContain('213.9 mm');
     expect(html).toContain('The operator publishes the result using public data. An arbiter signs the testnet payout.');
-    expect(html).toContain('Separate historical rainfall case');
+    // Without a cleared replay the page does not claim a completed auction.
+    expect(html).toContain('Separate auction · Tarrazú rainfall replay');
+    expect(html).not.toContain('See a completed auction');
+    expect(html).toContain('You’ve seen how a rental owner could define a trigger.');
     expect(html).toContain('No historical replay is configured on this deployment.');
   });
 

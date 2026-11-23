@@ -17,21 +17,21 @@ const examplePrice = protectionPrice(100_000n * USDC, 420, 0, YEAR) / USDC;
 const STEPS = [
   {
     n: '1',
-    title: 'A buyer lists a protection',
-    body: 'Pick a template, a point and a limit. The question and its basis risk are shown in plain words before anything is signed.',
+    title: 'Define the trigger.',
+    body: 'Choose an event that public data can measure and set a payout amount.',
     proof: 'Exposure declared by the buyer, capped at its value',
   },
   {
     n: '2',
-    title: 'Anyone can back it',
-    body: 'Backers bid a yearly rate and lock their full capacity in their own escrow. The auction clears at one public price.',
-    proof: 'Every escrow is a public Stellar contract',
+    title: 'Let backers bid.',
+    body: 'The auction fills the request starting with the lowest bids. The last accepted bid sets one annual rate for every accepted amount.',
+    proof: 'Each bid locks its capital in its own Stellar escrow',
   },
   {
     n: '3',
-    title: 'Public data, then a signature',
-    body: 'When the term ends or an event happens, the operator publishes the result using public data. An arbiter signs the payout.',
-    proof: 'Evidence and its hash published with the result',
+    title: 'Verify the result.',
+    body: 'Review the public data and any confirmed transfer.',
+    proof: 'The operator publishes the result; an arbiter signs the payout',
   },
 ] as const;
 
@@ -92,7 +92,7 @@ export default async function Home() {
 
       <div className="ps-container">
         <MarketPulse />
-        <OpenRequests />
+        <OpenRequests replayRequestId={process.env.DEMO_RAIN_REPLAY_REQUEST_ID} />
 
         <section className="home-section" aria-labelledby="how" data-reveal>
           <span className="ps-eyebrow">How it works</span>

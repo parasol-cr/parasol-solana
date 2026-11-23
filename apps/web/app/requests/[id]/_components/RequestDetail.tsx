@@ -81,6 +81,9 @@ async function post<T>(url: string, body?: unknown): Promise<T> {
   return json;
 }
 
+/** The wallet did not return a signature (refused, locked or failed); nothing was sent. */
+class SignatureError extends Error {}
+
 const FEE_NOTE = 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it (D23).';
 
 const TEMPLATE_BADGE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
@@ -141,11 +144,24 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
       setMessage(await fn());
     } catch (e) {
       setFailed(true);
-      setMessage(`${label} failed: ${(e as Error).message}`);
+      setMessage(e instanceof SignatureError ? e.message : `${label} failed: ${(e as Error).message}`);
     } finally {
       setBusy(false);
       await refresh();
     }
+  }
+
+  /** Asks the wallet to sign. The SDK does not tell a refusal apart from other wallet errors, so one message covers both. */
+  async function walletSign(tx: UnsignedTx, what: string): Promise<string> {
+    setMessage(`Waiting for wallet signature: approve ${what} in your wallet.`);
+    let signedXdr: string;
+    try {
+      signedXdr = await wallet.sign(tx);
+    } catch (e) {
+      throw new SignatureError(`The wallet did not sign (${(e as Error).message.replace(/\.$/, '')}). Nothing was sent; you can try again.`);
+    }
+    setMessage('Signature received. Submitting the transaction…');
+    return signedXdr;
   }
 
   const depositFunded = data.deposit.escrow?.status !== undefined && data.deposit.escrow.status !== 'created';
@@ -176,13 +192,20 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
     if (preview?.status === 'cleared') for (const s of preview.shares) accepted.set(s.bidId.toString(), s.amount);
     const sorted = [...data.bids].sort((a, b) => a.rateBps - b.rateBps || a.placedAt - b.placedAt);
     const maxCap = sorted.reduce((m, b) => (BigInt(b.capacity) > m ? BigInt(b.capacity) : m), 0n);
+    // Once cleared, the accepted amounts come from the stored shares, not from the preview.
+    if (data.protection) {
+      accepted.clear();
+      for (const s of data.protection.shares) accepted.set(s.bidId, BigInt(s.amount));
+    }
     let cum = 0n;
     const rows = sorted.map((b) => {
       cum += BigInt(b.capacity);
       return { ...b, cumulative: cum, fill: accepted.get(b.id) ?? 0n, width: pct(BigInt(b.capacity), maxCap) };
     });
     return { total, preview, rows };
-  }, [data.bids, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.auctionEnd, r.buyer]);
+  }, [data.bids, data.protection, limit, r.minFill, r.maxRateBps, r.termStart, r.termEnd, r.auctionEnd, r.buyer]);
+  // Settlement resolves every share escrow (D28): a partial fill's unused capacity goes back to its backer then.
+  const settled = data.protection?.status === 'triggered' || data.protection?.status === 'expired';
   const coverage = Math.min(100, pct(book.total, limit));
 
   // ---- live bid curve: stored shares once cleared, the core's preview while open ----
@@ -210,10 +233,9 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
 
   // ---- deposit ----
   const fundDeposit = () =>
-    run('Funding the deposit', async () => {
+    run('Funding the testnet deposit', async () => {
       const { tx } = await post<{ tx: UnsignedTx }>(`${base}/deposit`, { from: wallet.address });
-      setMessage('Approve the deposit in your wallet…');
-      const signedXdr = await wallet.sign(tx);
+      const signedXdr = await walletSign(tx, 'the testnet deposit (it locks the deposit amount in escrow)');
       const res = await post<{ txHash: string }>(`${base}/deposit/confirm`, { tx, signedXdr });
       return `Deposit funded (tx ${res.txHash}). The auction is open for bids.`;
     });
@@ -235,8 +257,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
   }, [capacity, rateBps, r.maxRateBps, r.termStart, r.termEnd, limit]);
 
   async function signBid(bidId: string, tx: UnsignedTx): Promise<string> {
-    setMessage('Approve the bid escrow funding in your wallet…');
-    const signedXdr = await wallet.sign(tx);
+    const signedXdr = await walletSign(tx, 'the testnet bid (it locks the capital in your own escrow)');
     const res = await post<{ txHash: string }>(`${base}/bids/${bidId}/confirm`, { tx, signedXdr });
     setUnfundedBid(null);
     return `Bid funded (tx ${res.txHash}); it is in the book.`;
@@ -327,7 +348,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
               '—'
             )
           }
-          hint={data.protection ? 'one public price for every backer' : book.preview?.status === 'cleared' ? 'if the auction cleared now' : 'not enough capacity yet'}
+          hint={data.protection ? 'one rate for all accepted amounts' : book.preview?.status === 'cleared' ? 'if the auction cleared now' : 'not enough capacity yet'}
         />
         <Stat
           label={auctionOpen ? 'Auction ends in' : 'Auction'}
@@ -363,9 +384,13 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
 
           <Card
             title="Bid book"
-            eyebrow="Cheapest first · one public price"
+            eyebrow="Cheapest bids fill first"
             headingId="book"
-            description="Every accepted backer earns the rate of the last bid needed to fill the limit."
+            description={
+              <>
+                <strong>One rate for all accepted amounts.</strong> The last accepted bid sets the annual rate for all accepted amounts.
+              </>
+            }
           >
             <div className="rq-curve">
               {auctionOpen ? (
@@ -373,7 +398,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                   <span className="pc-live__dot" aria-hidden="true" /> Live: refreshes every {POLL_MS / 1000} s while the auction is open
                 </p>
               ) : null}
-              <BidCurveChart curve={curve} idPrefix={`bc${r.id}`} />
+              <BidCurveChart curve={curve} idPrefix={`bc${r.id}`} settled={settled} />
             </div>
             <div className="rq-coverage">
               <div className="rq-coverage__bar" aria-hidden="true">
@@ -419,17 +444,26 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                           <Address value={b.backer} kind="account" />
                         </td>
                         <td>
-                          {b.fill > 0n ? (
+                          {b.fill > 0n && b.fill === BigInt(b.capacity) ? (
                             <Badge tone="ok" glyph="check">
-                              {b.fill === BigInt(b.capacity) ? (
-                                'Filled'
-                              ) : (
-                                <>
-                                  Filled <Money value={b.fill.toString()} maxFraction={6} unit={null} /> of <Money value={b.capacity} maxFraction={6} unit={null} />
-                                  ; rest locked until settlement
-                                </>
-                              )}
+                              Filled
                             </Badge>
+                          ) : b.fill > 0n ? (
+                            <>
+                              <Badge tone="ok" glyph="check">
+                                Partly filled
+                              </Badge>
+                              <span className="rq-fill">
+                                <Money value={b.fill.toString()} maxFraction={6} unit={null} /> of <Money value={b.capacity} maxFraction={6} />{' '}
+                                {data.protection ? 'accepted' : 'would be accepted'} ·{' '}
+                                <Money value={(BigInt(b.capacity) - b.fill).toString()} maxFraction={6} unit={null} />{' '}
+                                {!data.protection
+                                  ? 'would stay locked until settlement'
+                                  : settled
+                                    ? 'went back to the backer at settlement'
+                                    : 'remain locked until settlement'}
+                              </span>
+                            </>
                           ) : book.preview?.status === 'cleared' ? (
                             <Badge tone="neutral" glyph="arrow">
                               Refunded
@@ -529,7 +563,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 </Field>
               ) : (
                 <Button variant="secondary" onClick={() => void wallet.connect()} disabled={busy}>
-                  Connect Varial
+                  Connect wallet
                 </Button>
               )}
               <p className="rq-wallet__status">
@@ -542,7 +576,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 <h2 id="ticket" className="rq-ticket__title">
                   Back this protection
                 </h2>
-                <Field label="Capacity" hint="Locked in your own escrow; unused capacity comes back.">
+                <Field label="Capital to lock" hint="Test USDC locked in your own escrow when you sign. If not accepted, it comes back at clearing; if only partly accepted, the rest stays locked until settlement.">
                   {(p) => (
                     <div className="rq-affix">
                       <Input {...p} value={capacity} onChange={(e) => setCapacity(e.target.value)} inputMode="decimal" placeholder="10000" required />
@@ -550,7 +584,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                     </div>
                   )}
                 </Field>
-                <Field label="Your rate" hint={`Basis points a year, at most ${r.maxRateBps}.`}>
+                <Field label="Annual rate requested" hint={`Basis points a year, at most ${r.maxRateBps}.`}>
                   {(p) => (
                     <div className="rq-affix">
                       <Input {...p} value={rateBps} onChange={(e) => setRateBps(e.target.value)} inputMode="numeric" placeholder={String(r.maxRateBps)} required />
@@ -577,12 +611,29 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                       <span className="rq-muted">over the term if accepted, before fees. If the trigger fires, your accepted share pays the buyer.</span>
                     </>
                   ) : (
-                    <span className="rq-muted">Enter a capacity and a rate to see what you earn.</span>
+                    <span className="rq-muted">Enter the capital and an annual rate to see what you earn.</span>
                   )}
                 </div>
+                {bidPreview ? (
+                  <dl className="rq-lock" aria-label="What you sign">
+                    <div>
+                      <dt>Capital to lock</dt>
+                      <dd>
+                        <Money value={bidPreview.cap.toString()} maxFraction={6} />
+                      </dd>
+                    </div>
+                    <div>
+                      <dt>Annual rate requested</dt>
+                      <dd>
+                        <Rate bps={bidPreview.rate} />
+                      </dd>
+                    </div>
+                  </dl>
+                ) : null}
                 <Button type="submit" size="lg" busy={busy} disabled={!wallet.ready || wallet.address === r.buyer}>
-                  Sign and fund the bid
+                  Sign testnet bid
                 </Button>
+                <p className="rq-small">Review the amount your wallet will lock before you sign.</p>
                 {wallet.address === r.buyer ? <p className="rq-small">The buyer cannot back their own request.</p> : null}
                 {unfundedBid && (
                   <Button variant="secondary" onClick={() => void retryBid(unfundedBid)} disabled={busy}>
@@ -604,9 +655,18 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 </p>
                 {wallet.address === r.buyer && auctionOpen ? (
                   <>
+                    <dl className="rq-lock" aria-label="What you sign">
+                      <div>
+                        <dt>Test USDC to lock</dt>
+                        <dd>
+                          <Money value={data.deposit.required} maxFraction={6} />
+                        </dd>
+                      </div>
+                    </dl>
                     <Button size="lg" onClick={() => void fundDeposit()} busy={busy} disabled={!wallet.ready}>
-                      Sign and fund the deposit
+                      Sign testnet deposit
                     </Button>
+                    <p className="rq-small">Review the amount your wallet will lock before you sign.</p>
                     <p className="rq-small">{FEE_NOTE}</p>
                   </>
                 ) : (
@@ -628,7 +688,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                     <a href={`${base}/clearing`}>inputs and result (JSON)</a>
                   </p>
                 ) : (
-                  <p>The auction is over. Anyone can clear it at one public price.</p>
+                  <p>The auction is over. Anyone can clear it; the last accepted bid sets one rate for all accepted amounts.</p>
                 )}
                 {data.protection ? (
                   <StatGroup label="Clearing result" className="rq-stats rq-stats--compact">
@@ -675,7 +735,7 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
             )}
             {message ? (
               <Callout tone={failed ? 'danger' : busy ? 'info' : 'ok'} role="status">
-                {message}
+                <span style={{ overflowWrap: 'anywhere' }}>{message}</span>
               </Callout>
             ) : (
               <p role="status" aria-live="polite" className="sr-only" />

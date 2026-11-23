@@ -53,6 +53,11 @@
   font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
+.scn__bridge {
+  font-size: var(--text-lg);
+  font-weight: 600;
+  max-width: var(--prose-max);
+}
 .scn__links {
   margin: var(--s-4) 0 0;
 }

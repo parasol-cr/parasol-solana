@@ -286,6 +286,26 @@ tr.is-out .rq-depth__bar {
   line-height: 1.2;
   color: var(--ink);
 }
+.rq-lock {
+  display: grid;
+  gap: var(--s-1);
+  margin: 0;
+  font-size: var(--text-sm);
+}
+.rq-lock > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
+.rq-lock dt {
+  color: var(--ink-2);
+}
+.rq-lock dd {
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
 .rq-form .ps-btn--lg {
   width: 100%;
   justify-content: center;
@@ -301,6 +321,14 @@ tr.is-out .rq-depth__bar {
 .rq-small {
   font-size: var(--text-xs);
   color: var(--ink-2);
+}
+.rq-fill {
+  display: block;
+  min-width: 12rem;
+  margin-top: var(--s-1);
+  font-size: var(--text-xs);
+  color: var(--ink-2);
+  white-space: normal;
 }
 .rq-muted {
   color: var(--ink-2);
