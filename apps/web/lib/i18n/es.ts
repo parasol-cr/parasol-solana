@@ -840,4 +840,13 @@ export const ES: Readonly<Record<string, string>> = {
   'Result published. Waiting for the arbiter\'s signature on the payout.': 'Resultado publicado. A la espera de la firma del árbitro para el pago.',
   'The escrow service did not accept this step.': 'El servicio de escrow no aceptó este paso.',
   'Check that your wallet holds enough USDC for the amount, then try again.': 'Revisa que tu billetera tenga suficiente USDC para el monto e inténtalo de nuevo.',
+  'Example: 100,000 USDC of protection clearing at': 'Ejemplo: 100,000 USDC de protección que cierran al',
+  'USDC for the year.': 'USDC por el año.',
+  '-hour window during the term (heavy rainfall template).': ' horas durante el plazo (plantilla de lluvia intensa).',
+  'ERA5 hourly precipitation': 'Precipitación horaria ERA5',
+  buyer: 'comprador',
+  "Anyone can challenge this outcome until the window closes, with a short explanation and a link or a file's fingerprint.": 'Cualquiera puede impugnar este resultado hasta que cierre la ventana, con una explicación breve y un enlace o la huella de un archivo.',
+  'Nothing moves while a challenge is open.': 'Nada se mueve mientras haya una impugnación abierta.',
+  'File fingerprint': 'Huella del archivo',
+  'Practice bid': 'Oferta de práctica',
 };

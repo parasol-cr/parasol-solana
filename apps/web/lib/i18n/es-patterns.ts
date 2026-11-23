@@ -8,6 +8,24 @@ const TEMPLATE = '(Wildfire|Rain|Earthquake)';
 export const ES_PATTERNS: readonly Pattern[] = [
   [DATE, (m, t) => `${m[1]} ${t(m[2] === 'Sept' ? 'Sep' : m[2]!)} ${m[3]}${m[4]}`],
 
+  // Wording changed after the first translation pass
+  [/^(\d+) transfers? signed by the arbiter, with transaction links below\.$/, (m) => (m[1] === '1' ? '1 transferencia firmada por el árbitro, con su enlace abajo.' : m[1] + ' transferencias firmadas por el árbitro, con sus enlaces abajo.')],
+  [/^Auction result: (.+)\.$/, (m, t) => 'Resultado de la subasta: ' + t(m[1]!) + '.'],
+  [/^Bid #(\d+) was partly filled: (.+) went back to its backer at settlement\.$/, 'La oferta n.º $1 se llenó en parte: $2 volvió a su respaldador en la liquidación.'],
+  [/^Bid #(\d+) is partly filled: (.+) stays locked in its escrow until settlement\.$/, 'La oferta n.º $1 está llena en parte: $2 queda bloqueado en su escrow hasta la liquidación.'],
+  [/^Bid #(\d+) would be partly filled: (.+) would stay locked in its escrow until settlement\.$/, 'La oferta n.º $1 se llenaría en parte: $2 quedaría bloqueado en su escrow hasta la liquidación.'],
+  [/^(.+), view on Stellar Expert$/, '$1, ver en Stellar Expert'],
+  [/^This template is (?:retired for|not open for) (?:new )?requests(?: yet)?\.$/, 'Esta plantilla no está abierta a solicitudes nuevas.'],
+  [/^Open templates: (.+)\.$/, 'Plantillas abiertas: $1.'],
+  [/^The rate cannot be above the buyer's maximum of (.+) % a year\.$/, 'La tasa no puede superar el máximo del comprador, $1 % anual.'],
+  [/^The (.+) must be your connected wallet \((.+)\)\.$/, (m, t) => 'El ' + t(m[1]!) + ' debe ser tu billetera conectada (' + m[2] + ').'],
+  [/^Connect your wallet first: only the (.+) can do this\.$/, (m, t) => 'Conecta tu billetera primero: solo el ' + t(m[1]!) + ' puede hacer esto.'],
+  [/^Connect your wallet first: the (.+) is the signed-in wallet\.$/, (m, t) => 'Conecta tu billetera primero: el ' + t(m[1]!) + ' es la billetera conectada.'],
+  [/^This transaction must be signed by (.+), not (.+)\.$/, 'Esta transacción la debe firmar $1, no $2.'],
+  [/^The deposit could not be released: (.+)\. Try again\.$/, 'No se pudo devolver el depósito: $1. Inténtalo de nuevo.'],
+  [/^The escrow could not be released: (.+)\. Try again\.$/, 'No se pudo devolver el escrow: $1. Inténtalo de nuevo.'],
+  [/^The escrow did not accept the signed transaction: (.+)\. Sign a fresh one and try again\.$/, 'El escrow no aceptó la transacción firmada: $1. Firma una nueva e inténtalo de nuevo.'],
+
   // Backer side and practice bids
   [/^Practice bid: (.+) of (.+) would be used if the auction filled with the bids so far\.$/, 'Oferta de práctica: se usarían $1 de $2 si la subasta se llenara con las ofertas actuales.'],
   [/^Practice bid: cheaper bids already fill the limit, so this one would not be accepted\.$/, 'Oferta de práctica: ofertas más bajas ya llenan el límite, así que esta no se aceptaría.'],

@@ -11,6 +11,11 @@ let undo: (() => void) | undefined;
 afterEach(() => undo?.());
 
 describe('language', () => {
+  it('translates every part of the home example', () => {
+    expect(toSpanish('Example: 100,000 USDC of protection clearing at ')).toBe('Ejemplo: 100,000 USDC de protección que cierran al ');
+    expect(toSpanish(' USDC for the year.')).toBe(' USDC por el año.');
+  });
+
   it('defaults to English', () => {
     expect(parseLang(undefined)).toBe('en');
     expect(parseLang('fr')).toBe('en');
