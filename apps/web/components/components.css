@@ -1461,8 +1461,8 @@ html[data-lang='es']:not([data-lang-ready]) body {
   .pv-table tr:last-child {
     border-bottom: 0;
   }
-  .rq-book td,
-  .pv-table td {
+  .rq-table-wrap .rq-book td,
+  .pv-table-wrap .pv-table td {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
