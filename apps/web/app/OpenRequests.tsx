@@ -17,6 +17,7 @@ import { formatBps, formatDuration } from '../components/format';
 import { PriceLegend, type PricedRow } from '../components/charts/PriceLegend';
 import { markerPrice } from '../lib/charts/price-scale';
 import type { MarketPointJson } from '../lib/market-api';
+import { useViewMode } from '../components/view/ViewMode';
 import { useRuleNow } from './_demo/useDemoClock';
 
 /** The fields of GET /api/requests this screen reads. */
@@ -34,6 +35,8 @@ type OpenRequest = {
   termEnd: number;
   exposure: { kind: string; declaredValue: string };
   replay: boolean;
+  /** From the test view's sample market (D34). */
+  sample?: boolean;
 };
 
 const TEMPLATES: { id: string; label: string; tone: Tone; glyph: Glyph }[] = [
@@ -61,6 +64,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
   const [filter, setFilter] = useState<string>('all');
   const [selected, setSelected] = useState<string | null>(null);
   const now = useRuleNow(30_000); // demo time while the demo clock is on (D29)
+  const { mode } = useViewMode(); // the test view adds the sample market (D34); reload when it changes
 
   const load = useCallback(async () => {
     setError(null);
@@ -85,7 +89,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
 
   useEffect(() => {
     void load();
-  }, [load]);
+  }, [load, mode]);
 
   const replayLink = replayHref(replayRequestId);
   const live = useMemo(() => (requests ?? []).filter((r) => !r.replay), [requests]);
@@ -238,7 +242,10 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
                       <Badge tone={t.tone} glyph={t.glyph}>
                         {t.label}
                       </Badge>
-                      <StatusPill status={r.status} />
+                      <span className="home-item__pills">
+                        {r.sample ? <Badge tone="neutral">Sample</Badge> : null}
+                        <StatusPill status={r.status} />
+                      </span>
                     </div>
                     <h3 className="home-item__title">
                       <Link href={`/requests/${r.id}`}>

@@ -21,6 +21,7 @@ import { Map } from '../../../../components/Map';
 import { Money, Rate } from '../../../../components/Money';
 import { Stat, StatGroup } from '../../../../components/Stat';
 import { countdown, utc } from './format';
+import { useIsTestView } from '../../../../components/view/ViewMode';
 import { LifecycleActions } from './LifecycleActions';
 import { useWallet } from './useWallet';
 import { BidCurveChart } from '../../../../components/charts/BidCurveChart';
@@ -30,6 +31,8 @@ import type { HistoryView } from '../../../../lib/charts/history';
 import './request.css';
 
 export type RequestDetailData = {
+  /** A sample request from the test view's sample market (D34): read-only, not on the Stellar network. */
+  sample?: boolean;
   request: {
     id: string;
     status: 'open' | 'cleared' | 'unfilled' | 'cancelled';
@@ -115,6 +118,8 @@ const pct = (part: bigint, whole: bigint) => (whole === 0n ? 0 : Number((part * 
 const POLL_MS = 5_000;
 
 export function RequestDetail({ initial, history = null, brief = null }: { initial: RequestDetailData; history?: HistoryView | null; brief?: ReactNode }) {
+  const sample = initial.sample === true;
+  const testView = useIsTestView();
   const [data, setData] = useState(initial);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
@@ -314,11 +319,12 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
           </Badge>
           <StatusPill status={r.status} />
           <StatusPill status="exposure_declared" label={data.exposureBadge} />
-          {r.replay ? (
+          {r.replay && testView ? (
             <Badge tone="warn" glyph="clock">
               REPLAY
             </Badge>
           ) : null}
+          {sample ? <Badge tone="neutral">Sample</Badge> : null}
         </div>
         <h1 className="rq-head__title">
           {KIND[r.exposure.kind] ?? r.exposure.kind} protection <span className="rq-head__id">#{r.id}</span>
@@ -543,6 +549,13 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
               ))}
             </ol>
 
+            {sample ? (
+              <Callout tone="info" title="Sample listing.">
+                This request is part of the test view's sample market: it shows how the app looks with real activity. It is
+                not on the Stellar network, so bids and actions are off here. Open a real request to try them.
+              </Callout>
+            ) : (
+            <>
             <div className="rq-wallet">
               {wallet.mode === 'dev' ? (
                 <Field label="Act as" hint="Dev signer for the in-memory escrow: paste a G… address.">
@@ -694,7 +707,14 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
                 ) : null}
                 {pending.length > 0 && (
                   <p className="rq-small">
-                    Waiting for the arbiter to sign {pending.map((a) => a.purpose.replace('_', ' ')).join(', ')} on <Link href="/ops/arbiter">the arbiter panel</Link>.
+                    Waiting for the arbiter to sign {pending.map((a) => a.purpose.replace('_', ' ')).join(', ')}
+                    {testView ? (
+                      <>
+                        {' '}
+                        on <Link href="/ops/arbiter">the arbiter panel</Link>
+                      </>
+                    ) : null}
+                    .
                   </p>
                 )}
               </div>
@@ -711,6 +731,8 @@ export function RequestDetail({ initial, history = null, brief = null }: { initi
               busy={busy}
               run={run}
             />
+            </>
+            )}
             {message ? (
               <Callout tone={failed ? 'danger' : busy ? 'info' : 'ok'} role="status">
                 <span style={{ overflowWrap: 'anywhere' }}>{message}</span>

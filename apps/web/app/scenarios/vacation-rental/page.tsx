@@ -5,6 +5,7 @@ import { ButtonLink } from '../../../components/Button';
 import { Callout } from '../../../components/Callout';
 import { Money } from '../../../components/Money';
 import { getDb } from '../../../lib/db';
+import { getViewMode } from '../../../lib/view-mode-server';
 import { RENTAL_TERMS, rentalMeasurement, tarrazuReplay, type TarrazuReplay } from '../../../lib/rental-scenario';
 import { tenthsText } from '../../../lib/request-templates';
 import './scenario.css';
@@ -32,6 +33,7 @@ async function loadReplay(): Promise<TarrazuReplay> {
 export default async function VacationRentalScenario() {
   const m = rentalMeasurement();
   const replay = await loadReplay();
+  const test = (await getViewMode()) === 'test'; // test-network wording belongs to the test view (D34)
   const threshold = tenthsText(RENTAL_TERMS.thresholdTenths);
   // "Completed auction" only when the replay's auction has cleared at a recorded rate.
   const auctionCleared = replay.available && replay.clearingRateBps !== undefined;
@@ -51,9 +53,9 @@ export default async function VacationRentalScenario() {
           payments keep coming. Parasol lets you list a protection against that rainfall and lets an open auction set its
           price.
         </p>
-        <Callout tone="info" title="This is an illustrative example on the Stellar test network.">
+        <Callout tone="info" title={test ? 'This is an illustrative example on the Stellar test network.' : 'This is an illustrative example.'}>
           No real rental, booking or loss is shown. Parasol is not connected to Airbnb or any booking platform and does not
-          reimburse cancellations. Amounts are test USDC.
+          reimburse cancellations.{test ? ' Amounts are test USDC.' : ''}
         </Callout>
       </header>
 
@@ -77,7 +79,7 @@ export default async function VacationRentalScenario() {
           </div>
           <div>
             <dt>Settlement</dt>
-            <dd>The operator publishes the result using public data. An arbiter signs the testnet payout.</dd>
+            <dd>The operator publishes the result using public data. An arbiter signs the {test ? 'testnet ' : ''}payout.</dd>
           </div>
           <div>
             <dt>Basis risk</dt>
@@ -152,7 +154,7 @@ export default async function VacationRentalScenario() {
             : 'A separate rainfall request in Tarrazú shows how backers price one, when this deployment has the replay.'}
         </p>
         <p>
-          A coffee farm in Tarrazú, Costa Rica, replayed on the test network with recorded November 2024 rainfall. It is not a
+          A coffee farm in Tarrazú, Costa Rica, replayed{test ? ' on the test network' : ''} with recorded November 2024 rainfall. It is not a
           vacation rental; it shows the same template, auction and escrows end to end.
         </p>
         {replay.available ? (
@@ -214,7 +216,7 @@ export default async function VacationRentalScenario() {
       </section>
 
       <section className="scn__section scn__cta" aria-labelledby="scn-next">
-        <h2 id="scn-next">Try it on the test network</h2>
+        <h2 id="scn-next">{test ? 'Try it on the test network' : 'Try it'}</h2>
         <div className="scn__ctas">
           <ButtonLink href="/request/new" size="lg">
             Request a rainfall protection

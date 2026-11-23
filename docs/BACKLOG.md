@@ -732,6 +732,60 @@
 - Given a section or card group entering the viewport, When it appears, Then it fades in with a short upward offset (cards staggered); content stays visible with reduced motion or without the script, with no layout shift.
 - Given clickable cards, buttons and links, When hovered, focused or pressed, Then colour, border and plum or amber shadows change smoothly, elevation is reserved for interactive elements, and keyboard focus stays evident on its own.
 
+### [E12] Commercial and test views (22 Nov 2026)
+Goal: one deployment shows the product as it will run (commercial view) or with every test tool and a sample market (test view), chosen by the visitor (D34). Both views run on the Stellar test network with test USDC (D18).
+
+### [E12] E12-S1: Commercial / Test view switch
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given a first visit, When any page loads, Then it shows the commercial view; a Commercial / Test switch in the header changes the view for that visitor and is remembered in a cookie.
+- Given the commercial view, When any page renders, Then it shows no test-network tape, demo clock, REPLAY mark, Get test funds, operator links or test-USDC wording; the wallet page still says in one line that Parasol runs on the Stellar testnet.
+- Given the test view, When any page renders, Then it shows the app as before E12: tape, demo clock, test funds, REPLAY marks and operator links.
+
+### [E12] E12-S2: Sample market in the test view
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/db`
+**Acceptance criteria (Given / When / Then):**
+- Given the test view, When the market loads, Then at least 20 sample requests listed over the last 30 days appear with the real ones, marked Sample, in every state (open with and without bids, cleared, unfilled, paid out, expired), built through the real request, deposit, bid, clearing, outcome and arbiter flows.
+- Given a sample request, When its request or protection page opens in the test view, Then it reads like a real one and its bids and actions are off; in the commercial view it answers 404.
+- Given the deployment's database, When the sample market is built, Then nothing is written to it: samples live in their own in-memory database, numbered from 9001.
+
+### [E12] E12-S3: Market at a glance
+`Type: story   ·   Priority: P1   ·   Estimate: S`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given the home screen, When it loads, Then it shows open requests and limit, capital locked by backers, active protections and amount protected, limit-weighted average clearing rate, distinct backers, settled and paid-out protections, and requests listed per day over 30 days, with integer arithmetic.
+- Given the test view, When the figures load, Then they include the sample market; in the commercial view they count real requests only.
+
+### [E13] Review-ready repository (22 Nov 2026)
+Goal: a reviewer who opens the repository understands the product in a minute and finds an industry-standard project: a README in the Problem · Insight · Big Idea · Execution · Results structure, lint in CI, security and contribution basics, no dead code.
+
+### [E13] E13-S1: README in the PIBER structure
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/docs`
+**Acceptance criteria (Given / When / Then):**
+- Given the README, When a reviewer opens it, Then it starts with the one-line pitch, the live link (https://parasol-six.vercel.app) and the Commercial / Test switch (D34), followed by Problem, Insight, Big Idea, Execution and Results sections.
+- Given every claim, When checked against VISION, SPEC and DECISIONS, Then it matches: rental-first focus (D30), two open templates and no earthquakes (D31), the operator publishes and the arbiter signs, never "pays automatically" (D32), test network and test USDC only (D18), the vocabulary (protection, price, backer, buyer, trigger, payout).
+- Given Execution and Results, When read, Then they show the architecture (apps/web, packages/core, db, escrow-tw, resolver), the stack, verifiable evidence (testnet escrows, clearing hashes, `recompute`, `reconcile`), test and CI figures, quickstart commands and links to DEMO, DEPLOY and the docs; operational settings move to docs/DEPLOY.md, and data credits stay.
+- Given the sections a reader needs after the pitch, When present, Then the README also has: how to walk the demo (commercial and test views, sample market, Tarrazú and Palisades replays), the AI risk brief with and without an API key, useful commands, how the team works (backlog, decisions, branches and PRs), a repository map and known limitations.
+
+### [E13] E13-T1: Lint in CI
+`Type: task   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/ci`
+**Acceptance criteria (Given / When / Then):**
+- Given the repo, When `corepack pnpm lint` runs, Then ESLint (flat config, TypeScript and Next rules) checks every package and app with no errors.
+- Given CI, When a pull request opens, Then lint runs next to typecheck, tests and build.
+- Given the lint fixes, When tests, typecheck and build run, Then nothing changes in behaviour.
+
+### [E13] E13-T2: Repository hygiene
+`Type: task   ·   Priority: P1   ·   Estimate: S`
+`Labels: area/repo`
+**Acceptance criteria (Given / When / Then):**
+- Given the root, When listed, Then it has SECURITY.md (how to report a vulnerability, test network only, Parasol never holds funds or keys), CONTRIBUTING.md (setup, branch and PR flow, Definition of Done, vocabulary) and .gitattributes (text normalisation, no mass rewrite of existing files).
+- Given the `/spike` route, When removed with its code, Then no import, test or link points to it and every route still builds.
+- Given the licence the founders choose, When added as LICENSE, Then the README and package metadata name it.
+
 ---
 
 ## Epic table
@@ -750,6 +804,8 @@
 | E9 | Access controls and hardening | 4 | M4 | no |
 | E10 | Vacation rental focus | 6 | Review build (22 Nov 2026) | yes |
 | E11 | Approved hero and site visual language | 3 | Review build (22 Nov 2026) | no |
+| E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
+| E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 
 ## Milestones
 

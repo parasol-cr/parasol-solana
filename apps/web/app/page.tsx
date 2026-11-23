@@ -3,6 +3,8 @@ import { BPS, impliedAnnualPercent, protectionPrice } from '@parasol/core';
 import { ButtonLink } from '../components/Button';
 import { GlyphIcon } from '../components/Badge';
 import { HeroMark } from '../components/hero/HeroMark';
+import { getViewMode } from '../lib/view-mode-server';
+import { MarketPulse } from './MarketPulse';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
 
@@ -28,8 +30,8 @@ const STEPS = [
   {
     n: '3',
     title: 'Verify the result.',
-    body: 'Review the public data and any confirmed testnet transfer.',
-    proof: 'The operator publishes the result; an arbiter signs the testnet payout',
+    body: 'Review the public data and any confirmed transfer.',
+    proof: 'The operator publishes the result; an arbiter signs the payout',
   },
 ] as const;
 
@@ -56,7 +58,8 @@ const RISKS = [
   },
 ] as const satisfies readonly { title: string; place: string; source: string; q: string; href?: string; link?: string }[];
 
-export default function Home() {
+export default async function Home() {
+  const test = (await getViewMode()) === 'test';
   return (
     <main>
       <section className="home-hero" aria-labelledby="promise">
@@ -73,7 +76,7 @@ export default function Home() {
               <ButtonLink href="/scenarios/vacation-rental" size="lg" className="home-hero__cta">
                 Explore the vacation rental scenario
               </ButtonLink>
-              <small className="home-hero__note">Illustrative scenario · Stellar testnet</small>
+              <small className="home-hero__note">{test ? 'Illustrative scenario · Stellar testnet' : 'Illustrative scenario'}</small>
               <HeroMark />
             </div>
           </div>
@@ -88,6 +91,7 @@ export default function Home() {
       </section>
 
       <div className="ps-container">
+        <MarketPulse />
         <OpenRequests replayRequestId={process.env.DEMO_RAIN_REPLAY_REQUEST_ID} />
 
         <section className="home-section" aria-labelledby="how" data-reveal>
@@ -100,7 +104,7 @@ export default function Home() {
                   {s.n}
                 </span>
                 <h3>{s.title}</h3>
-                <p>{s.body}</p>
+                <p>{test ? s.body.replace('signs the payout', 'signs the testnet payout') : s.body}</p>
                 <p className="home-step__proof">
                   <GlyphIcon glyph="check" size={14} /> {s.proof}
                 </p>

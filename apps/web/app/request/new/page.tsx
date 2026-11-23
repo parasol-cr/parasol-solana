@@ -10,6 +10,7 @@ import { Map } from '../../../components/Map';
 import { useWallet } from '../../../components/wallet/WalletProvider';
 import { OPEN_REQUEST_TEMPLATES, REQUEST_TEMPLATES, tenthsText, termsLine, type RequestTemplate } from '../../../lib/request-templates';
 import { USDC_DECIMALS, parseScaled } from '../../../lib/units';
+import { useIsTestView } from '../../../components/view/ViewMode';
 import { useDemoClock } from '../../_demo/useDemoClock';
 import './request.css';
 
@@ -84,6 +85,7 @@ export default function NewRequestPage() {
 
   // While the demo clock is on (D29), default dates start from demo time, as the server checks them.
   const clock = useDemoClock();
+  const test = useIsTestView(); // test-network wording and the replay notice belong to the test view (D34)
   useEffect(() => {
     if (!clock.enabled) return;
     const demoNow = Math.floor(Date.now() / 1000) + clock.offsetSeconds;
@@ -265,7 +267,7 @@ export default function NewRequestPage() {
 
         <Card title="Amount and auction" eyebrow="2" headingId="req-amount" className="req__card">
           <div className="ps-grid-2">
-            <Field label="Payout amount" hint="The maximum gross amount you want the request to fund, in test USDC.">
+            <Field label="Payout amount" hint={test ? 'The maximum gross amount you want the request to fund, in test USDC.' : 'The maximum gross amount you want the request to fund, in USDC.'}>
               {(p) => (
                 <div className="req__affix">
                   <Input {...p} value={limit} onChange={(e) => setLimit(e.target.value)} inputMode="decimal" required />
@@ -308,7 +310,7 @@ export default function NewRequestPage() {
                   </Select>
                 )}
               </Field>
-              <Field label="Declared value" hint="In test USDC.">
+              <Field label="Declared value" hint={test ? 'In test USDC.' : 'In USDC.'}>
                 {(p) => (
                   <div className="req__affix">
                     <Input {...p} value={declaredValue} onChange={(e) => setDeclaredValue(e.target.value)} inputMode="decimal" required />
@@ -339,7 +341,7 @@ export default function NewRequestPage() {
         )}
 
         <div className="req__submit">
-          {clock.enabled && (
+          {clock.enabled && test && (
             <Callout tone="warn" title="Replay.">
               The demo clock is on: this request is checked against demo time and will be tagged REPLAY.
             </Callout>
@@ -348,8 +350,10 @@ export default function NewRequestPage() {
             {busy ? 'Submitting…' : 'Submit request'}
           </Button>
           <p className="ps-field__hint">
-            Submitting locks no funds: you sign the testnet deposit on the next page. Test network, test USDC only. Parasol never holds your
-            funds or keys.
+            {test
+              ? 'Submitting locks no funds: you sign the testnet deposit on the next page. Test network, test USDC only. '
+              : 'Submitting locks no funds: you sign the deposit on the next page. '}
+            Parasol never holds your funds or keys.
           </p>
         </div>
       </form>
