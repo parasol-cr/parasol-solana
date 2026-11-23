@@ -159,18 +159,15 @@
 .rq-num {
   text-align: right !important;
 }
-.rq-depth {
-  position: relative;
-}
-.rq-depth > *:not(.rq-depth__bar) {
-  position: relative;
-}
+/* A thin bar under the amount shows the bid's relative size; the number never shares its box. */
 .rq-depth__bar {
-  position: absolute;
-  inset-block: 6px;
-  right: 0;
-  border-radius: var(--radius-sm);
-  background: var(--accent-soft);
+  display: block;
+  height: 4px;
+  min-width: 6px;
+  margin: 6px 0 0 auto;
+  border-radius: var(--radius-pill);
+  background: var(--accent);
+  opacity: 0.45;
 }
 tr.is-out .rq-depth__bar {
   background: var(--surface-2);

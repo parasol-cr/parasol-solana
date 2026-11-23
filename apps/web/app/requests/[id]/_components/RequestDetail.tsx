@@ -435,8 +435,8 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                           <Rate bps={b.rateBps} suffix={null} />
                         </td>
                         <td className="rq-num rq-depth">
-                          <span className="rq-depth__bar" style={{ width: `${b.width}%` }} aria-hidden="true" />
                           <Money value={b.capacity} maxFraction={0} />
+                          <span className="rq-depth__bar" style={{ width: `${b.width}%` }} aria-hidden="true" />
                         </td>
                         <td className="rq-num rq-hide-sm">
                           <Money value={b.cumulative.toString()} maxFraction={0} unit={null} />
