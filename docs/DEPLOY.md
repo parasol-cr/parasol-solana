@@ -33,9 +33,9 @@ Set them in **Project → Settings → Environment Variables** before the first 
 | `PLATFORM_ADDRESS` | platform fee receiver `G…` | `.env.local` | no |
 | `ARBITER_ADDRESS` | arbiter `G…`; the arbiter key stays in Varial, never on the server | `.env.local` | no |
 | `SESSION_SECRET` | 32+ random characters; signs wallet sessions | `openssl rand -base64 48` | **yes** |
-| `RESOLVER_TOKEN` | long random string; operator token for `/ops` and the demo clock | `openssl rand -hex 24` | **yes** |
+| `RESOLVER_TOKEN` | long random string; operator token for `/ops` | `openssl rand -hex 24` | **yes** |
 | `DISPUTE_WINDOW_SECONDS` | `120` | fixed for the demo | no |
-| `DEMO_CLOCK_ENABLED` | `1` | shows the replay clock; only the operator token can move it | no |
+| `DEMO_CLOCK_ENABLED` | `1` | shows the replay clock in the test view; any visitor can move it, for everyone | no |
 | `ANTHROPIC_API_KEY` | risk brief; optional (template brief without it) | console.anthropic.com | **yes** |
 
 Buyer and backer test keys (`*_TEST_SECRET`) are for scripts only and do not go to Vercel.
@@ -63,7 +63,7 @@ What a tester can do on their own:
 
 ## Notes
 
-- The demo clock widget asks for the operator token before it moves; visitors see the REPLAY banner but cannot change the time.
+- Any visitor can move the demo clock from the test view, and it moves for everyone; check it is Off before a live demo.
 - `/spike` (the throwaway E0-S2 page) answers 404 in production.
 - Local development is unchanged: without `DATABASE_URL` the app uses PGlite under `.local-data/`; with the in-memory escrow the header offers a simulated wallet ("Act as G…") instead of Varial.
 - Driver tests against a real server: `DATABASE_URL=<empty db> node packages/db/scripts/migrate.ts`, then `PARASOL_TEST_DATABASE_URL=<same url> corepack pnpm test packages/db/test/postgres.test.ts`.
