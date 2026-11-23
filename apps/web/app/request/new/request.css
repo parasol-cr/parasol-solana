@@ -24,6 +24,7 @@
   margin-bottom: 0;
 }
 .req__mono {
+  overflow-wrap: anywhere;
   font-family: var(--font-mono);
   font-size: var(--text-sm);
 }

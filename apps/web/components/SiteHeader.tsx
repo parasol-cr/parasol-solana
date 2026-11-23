@@ -3,6 +3,7 @@ import { HeaderMenu } from './HeaderMenu';
 import { NavLinks } from './NavLinks';
 import { ParasolMark } from './ParasolMark';
 import type { ViewMode } from '../lib/view-mode';
+import { LanguageToggle } from './i18n/Language';
 import { ViewToggle } from './view/ViewToggle';
 import { WalletButton } from './wallet/WalletButton';
 
@@ -29,6 +30,7 @@ export function SiteHeader({ view }: { view: ViewMode }) {
           <HeaderMenu>
             <NavLinks />
             <ViewToggle />
+            <LanguageToggle />
             <WalletButton />
           </HeaderMenu>
         </div>

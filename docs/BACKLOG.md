@@ -788,6 +788,19 @@ Goal: a reviewer who opens the repository understands the product in a minute an
 
 ---
 
+### [E14] Spanish and English (22 Nov 2026)
+Goal: a visitor reads the site in Spanish or English, as they choose.
+
+### [E14] E14-S1: Language switch
+`Type: story   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given any page, When the visitor picks ES or EN in the header, Then the page changes language at once and the choice is kept for their next visit. English is the default.
+- Given Spanish, When a string has no translation (operator pages, AI-written briefs, raw server errors), Then it stays in English.
+- Given the Spanish text, When read, Then it keeps the meaning and the vocabulary: protección, precio, respaldador, comprador, disparador, pago.
+
+---
+
 ## Epic table
 
 | ID | Goal | Stories / tasks | Milestone | Critical path |
@@ -806,6 +819,7 @@ Goal: a reviewer who opens the repository understands the product in a minute an
 | E11 | Approved hero and site visual language | 3 | Review build (22 Nov 2026) | no |
 | E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
 | E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
+| E14 | Spanish and English | 1 | Review build (22 Nov 2026) | no |
 
 ## Milestones
 

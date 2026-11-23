@@ -31,7 +31,7 @@ export default function TemplatesPage() {
         <Link href="/">← Home</Link>
       </p>
       <header className="ps-page-head">
-        <span className="ps-eyebrow">Reference · SPEC §4</span>
+        <span className="ps-eyebrow">Reference</span>
         <h1>Trigger templates</h1>
         <p>
           Every new protection on Parasol uses one of these two templates. Each one answers a yes/no question from public

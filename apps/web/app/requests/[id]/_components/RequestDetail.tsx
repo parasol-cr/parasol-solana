@@ -84,7 +84,7 @@ async function post<T>(url: string, body?: unknown): Promise<T> {
 /** The wallet did not return a signature (refused, locked or failed); nothing was sent. */
 class SignatureError extends Error {}
 
-const FEE_NOTE = 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it (D23).';
+const FEE_NOTE = 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it.';
 
 const TEMPLATE_BADGE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
   'wildfire.perimeter': { label: 'Wildfire', tone: 'warn', glyph: 'bolt' },

@@ -74,10 +74,10 @@ export function BidCurveChart({ curve, idPrefix, settled = false }: { curve: Bid
             : `${final ? 'Cleared' : 'If the auction cleared now it would clear'} at ${formatBps(clearingRateBps)} a year with ${usdc(filled)} filled.`,
           partial
             ? settled
-              ? `Bid #${partial.id} was partly filled: ${usdc(lockedUnused)} went back to its backer at settlement (D28).`
+              ? `Bid #${partial.id} was partly filled: ${usdc(lockedUnused)} went back to its backer at settlement.`
               : final
-              ? `Bid #${partial.id} is partly filled: ${usdc(lockedUnused)} stays locked in its escrow until settlement (D28).`
-              : `Bid #${partial.id} would be partly filled: ${usdc(lockedUnused)} would stay locked in its escrow until settlement (D28).`
+              ? `Bid #${partial.id} is partly filled: ${usdc(lockedUnused)} stays locked in its escrow until settlement.`
+              : `Bid #${partial.id} would be partly filled: ${usdc(lockedUnused)} would stay locked in its escrow until settlement.`
             : '',
         ]
           .filter(Boolean)
@@ -185,7 +185,7 @@ export function BidCurveChart({ curve, idPrefix, settled = false }: { curve: Bid
         ) : null}
         {partial ? (
           <li>
-            <span className="pc-key pc-key--hatch" /> {settled ? 'Unused, returned at settlement (D28)' : 'Unused, locked until settlement (D28)'}
+            <span className="pc-key pc-key--hatch" /> {settled ? 'Unused, returned at settlement' : 'Unused, locked until settlement'}
           </li>
         ) : null}
         {steps.some((s) => s.state === 'refunded' || s.state === 'waiting') ? (

@@ -192,7 +192,7 @@ html {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1239px) {
   .ps-menu-toggle {
     display: inline-flex;
   }
@@ -1283,4 +1283,17 @@ a.ps-card:hover,
 }
 .ps-viewtoggle[aria-busy='true'] {
   opacity: 0.7;
+}
+
+/* Language switch (E14): hide the page until Spanish is in place; the animation shows it anyway if scripts fail. */
+.ps-langtoggle input + span {
+  padding: 0 10px;
+}
+html[data-lang='es']:not([data-lang-ready]) body {
+  animation: ps-lang-hold 2.5s step-end;
+}
+@keyframes ps-lang-hold {
+  from {
+    visibility: hidden;
+  }
 }

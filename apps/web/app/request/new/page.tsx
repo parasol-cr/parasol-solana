@@ -365,7 +365,7 @@ export default function NewRequestPage() {
       )}
       {created && (
         <Callout tone="ok" role="status" title={`Request #${created.id} is ${created.status}.`} className="req__result">
-          The deposit escrow is not created yet (coming with E1-S3).
+          The deposit escrow is not created yet.
         </Callout>
       )}
     </main>
