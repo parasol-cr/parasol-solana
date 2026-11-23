@@ -32,6 +32,7 @@ export function HeroTree(props: Omit<ParasolTreeProps, 'onFail'>) {
   return (
     <div className="hero-tree" role="img" aria-label={canopy === 'seedling' || canopy === 'sprout' ? 'A young plant opening its first leaves' : 'Parasol logo: a tree whose canopy shades a young plant'}>
       {failed ? (
+        // eslint-disable-next-line @next/next/no-img-element -- static fallback shown only when WebGL fails
         <img className="hero-tree__fallback" src="/brand/parasol-icon.webp" alt="" width={1254} height={1254} />
       ) : (
         <ParasolTree key={canopy} {...props} canopy={canopy} onFail={() => setFailed(true)} />

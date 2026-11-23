@@ -20,7 +20,7 @@ const NUMBER_WORDS: Record<string, string> = {
 };
 
 /** Digits with optional `.`/`,` (or no-break space) groups; never a plain space, which separates numbers. */
-const NUMBER_TOKEN = /\d+(?:[.,  ]\d+)*/g;
+const NUMBER_TOKEN = /\d+(?:[.,\u00a0\u202f]\d+)*/g;
 
 /** Canonical form of an integer part and a fraction part: no leading zeros, no trailing fraction zeros. */
 function canonical(intPart: string, fracPart = ''): string {
@@ -31,7 +31,7 @@ function canonical(intPart: string, fracPart = ''): string {
 
 /** Every value a numeric token may stand for. */
 export function readings(token: string): string[] {
-  const t = token.replace(/[  ]/g, '');
+  const t = token.replace(/[\u00a0\u202f]/g, '');
   const commas = (t.match(/,/g) ?? []).length;
   const dots = (t.match(/\./g) ?? []).length;
   if (commas === 0 && dots === 0) return [canonical(t)];

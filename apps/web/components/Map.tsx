@@ -159,6 +159,8 @@ export function Map({ markers = [], selectedId, onSelect, onPick, picked, center
       el.setAttribute('aria-hidden', 'true');
       pickPin.current = new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([picked.lon, picked.lat]).addTo(m);
     }
+    // Keyed on the coordinates: a new object for the same point must not redraw the pin.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [picked?.lat, picked?.lon, state]);
 
   return (

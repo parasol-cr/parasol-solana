@@ -10,6 +10,7 @@
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p packages/core && tsc --noEmit -p packages/escrow-tw && tsc --noEmit -p packages/resolver && tsc --noEmit -p packages/db && tsc --noEmit -p apps/web",
+    "lint": "eslint .",
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "eval:brief": "vitest run --config apps/web/lib/ai/evals/vitest.config.ts",
@@ -17,11 +18,17 @@
     "reconcile": "node scripts/reconcile.ts"
   },
   "devDependencies": {
+    "@eslint/js": "9.39.5",
+    "@next/eslint-plugin-next": "16.4.5",
     "@stellar/stellar-sdk": "17.4.0",
     "@types/node": "22.10.2",
     "axe-core": "4.10.2",
+    "eslint": "9.39.5",
+    "eslint-plugin-react-hooks": "5.2.0",
+    "globals": "17.14.0",
     "jsdom": "25.0.1",
     "typescript": "5.6.3",
+    "typescript-eslint": "8.72.1",
     "vitest": "2.1.8"
   }
 }
