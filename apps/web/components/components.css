@@ -192,7 +192,7 @@ html {
   transform: translateY(-7px) rotate(-45deg);
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .ps-menu-toggle {
     display: inline-flex;
   }
@@ -1275,7 +1275,7 @@ a.ps-card:hover,
   color: rgb(255 244 226 / 0.78);
   transition: background-color var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out);
 }
-.ps-viewtoggle label:hover input + span {
+.ps-viewtoggle label:hover input:not(:checked) + span {
   color: var(--brand-cream);
 }
 .ps-viewtoggle input:checked + span {
@@ -1337,7 +1337,7 @@ a.ps-card:hover,
 .ps-wallet__hint .ps-wallet__net {
   padding: 0 var(--s-2);
 }
-@media (max-width: 1023px) {
+@media (max-width: 1279px) {
   .ps-header__end .ps-viewtoggle {
     display: grid;
     grid-template-columns: 1fr 1fr;

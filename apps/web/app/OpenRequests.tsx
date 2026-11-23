@@ -177,6 +177,9 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
             Buyers set a limit and the highest yearly rate they will pay. Backers bid; the auction clears at one public
             price.
           </p>
+          <p>
+            <Link href="/back">How to back a request</Link>
+          </p>
         </div>
         <fieldset className="ps-segmented" aria-label="Filter by template">
           {[{ id: 'all', label: 'All' }, ...TEMPLATES].map((t) => (

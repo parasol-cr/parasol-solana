@@ -263,8 +263,23 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
     return `Bid funded (tx ${res.txHash}); it is in the book.`;
   }
 
+  /** What a practice bid on a sample listing would get if the auction closed now (cheapest first; ties go to earlier bids). */
+  function practiceResult(): string {
+    if (!bidPreview) throw new Error('enter the capital and a rate up to the maximum');
+    const ahead = data.bids.filter((b) => b.rateBps <= bidPreview.rate).reduce((sum, b) => sum + BigInt(b.capacity), 0n);
+    const room = limit > ahead ? limit - ahead : 0n;
+    const accepted = room < bidPreview.cap ? room : bidPreview.cap;
+    const usdc = (v: bigint) => `${formatScaled(v, USDC_DECIMALS)} USDC`;
+    if (accepted === 0n) return 'Practice bid: cheaper bids already fill the limit, so this one would not be accepted. Try a lower rate. Nothing was signed.';
+    return `Practice bid: ${usdc(accepted)} of ${usdc(bidPreview.cap)} would be used if the auction filled with the bids so far. Nothing was signed.`;
+  }
+
   function submitBid(e: FormEvent) {
     e.preventDefault();
+    if (sample) {
+      void run('Practice bid', () => Promise.resolve(practiceResult()));
+      return;
+    }
     void run('Placing the bid', async () => {
       const cap = parseScaled(capacity, USDC_DECIMALS);
       const rate = Number(parseScaled(ratePercent, 2));
@@ -553,7 +568,7 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
             {sample ? (
               <Callout tone="info" title="Sample listing.">
                 This request is part of the test view's sample market: it shows how the app looks with real activity. It is
-                not on the Stellar network, so bids and actions are off here.{' '}
+                not on the Stellar network, so a bid here is practice: it signs nothing and locks nothing.{' '}
                 {realOpenId ? (
                   <Link href={`/requests/${realOpenId}`}>Place a real bid on request #{realOpenId}</Link>
                 ) : (
@@ -563,7 +578,6 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                 )}
               </Callout>
             ) : (
-            <>
             <div className="rq-wallet">
               {wallet.mode === 'dev' ? (
                 <Field label="Act as" hint="Dev signer for the in-memory escrow: paste a G… address.">
@@ -578,11 +592,12 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                 {wallet.address ? <Address value={wallet.address} kind="account" /> : 'No wallet'} · {wallet.status}
               </p>
             </div>
+            )}
 
             {auctionOpen && depositFunded ? (
               <form onSubmit={submitBid} className="rq-form">
                 <h2 id="ticket" className="rq-ticket__title">
-                  Back this protection
+                  {sample ? 'Practice a bid' : 'Back this protection'}
                 </h2>
                 <Field label="Capital to lock" hint="Test USDC locked in your own escrow when you sign. If not accepted, it comes back at clearing; if only partly accepted, the rest stays locked until settlement.">
                   {(p) => (
@@ -638,11 +653,11 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                     </div>
                   </dl>
                 ) : null}
-                <Button type="submit" size="lg" busy={busy} disabled={!wallet.ready || wallet.address === r.buyer}>
-                  Sign testnet bid
+                <Button type="submit" size="lg" busy={busy} disabled={!sample && (!wallet.ready || wallet.address === r.buyer)}>
+                  {sample ? 'Try this bid' : 'Sign testnet bid'}
                 </Button>
-                <p className="rq-small">Review the amount your wallet will lock before you sign.</p>
-                {wallet.address === r.buyer ? <p className="rq-small">The buyer cannot back their own request.</p> : null}
+                <p className="rq-small">{sample ? 'Practice only: nothing is signed and no funds are locked.' : 'Review the amount your wallet will lock before you sign.'}</p>
+                {!sample && wallet.address === r.buyer ? <p className="rq-small">The buyer cannot back their own request.</p> : null}
                 {unfundedBid && (
                   <Button variant="secondary" onClick={() => void retryBid(unfundedBid)} disabled={busy}>
                     Sign bid #{unfundedBid} again
@@ -651,6 +666,9 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                 <p className="rq-small">{FEE_NOTE}</p>
               </form>
             ) : null}
+
+            {sample ? null : (
+            <>
 
             {!depositFunded && r.status === 'open' ? (
               <div className="rq-form">
