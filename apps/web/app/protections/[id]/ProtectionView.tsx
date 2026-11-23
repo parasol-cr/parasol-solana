@@ -104,7 +104,7 @@ const DISPUTE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
 };
 
 /** Challenges to the outcome (E4-S4): counter-evidence anyone filed during the dispute window. */
-function Challenges({ disputes, windowOpen, requestId }: { disputes: View['disputes']; windowOpen: boolean; requestId: string }) {
+function Challenges({ disputes, windowOpen }: { disputes: View['disputes']; windowOpen: boolean }) {
   if (disputes.length === 0 && !windowOpen) return null;
   return (
     <section className="pv-challenges" aria-labelledby="challenges">
@@ -392,7 +392,7 @@ export function ProtectionView({
                     </div>
                   )}
                 </dl>
-                <Challenges disputes={disputes} windowOpen={windowOpen} requestId={id} />
+                <Challenges disputes={disputes} windowOpen={windowOpen} />
               </>
             )}
             {source && !o ? (

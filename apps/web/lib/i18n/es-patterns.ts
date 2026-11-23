@@ -8,6 +8,16 @@ const TEMPLATE = '(Wildfire|Rain|Earthquake)';
 export const ES_PATTERNS: readonly Pattern[] = [
   [DATE, (m, t) => `${m[1]} ${t(m[2] === 'Sept' ? 'Sep' : m[2]!)} ${m[3]}${m[4]}`],
 
+  // Backer side and practice bids
+  [/^Practice bid: (.+) of (.+) would be used if the auction filled with the bids so far\.$/, 'Oferta de práctica: se usarían $1 de $2 si la subasta se llenara con las ofertas actuales.'],
+  [/^Practice bid: cheaper bids already fill the limit, so this one would not be accepted\.$/, 'Oferta de práctica: ofertas más bajas ya llenan el límite, así que esta no se aceptaría.'],
+  [/^Nothing was signed\.$/, 'No se firmó nada.'],
+  [/^Try a lower rate\.$/, 'Prueba una tasa más baja.'],
+  [/^Percent a year, at most (.+) %\.$/, 'Porcentaje anual, como máximo $1 %.'],
+  [/^Place a real bid on request #(\d+)$/, 'Haz una oferta real en la solicitud n.º $1'],
+  [/^This wallet is Parasol's (\w+) account, so it cannot request or back a protection\.$/, 'Esta billetera es una cuenta de Parasol ($1), así que no puede solicitar ni respaldar una protección.'],
+  [/^Connect a different wallet and try again\.$/, 'Conecta otra billetera e inténtalo de nuevo.'],
+
   // Wallet and forms
   [/^Signed in as (.+)$/, 'Sesión iniciada como $1'],
   [/^The server answered (\d+) without details\. Please try again\.$/, 'El servidor respondió $1 sin detalles. Inténtalo de nuevo.'],
