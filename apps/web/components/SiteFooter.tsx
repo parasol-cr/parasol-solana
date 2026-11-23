@@ -1,7 +1,9 @@
+import type { ViewMode } from '../lib/view-mode';
 import { ParasolMark } from './ParasolMark';
 
 /** Data credits (SPEC §12) and the custody promise, on every page. */
-export function SiteFooter() {
+export function SiteFooter({ view }: { view: ViewMode }) {
+  const test = view === 'test';
   return (
     <footer className="ps-footer">
       <div className="ps-container ps-footer__inner">
@@ -14,7 +16,8 @@ export function SiteFooter() {
           </p>
           <p className="ps-footer__promise">
             Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows
-            on the Stellar test network, and public data decides every payout.
+            on {test ? 'the Stellar test network' : 'Stellar'}. The operator publishes the result using public data. An
+            arbiter signs the {test ? 'testnet ' : ''}payout.
           </p>
         </div>
         <div>
@@ -37,12 +40,6 @@ export function SiteFooter() {
               (public domain).
             </li>
             <li>
-              <a href="https://earthquake.usgs.gov/" rel="noreferrer">
-                USGS earthquake catalog
-              </a>{' '}
-              (public domain).
-            </li>
-            <li>
               Map tiles:{' '}
               <a href="https://openfreemap.org/" rel="noreferrer">
                 OpenFreeMap
@@ -61,7 +58,7 @@ export function SiteFooter() {
         </div>
       </div>
       <div className="ps-container ps-footer__legal">
-        <span>Stellar test network · test USDC only</span>
+        <span>{test ? 'Stellar test network · test USDC only' : 'Built on Stellar · Trustless Work escrows'}</span>
       </div>
     </footer>
   );

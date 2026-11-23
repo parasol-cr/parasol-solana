@@ -187,6 +187,16 @@
   letter-spacing: -0.02em;
   font-size: var(--text-2xl);
 }
+.pv-result__step {
+  flex-basis: 100%;
+  margin: 0;
+  padding-top: var(--s-3);
+  border-top: 1px solid var(--line);
+}
+.pv-result__tx {
+  display: block;
+  margin-top: var(--s-2);
+}
 .pv-dl {
   display: grid;
   gap: var(--s-3);
@@ -320,4 +330,12 @@
 .pv-evidence__title {
   margin: 0 0 var(--s-3);
   font-size: var(--text-lg);
+}
+
+/* Partial fill: offered vs filled, unused capacity locked until settlement (E10-S3, D28). */
+.pv-locked {
+  display: block;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+  white-space: normal;
 }

@@ -21,6 +21,7 @@ export function HeaderMenu({ children }: { children: ReactNode }) {
   return (
     <>
       <button
+        suppressHydrationWarning
         type="button"
         className="ps-menu-toggle"
         aria-expanded={open}

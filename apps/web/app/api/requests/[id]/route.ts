@@ -1,13 +1,21 @@
 // Request detail (SPEC §9 screen 3).
 import { getRequestDetailApi, parseId } from '../../../../lib/auction-api';
 import { getDb } from '../../../../lib/db';
+import { dbForRequest } from '../../../../lib/sample-view';
+import { viewModeFromRequest } from '../../../../lib/view-mode';
 import { notFound, respond, ruleNow } from '../../../../lib/respond';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }): Promise<Response> {
   const id = parseId((await ctx.params).id);
   if (id === undefined) return notFound('Request');
-  return respond('api/requests/:id', async () => getRequestDetailApi(await getDb(), id, await ruleNow()));
+  return respond('api/requests/:id', async () => {
+    // Sample requests (D34) answer only in the test view, from the sample market's database.
+    const source = await dbForRequest(id, viewModeFromRequest(req), getDb);
+    if (!source) return { status: 404, body: { error: 'Request not found.' } };
+    const res = await getRequestDetailApi(source.db, id, source.sample ? Math.floor(Date.now() / 1000) : await ruleNow());
+    return source.sample && res.status === 200 ? { ...res, body: { ...(res.body as object), sample: true } } : res;
+  });
 }

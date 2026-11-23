@@ -5,6 +5,7 @@ import { openPgliteDb } from '@parasol/db/pglite';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { GET, POST } from '../app/api/requests/route';
 import { setDbForTests } from '../lib/db';
+import { createRequestApi } from '../lib/requests-api';
 
 const DAY = 86_400;
 const USDC = 1_000_000n;
@@ -151,6 +152,15 @@ function rainBody(over: Record<string, unknown> = {}) {
   });
 }
 
+/**
+ * Earthquake is retired for new requests (E10-S1). Its validation still guards legacy seeding, so the quake
+ * cases below go through createRequestApi with allowRetired; the HTTP route rejects them (tested separately).
+ */
+async function legacy(body: unknown) {
+  const r = await createRequestApi(db, body, now(), { allowRetired: true });
+  return { status: r.status, json: async () => r.body as any };
+}
+
 function quakeBody(over: Record<string, unknown> = {}) {
   return rainBody({
     templateId: 'quake.magnitude_radius',
@@ -174,8 +184,15 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     expect(stored?.params).toEqual({ windowHours: 72 });
   });
 
-  it('stores a quake request with its threshold in tenths of magnitude and its radius', async () => {
+  it('rejects a new earthquake request over HTTP: the template is retired (E10-S1)', async () => {
     const res = await post(quakeBody());
+    expect(res.status).toBe(400);
+    expect((await res.json()).error).toMatch(/quake.magnitude_radius" is retired for new requests/);
+    expect(await (await GET()).json()).toEqual({ requests: [] });
+  });
+
+  it('stores a quake request with its threshold in tenths of magnitude and its radius', async () => {
+    const res = await legacy(quakeBody());
     expect(res.status).toBe(201);
     const { request } = await res.json();
     expect(request).toMatchObject({ templateId: 'quake.magnitude_radius', threshold: 70, params: { radiusKm: 50 }, exposure: { kind: 'business' } });
@@ -191,7 +208,7 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     ['quake, magnitude above M9.5', () => quakeBody({ threshold: 100 }), /threshold must be at most 95 tenths \(M9\.5\)/],
     ['quake, fractional tenths', () => quakeBody({ threshold: 70.5 }), /threshold must be a whole number of tenths of magnitude/],
   ])('rejects a bad threshold: %s', async (_name, body, message) => {
-    const res = await post(body());
+    const res = await (_name.startsWith('quake') ? legacy(body()) : post(body()));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(message);
     expect(await (await GET()).json()).toEqual({ requests: [] });
@@ -207,7 +224,7 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     ['wildfire with a threshold', () => validBody({ threshold: 10 }), /threshold is not used by wildfire\.perimeter/],
     ['wildfire with params', () => validBody({ params: { radiusM: 5000 } }), /params cannot be set for wildfire\.perimeter/],
   ])('rejects wrong params: %s', async (_name, body, message) => {
-    const res = await post(body());
+    const res = await (_name.startsWith('quake') ? legacy(body()) : post(body()));
     expect(res.status).toBe(400);
     const json = await res.json();
     expect(json.error).toMatch(message);

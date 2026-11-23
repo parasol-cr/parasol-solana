@@ -276,7 +276,7 @@ describe('POST /api/ops/settlements and the arbiter (E1-S5)', () => {
     // E1-S6: the page shows status, escrows, payouts and evidence
     const view = (await loadProtectionView(db, escrow, id, WINDOW))!;
     const html = renderToStaticMarkup(createElement(ProtectionView, { view, now: posted + WINDOW }));
-    for (const text of ['Triggered: paid to the buyer', '100,000', '4.20 %', 'Paid to buyer', '2025-CALFD-000738', PALISADES_SHA, 'WFIGS Interagency Fire Perimeters', '60,000']) {
+    for (const text of ['Transfer confirmed', 'Price set at auction', '100,000', '4.20 %', 'Paid to buyer', '2025-CALFD-000738', PALISADES_SHA, 'WFIGS Interagency Fire Perimeters', '60,000']) {
       expect(html).toContain(text);
     }
   });

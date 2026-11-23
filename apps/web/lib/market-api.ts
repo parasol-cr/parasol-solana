@@ -1,6 +1,7 @@
 // `GET /api/market`: the price map's points (home screen). Open requests carry their best funded bid (the lowest rate
 // a backer has locked capital for), cleared ones their clearing rate. Reads only; bids count once their escrow is funded.
 import { getProtection, listBids, listEscrows, listRequestsByStatus, type Db } from '@parasol/db';
+import { isRetiredTemplate } from './request-templates';
 import { toJson, type ApiResult } from './requests-api';
 
 export type MarketPointJson = {
@@ -31,6 +32,7 @@ export async function listMarketApi(db: Db): Promise<ApiResult> {
   const points: MarketPointJson[] = [];
   for (const status of ['open', 'cleared'] as const) {
     for (const r of await listRequestsByStatus(db, status)) {
+      if (isRetiredTemplate(r.templateId)) continue; // E10-S1: out of public discovery
       const j = toJson(r);
       const base = {
         id: j.id,

@@ -12,7 +12,7 @@ import {
 import { z } from 'zod';
 import { accessConfig, attestationHash, verifyStellarSignature } from './config';
 import { logEvent } from './log';
-import { QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
+import { isRetiredTemplate, OPEN_REQUEST_TEMPLATES, QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
 
 export type ApiResult = { status: number; body: unknown };
@@ -159,7 +159,8 @@ export async function createRequestApi(
   db: Db,
   json: unknown,
   nowSeconds: number,
-  opts: { replay?: boolean; access?: AccessRules } = {},
+  // allowRetired: seeds a legacy request on a retired template (tests and fixtures only; the HTTP route never sets it).
+  opts: { replay?: boolean; access?: AccessRules; allowRetired?: boolean } = {},
 ): Promise<ApiResult> {
   const parsed = createRequestBody.safeParse(json);
   if (!parsed.success) {
@@ -167,6 +168,13 @@ export async function createRequestApi(
     return badRequest(issues.map((i) => (i.path ? `${i.path} ${i.message}` : i.message)).join('; '), issues);
   }
   const b = parsed.data;
+
+  if (isRetiredTemplate(b.templateId) && !opts.allowRetired) {
+    // E10-S1: retired for new requests; existing protections on it keep their original terms.
+    return badRequest(
+      `Template "${b.templateId}" is retired for new requests. Open templates: ${OPEN_REQUEST_TEMPLATES.map((t) => t.id).join(', ')}.`,
+    );
+  }
 
   try {
     validateRequestTerms(b.templateId, b.auctionEnd, b.termStart, b.termEnd);
@@ -256,7 +264,10 @@ export async function createRequestApi(
 /** `GET /api/requests`: every open request. */
 export async function listOpenRequestsApi(db: Db, access: AccessRules = accessConfig()): Promise<ApiResult> {
   // With a region filter on, markets outside it are hidden (SPEC §14).
-  const open = (await listRequestsByStatus(db, 'open')).filter((r) => regionAllowed(access, r.lonMicro, r.latMicro));
+  // Retired templates (E10-S1) stay readable by id but leave public discovery.
+  const open = (await listRequestsByStatus(db, 'open')).filter(
+    (r) => regionAllowed(access, r.lonMicro, r.latMicro) && !isRetiredTemplate(r.templateId),
+  );
   return { status: 200, body: { requests: open.map(toJson) } };
 }
 

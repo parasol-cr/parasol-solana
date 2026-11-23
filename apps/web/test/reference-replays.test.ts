@@ -23,6 +23,8 @@ import { setDbForTests } from '../lib/db';
 import { clearDemoClockCache, ruleNow } from '../lib/demo-clock';
 import { getEscrow, setEscrowForTests } from '../lib/escrow';
 import { loadProtectionView } from '../lib/protection-view';
+import { isRetiredTemplate } from '../lib/request-templates';
+import { createRequestApi } from '../lib/requests-api';
 
 const USDC = 1_000_000n;
 const TOKEN = 'test-resolver-token';
@@ -143,7 +145,11 @@ const NICOYA: Scenario = {
 /** Request, deposit, two bids and clearing on the demo clock; returns the protection id. */
 async function listAndClear(s: Scenario, request: Record<string, unknown> = s.request): Promise<string> {
   expect((await setClock(s.clockAt)).status).toBe(200);
-  const created = await call(createRequestRoute(req('/api/requests', json({ buyer: BUYER, ...request }))));
+  // Earthquake is retired for new requests (E10-S1): seed it as a legacy record, then run the rest over HTTP to
+  // prove existing earthquake protections still clear, resolve and settle under their original terms.
+  const created = isRetiredTemplate(String(request.templateId))
+    ? await createRequestApi(db, { buyer: BUYER, ...request }, await ruleNow(), { replay: true, allowRetired: true })
+    : await call(createRequestRoute(req('/api/requests', json({ buyer: BUYER, ...request }))));
   expect(created.status, JSON.stringify(created.body)).toBe(201);
   expect(created.body.request.replay).toBe(true);
   const id = created.body.request.id as string;
@@ -202,11 +208,26 @@ describe('reference scenario replays on the demo clock (SPEC §10)', () => {
 
     // The protection page shows the terms and the observed value in millimetres.
     const view = await loadProtectionView(db, getEscrow(), BigInt(id), 600);
-    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow() }));
+    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow(), testView: true }));
     expect(html).toContain('462.4 mm');
     expect(html).toContain('≥ 400.0 mm in any 72 h window');
+    // E10-S3: price from clearing at six decimals, 100 filled vs 120 offered, the marginal bid's rest locked, and
+    // no transfer claimed before the arbiter signs.
+    expect(html).toContain('Price set at auction');
+    expect(html).toContain('3.989041');
+    expect(html).toContain('120');
+    expect(html).toContain('locked until');
+    expect(html).not.toContain('Transfer confirmed');
+    // E10-S4: the measurement, the threshold and the source together, and who acts.
+    expect(html).toContain('Trigger met');
+    expect(html).toContain('Recorded rainfall: 462.4 mm in 72 hours. Trigger threshold: 400.0 mm. Source:');
+    expect(html).toContain('The operator publishes the result using public data. An arbiter signs the testnet payout.');
 
     await expectPayoutQueued(TARRAZU, id, sha('era5/tarrazu-2024.json'));
+    // CW-05: once queued, the result says what remains: the arbiter's signature, never a confirmed transfer.
+    const queued = renderToStaticMarkup(createElement(ProtectionView, { view: (await loadProtectionView(db, getEscrow(), BigInt(id), 600))!, now: await ruleNow() }));
+    expect(queued).toContain('Awaiting arbiter signature');
+    expect(queued).not.toContain('View confirmed Stellar transaction');
   });
 
   it('Nicoya: quake.magnitude_radius M ≥ 7.0 within 50 km triggers on the 5 September 2012 earthquake', async () => {
@@ -225,7 +246,7 @@ describe('reference scenario replays on the demo clock (SPEC §10)', () => {
     expect(posted.body.sourceUrl).toMatch(/^https:\/\/earthquake\.usgs\.gov\/fdsnws\/event\/1\/query\?/);
 
     const view = await loadProtectionView(db, getEscrow(), BigInt(id), 600);
-    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow() }));
+    const html = renderToStaticMarkup(createElement(ProtectionView, { view: view!, now: await ruleNow(), testView: true }));
     expect(html).toContain('M7.6');
     expect(html).toContain('M7.0 or stronger within 50 km');
 

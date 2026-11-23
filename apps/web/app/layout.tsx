@@ -5,18 +5,22 @@ import '@fontsource-variable/montserrat/index.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import './globals.css';
 import '../components/components.css';
+import { AmbientWeather } from '../components/AmbientWeather';
+import { RevealOnScroll } from '../components/RevealOnScroll';
 import { SiteFooter } from '../components/SiteFooter';
 import { SiteHeader } from '../components/SiteHeader';
 import { WalletProvider } from '../components/wallet/WalletProvider';
+import { ViewModeProvider } from '../components/view/ViewMode';
+import { getViewMode } from '../lib/view-mode-server';
 import { DemoClock } from './_demo/DemoClock';
 
 export const metadata: Metadata = {
   title: 'Parasol · Open Risk Market',
-  description: 'Open Risk Market. Let the bids price the risk. Parasol is not an insurer: public data and code decide every payout.',
+  description: 'Open Risk Market. Let the bids price the risk. Parasol is not an insurer: the operator publishes results from public data and an arbiter signs testnet payouts.',
   applicationName: 'Parasol',
   openGraph: {
     title: 'Parasol · Open Risk Market',
-    description: 'Let the bids price the risk. Protection against wildfire, extreme rain and earthquakes, backed by anyone, on the Stellar test network.',
+    description: 'Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on the Stellar test network.',
     siteName: 'Parasol',
     type: 'website',
   },
@@ -30,21 +34,27 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Commercial or test view (D34), chosen per visitor; the demo clock and every test tool only exist in the test view.
+  const view = await getViewMode();
   return (
-    <html lang="en">
+    <html lang="en" data-view={view}>
       <body>
+        <AmbientWeather />
+        <RevealOnScroll />
+        <ViewModeProvider initial={view}>
         <WalletProvider>
           <a href="#main" className="ps-skip">
             Skip to content
           </a>
-          <DemoClock />
-          <SiteHeader />
+          {view === 'test' ? <DemoClock /> : null}
+          <SiteHeader view={view} />
           <div id="main" className="ps-main" tabIndex={-1}>
             {children}
           </div>
-          <SiteFooter />
+          <SiteFooter view={view} />
         </WalletProvider>
+        </ViewModeProvider>
       </body>
     </html>
   );

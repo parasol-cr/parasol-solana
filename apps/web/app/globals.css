@@ -433,3 +433,86 @@ samp {
 .ps-skip:focus {
   top: var(--s-2);
 }
+
+/* Content above the ambient layer: the page layers sit over the background (z-index 1 > -1), so the rain and embers
+   always pass behind headings, text and controls. */
+.ps-main,
+.ps-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/*
+ * E11: the approved hero's language. --surface-card is the trust card's surface, shared by the hero logo's canopy.
+ * The ambient layer (components/AmbientWeather.tsx) owns the page gradient and the rain and ember tones.
+ */
+:root {
+  --surface-card: #fff6e9;
+  --line-card: #e4d2bc;
+  --hero-amber-text: #965200;
+  --ambient-bg: radial-gradient(ellipse at 79% 48%, #ffe4ba 0%, transparent 37%), linear-gradient(110deg, #fbf2e3 37%, #f4d2ae);
+  --weather-rain: 122 98 143;
+  --weather-ember: 167 64 12;
+  /* Transparent in light: the ambient layer shows through the hero. */
+  --hero-bg: transparent;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --ambient-bg: radial-gradient(ellipse at 79% 48%, rgb(252 169 35 / 0.1) 0%, transparent 40%), linear-gradient(110deg, #1e021b 40%, #2b0727);
+    --weather-rain: 214 190 230;
+    --weather-ember: 252 169 35;
+    /* The hero keeps the logo's cream in both themes, so in dark it carries its own cream surface. */
+    --hero-bg: radial-gradient(ellipse at 79% 48%, #ffe4ba 0%, transparent 37%), linear-gradient(110deg, #fbf2e3 37%, #f4d2ae);
+  }
+}
+:root[data-theme='dark'] {
+  --ambient-bg: radial-gradient(ellipse at 79% 48%, rgb(252 169 35 / 0.1) 0%, transparent 40%), linear-gradient(110deg, #1e021b 40%, #2b0727);
+  --weather-rain: 214 190 230;
+  --weather-ember: 252 169 35;
+  --hero-bg: radial-gradient(ellipse at 79% 48%, #ffe4ba 0%, transparent 37%), linear-gradient(110deg, #fbf2e3 37%, #f4d2ae);
+}
+
+/*
+ * The ambient layer: fixed to the viewport under the normal flow (z-index -1, above the body background), so every
+ * page scrolls over it. It never takes pointer events and is hidden from assistive technology.
+ */
+.ps-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--ambient-bg);
+}
+.ps-ambient canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/*
+ * Section entrances (components/RevealOnScroll.tsx, E11-T1). Hidden only when the script runs and motion is allowed,
+ * so content is visible otherwise. Opacity and a short translate: nothing reflows. Groups stagger by --reveal-i.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  html.js-reveal [data-reveal]:not(.is-in),
+  html.js-reveal [data-reveal-group] > :not(.is-in) {
+    opacity: 0;
+  }
+  /* An animation, not a transition, so the elements' own hover transitions stay untouched. */
+  html.js-reveal [data-reveal].is-in,
+  html.js-reveal [data-reveal-group] > .is-in {
+    animation: ps-reveal 520ms var(--ease-out) both;
+    animation-delay: calc(var(--reveal-i, 0) * 70ms);
+  }
+}
+@keyframes ps-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}

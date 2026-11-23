@@ -616,6 +616,176 @@
 **Test plan:** unit on the logger.
 **Agent notes:** `apps/web/lib/log.ts`.
 
+### [E10] Vacation rental focus (22 Nov 2026)
+**Goal:** make the first use case obvious to reviewers: Costa Rican vacation rentals on the extreme-rainfall template, earthquakes out of the public catalog, and honest labels for the auction price, the transfer state and who acts.
+**Source:** product brief, 22 Nov 2026. Decision-log entries are proposed separately and need approval under `CLAUDE.md`.
+**Priority order for a hard cut:** E10-S1 → E10-S2 → E10-S3 → E10-S4 → E10-T1.
+
+### [E10] E10-S1: Retire earthquakes from the public catalog
+`Type: story   ·   Priority: P0   ·   Estimate: S`
+`Labels: area/web, area/core, milestone/review-build`
+`Depends on: none`
+**User story:** As a reviewer, I want to see only the templates the demo is about so that the first use case is obvious.
+**Context:** brief "Retire earthquakes from the public catalog"; changes the public scope of D20 (log entry to be approved).
+**Acceptance criteria (Given / When / Then):**
+- Given the home page, Templates, the new-request selector, the market filters and the demo clock presets, When a visitor opens them, Then no earthquake template or Nicoya example appears, and copy says two templates.
+- Given `POST /api/requests` with `quake.magnitude_radius`, When it is sent, Then 400 with a plain message that the template is retired for new requests.
+- Given an existing earthquake request or protection, When its page or settlement path is used, Then it still reads and resolves under its original terms.
+- Given the home list and price map, When they load, Then earthquake requests are excluded from public discovery.
+**Out of scope:** deleting legacy data, evaluator code or fixtures; a replacement template.
+**Test plan:** unit on the retired-template rule; API test for the 400; existing quake request page still renders.
+**Agent notes:** one `RETIRED_TEMPLATE_IDS` list next to `REQUEST_TEMPLATES` (`apps/web/lib/request-templates.ts`); keep `TEMPLATE_INFO` and badges for legacy reads.
+
+### [E10] E10-S2: Lead with a Costa Rica vacation rental scenario
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, milestone/review-build`
+`Depends on: E10-S1`
+**User story:** As an owner or property manager of a Costa Rican vacation rental, I want to see how a rainfall protection covers the cash-flow gap when heavy rain cuts access and bookings so that I understand what Parasol is for.
+**Context:** brief "Focus the demo on short-term rentals in Costa Rica". Uses the existing `rain.rolling_max` evaluator. Airbnb is only an example of a booking channel.
+**Acceptance criteria (Given / When / Then):**
+- Given the home page, When it loads, Then the primary CTA is **Explore a vacation rental scenario** and the heading speaks to rental owners and managers; the heading and CTA hold at 390, 820 and 1920 px.
+- Given the scenario page, When a reviewer opens it without a wallet and without WebGL2, Then it explains the exposure (operating costs keep running), the rainfall trigger and its basis risk, clearly labeled as a guided example, with no invented loss, no cancellation reimbursement and no booking-platform integration or partnership implied.
+- Given a public historical measurement, When it is shown, Then its source, location and observation window come from a recorded fixture; otherwise no measurement is shown.
+- Given the Tarrazú replay, When it is linked, Then it is labeled as a separate historical rainfall case; its request id comes from deployment configuration, and a missing or mismatched id is handled explicitly.
+**Out of scope:** a new template, a dedicated rental replay on testnet, map rework.
+**Test plan:** render test for the scenario page with and without the replay id; manual check at the three widths.
+**Agent notes:** `apps/web/app/scenarios/vacation-rental/`; replay id from `DEMO_RAIN_REPLAY_REQUEST_ID`.
+
+### [E10] E10-S3: Show the auction price and the transfer state separately
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, milestone/review-build`
+`Depends on: none`
+**User story:** As a reviewer, I want to tell the price set at auction, the limit filled and whether money actually moved so that I trust what the screen says.
+**Context:** brief "Show the auction price and the transfer state separately"; D4, D21, D28. Tarrazú clears at 4.00 % a year, 3.989041 test USDC for 100 test USDC filled; the protection page showed 3 USDC.
+**Acceptance criteria (Given / When / Then):**
+- Given the request and protection views, When cleared, Then they show requested limit, filled limit, annual clearing rate, price for the term and settlement status together.
+- Given a price from clearing, When shown, Then the label is **Price set at auction** and the amount keeps up to six fractional digits.
+- Given a transfer, When it has a confirmed transaction hash, Then it says **Transfer confirmed** with the link; otherwise it stays pending, and a triggered outcome alone never says paid.
+- Given a partially filled bid, When shown, Then it reads offered vs filled (for example 60 offered, 40 filled) and the unused capacity as locked until settlement; the totals distinguish 100 filled from 120 offered.
+**Out of scope:** changing bid, escrow or settlement rules; a receipt service.
+**Test plan:** component tests for price precision, the pending state and the partial fill.
+**Agent notes:** `ProtectionView.tsx`, `RequestDetail.tsx`; reuse `Money` with `maxFraction={6}`.
+
+### [E10] E10-S4: Describe who acts in the observable workflow
+`Type: story   ·   Priority: P1   ·   Estimate: S`
+`Labels: area/web, milestone/review-build`
+`Depends on: none`
+**User story:** As a reviewer, I want to see where the data enters and where a person acts so that I am not told payments are fully automatic.
+**Context:** brief "Describe the observable workflow"; D2, D22.
+**Acceptance criteria (Given / When / Then):**
+- Given the demo path, When it describes settlement, Then it says "The operator publishes the result using public data. An arbiter signs the testnet payout." and no screen claims a threshold crossing sends funds by itself.
+- Given the Tarrazú evidence, When validated evidence exists, Then 462.4 mm over 72 hours, the 400 mm threshold and the source appear together; a pending result is labeled apart from the historical measurement.
+**Out of scope:** changing the adjudication or signing flow; advancing the public demo clock for visitors.
+**Test plan:** text assertions in existing page tests.
+**Agent notes:** `apps/web/app/page.tsx`, `ProtectionView.tsx`, evidence copy.
+
+### [E10] E10-S5: Create a wallet and get test funds in about two minutes
+`Type: story   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/web, milestone/review-build`
+`Depends on: none`
+**User story:** As a new buyer or backer with no wallet, I want a guided way to create one and get test USDC so that I can try Parasol in about two minutes.
+**Context:** D16 (Varial), D18 (test network only); Parasol never holds funds or keys. Chosen by the user on 22 Nov 2026 (option A); a passkey smart wallet is left for a later decision.
+**Acceptance criteria (Given / When / Then):**
+- Given a visitor without Varial, When they open `/wallet` (linked from the header's connect control), Then three illustrated steps explain installing Varial, creating an account on Test Net and connecting.
+- Given a connected wallet, When the visitor presses **Get test funds**, Then the server funds a new account with Friendbot (test network only) and prepares one transaction (USDC trustline if missing plus a test XLM → test USDC swap on the testnet DEX) that the visitor signs once in Varial; the balances then show.
+- Given any step, When it runs, Then no secret key, recovery phrase or password is asked for or seen by Parasol; the signed transaction must come from the signed-in account.
+**Out of scope:** passkey or embedded wallets; mainnet.
+**Test plan:** unit test of the prepared transaction (source, operations, network); 401 without a session.
+**Agent notes:** `apps/web/lib/wallet-onboarding.ts`, `apps/web/app/api/wallet/test-funds/`, `apps/web/app/wallet/`.
+
+### [E10] E10-T1: Verify the guided walkthrough and the review build
+`Type: task   ·   Priority: P0   ·   Estimate: S`
+`Labels: area/infra, milestone/review-build`
+`Depends on: E10-S1, E10-S2, E10-S3, E10-S4`
+**User story:** As the team, we want a verified review build so that reviewers can follow the walkthrough without a wallet or map.
+**Acceptance criteria (Given / When / Then):**
+- Given the build, When checked, Then `corepack pnpm test`, `corepack pnpm typecheck` and `corepack pnpm --filter web build` pass.
+- Given the preview or demo URL, When walked through read-only (scenario → Tarrazú replay → two funded bids → 4 % → evidence and settlement state → clearing evidence), Then price, gross triggered limit and transfer status are identifiable on mobile and desktop.
+- Given `docs/DEMO.md`, When read, Then it follows the rental-first walkthrough without the earthquake case.
+**Out of scope:** writes against the public deployment.
+**Test plan:** manual walkthrough; read-only HTTP checks.
+**Agent notes:** report Decision / Why / Alternatives rejected / Trade-off / Revisit when for the shipped changes.
+
+### [E11] Approved hero and site visual language (22 Nov 2026)
+**Goal:** ship the approved hero (`Parasol_Hero_Viewport.html` reference) and carry its language across the site.
+
+### [E11] E11-S1: Ship the approved hero
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/design`
+**Acceptance criteria (Given / When / Then):**
+- Given the landing, When it loads, Then it shows the approved copy exactly (H1 "Cover what matters." / "Let the bids price the risk."; the subheadline; CTA "Explore the vacation rental scenario" to the scenario without a wallet; note "Illustrative scenario · Stellar testnet") and the trust card below the hero (public data source, collateral in escrow, verifiable evidence).
+- Given the logo, When drawn, Then its original silhouette is kept, the canopy uses the trust card's surface token, the sprout keeps its original amber, and its visible bottom edge aligns with the end of the copy block (the note); on mobile the full mark and the copy read without clipping.
+- Given 390, 820, 1280 and 1920 px, When viewed, Then heading, CTA, note, card and logo are complete with no overflow.
+
+### [E11] E11-S2: Fixed rain and embers behind every page
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/design`
+**Acceptance criteria (Given / When / Then):**
+- Given any page, When it scrolls, Then one fixed full-viewport layer keeps thin diagonal rain and gently rising amber embers in view, while the hero logo scrolls away with the hero; navigation, cards, forms and dialogs stay above it and work normally.
+- Given the layer, When inspected, Then it has `pointer-events: none`, is outside the accessibility tree, pauses while the tab is hidden, shows a static frame under `prefers-reduced-motion`, and is lighter where text sits.
+
+### [E11] E11-T1: Carry the hero's language across the site
+`Type: task   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/web, area/design`
+**Acceptance criteria (Given / When / Then):**
+- Given shared tokens and components, When pages render, Then landing, navigation, market, templates and forms use the same surfaces, borders, radii, shadows and type hierarchy in both themes.
+- Given a section or card group entering the viewport, When it appears, Then it fades in with a short upward offset (cards staggered); content stays visible with reduced motion or without the script, with no layout shift.
+- Given clickable cards, buttons and links, When hovered, focused or pressed, Then colour, border and plum or amber shadows change smoothly, elevation is reserved for interactive elements, and keyboard focus stays evident on its own.
+
+### [E12] Commercial and test views (22 Nov 2026)
+Goal: one deployment shows the product as it will run (commercial view) or with every test tool and a sample market (test view), chosen by the visitor (D34). Both views run on the Stellar test network with test USDC (D18).
+
+### [E12] E12-S1: Commercial / Test view switch
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given a first visit, When any page loads, Then it shows the commercial view; a Commercial / Test switch in the header changes the view for that visitor and is remembered in a cookie.
+- Given the commercial view, When any page renders, Then it shows no test-network tape, demo clock, REPLAY mark, Get test funds, operator links or test-USDC wording; the wallet page still says in one line that Parasol runs on the Stellar testnet.
+- Given the test view, When any page renders, Then it shows the app as before E12: tape, demo clock, test funds, REPLAY marks and operator links.
+
+### [E12] E12-S2: Sample market in the test view
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/web, area/db`
+**Acceptance criteria (Given / When / Then):**
+- Given the test view, When the market loads, Then at least 20 sample requests listed over the last 30 days appear with the real ones, marked Sample, in every state (open with and without bids, cleared, unfilled, paid out, expired), built through the real request, deposit, bid, clearing, outcome and arbiter flows.
+- Given a sample request, When its request or protection page opens in the test view, Then it reads like a real one and its bids and actions are off; in the commercial view it answers 404.
+- Given the deployment's database, When the sample market is built, Then nothing is written to it: samples live in their own in-memory database, numbered from 9001.
+
+### [E12] E12-S3: Market at a glance
+`Type: story   ·   Priority: P1   ·   Estimate: S`
+`Labels: area/web`
+**Acceptance criteria (Given / When / Then):**
+- Given the home screen, When it loads, Then it shows open requests and limit, capital locked by backers, active protections and amount protected, limit-weighted average clearing rate, distinct backers, settled and paid-out protections, and requests listed per day over 30 days, with integer arithmetic.
+- Given the test view, When the figures load, Then they include the sample market; in the commercial view they count real requests only.
+
+### [E13] Review-ready repository (22 Nov 2026)
+Goal: a reviewer who opens the repository understands the product in a minute and finds an industry-standard project: a README in the Problem · Insight · Big Idea · Execution · Results structure, lint in CI, security and contribution basics, no dead code.
+
+### [E13] E13-S1: README in the PIBER structure
+`Type: story   ·   Priority: P0   ·   Estimate: M`
+`Labels: area/docs`
+**Acceptance criteria (Given / When / Then):**
+- Given the README, When a reviewer opens it, Then it starts with the one-line pitch, the live link (https://parasol-six.vercel.app) and the Commercial / Test switch (D34), followed by Problem, Insight, Big Idea, Execution and Results sections.
+- Given every claim, When checked against VISION, SPEC and DECISIONS, Then it matches: rental-first focus (D30), two open templates and no earthquakes (D31), the operator publishes and the arbiter signs, never "pays automatically" (D32), test network and test USDC only (D18), the vocabulary (protection, price, backer, buyer, trigger, payout).
+- Given Execution and Results, When read, Then they show the architecture (apps/web, packages/core, db, escrow-tw, resolver), the stack, verifiable evidence (testnet escrows, clearing hashes, `recompute`, `reconcile`), test and CI figures, quickstart commands and links to DEMO, DEPLOY and the docs; operational settings move to docs/DEPLOY.md, and data credits stay.
+- Given the sections a reader needs after the pitch, When present, Then the README also has: how to walk the demo (commercial and test views, sample market, Tarrazú and Palisades replays), the AI risk brief with and without an API key, useful commands, how the team works (backlog, decisions, branches and PRs), a repository map and known limitations.
+
+### [E13] E13-T1: Lint in CI
+`Type: task   ·   Priority: P1   ·   Estimate: M`
+`Labels: area/ci`
+**Acceptance criteria (Given / When / Then):**
+- Given the repo, When `corepack pnpm lint` runs, Then ESLint (flat config, TypeScript and Next rules) checks every package and app with no errors.
+- Given CI, When a pull request opens, Then lint runs next to typecheck, tests and build.
+- Given the lint fixes, When tests, typecheck and build run, Then nothing changes in behaviour.
+
+### [E13] E13-T2: Repository hygiene
+`Type: task   ·   Priority: P1   ·   Estimate: S`
+`Labels: area/repo`
+**Acceptance criteria (Given / When / Then):**
+- Given the root, When listed, Then it has SECURITY.md (how to report a vulnerability, test network only, Parasol never holds funds or keys), CONTRIBUTING.md (setup, branch and PR flow, Definition of Done, vocabulary) and .gitattributes (text normalisation, no mass rewrite of existing files).
+- Given the `/spike` route, When removed with its code, Then no import, test or link points to it and every route still builds.
+- Given the licence the founders choose, When added as LICENSE, Then the README and package metadata name it.
+
 ---
 
 ## Epic table
@@ -632,6 +802,10 @@
 | E7 | Trust UX and map | 4 | M3 | no |
 | E8 | Risk brief (AI) | 3 | M3 | no |
 | E9 | Access controls and hardening | 4 | M4 | no |
+| E10 | Vacation rental focus | 6 | Review build (22 Nov 2026) | yes |
+| E11 | Approved hero and site visual language | 3 | Review build (22 Nov 2026) | no |
+| E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
+| E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 
 ## Milestones
 

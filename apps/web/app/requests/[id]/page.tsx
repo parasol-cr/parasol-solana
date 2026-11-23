@@ -6,6 +6,8 @@ import { getRequestDetailApi, parseId } from '../../../lib/auction-api';
 import { getDb } from '../../../lib/db';
 import { ruleNow } from '../../../lib/demo-clock';
 import { historyForRequest } from '../../../lib/market-history';
+import { dbForRequest } from '../../../lib/sample-view';
+import { getViewMode } from '../../../lib/view-mode-server';
 import { RequestDetail, type RequestDetailData } from './_components/RequestDetail';
 import { RiskBrief, RiskBriefLoading } from './_components/RiskBrief';
 
@@ -14,9 +16,12 @@ export const dynamic = 'force-dynamic';
 export default async function RequestPage({ params }: { params: Promise<{ id: string }> }) {
   const id = parseId((await params).id);
   if (id === undefined) notFound();
-  const res = await getRequestDetailApi(await getDb(), id, await ruleNow());
+  // A sample request (D34) only exists in the test view and reads the sample market's own database.
+  const source = await dbForRequest(id, await getViewMode(), getDb);
+  if (!source) notFound();
+  const res = await getRequestDetailApi(source.db, id, source.sample ? Math.floor(Date.now() / 1000) : await ruleNow());
   if (res.status !== 200) notFound();
-  const initial = res.body as RequestDetailData;
+  const initial = { ...(res.body as RequestDetailData), ...(source.sample ? { sample: true } : {}) };
   const r = initial.request;
   // History from the same facts the risk brief reads (E8); it does not change while the page is open.
   const hr = { templateId: r.templateId, lat: Number(r.lat), lon: Number(r.lon), params: r.params ?? {}, threshold: r.threshold };
@@ -24,7 +29,7 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   // The risk brief (E8) streams in on its own so an AI call never delays the bid screen.
   const brief = (
     <Suspense fallback={<RiskBriefLoading />}>
-      <RiskBrief id={id} request={hr} />
+      <RiskBrief id={id} request={hr} sample={source.sample} />
     </Suspense>
   );
   return <RequestDetail initial={initial} history={history} brief={brief} />;

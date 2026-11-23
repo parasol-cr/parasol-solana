@@ -13,7 +13,8 @@ const config: NextConfig = {
   // Read from disk at runtime, so file tracing cannot see them: the recorded source data the resolver
   // uses (lib/fixtures.ts) and the template list.
   outputFileTracingIncludes: {
-    '/**': ['../../data/**/*.json'],
+    // Also the migrations the test view's in-memory sample market applies (lib/sample-market.ts, D34).
+    '/**': ['../../data/**/*.json', '../../packages/db/drizzle/**'],
   },
 };
 

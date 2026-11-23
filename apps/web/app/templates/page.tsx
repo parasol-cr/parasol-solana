@@ -3,11 +3,12 @@ import Link from 'next/link';
 import { TEMPLATE_INFO, type TemplateId } from '@parasol/core';
 import { Badge, type Glyph, type Tone } from '../../components/Badge';
 import { Callout } from '../../components/Callout';
+import { isRetiredTemplate } from '../../lib/request-templates';
 import './templates.css';
 
 export const metadata: Metadata = {
   title: 'Templates · Parasol',
-  description: 'The three v1 trigger templates: their questions, data sources, licences and basis risk.',
+  description: 'The two trigger templates open for requests: their questions, data sources, licences and basis risk.',
 };
 
 // TODO(E7-S3): count protections per template from the request book once it exists (SPEC §9 screen 5).
@@ -33,13 +34,13 @@ export default function TemplatesPage() {
         <span className="ps-eyebrow">Reference · SPEC §4</span>
         <h1>Trigger templates</h1>
         <p>
-          Every protection on Parasol uses one of these three templates. Each one answers a yes/no question from public
+          Every new protection on Parasol uses one of these two templates. Each one answers a yes/no question from public
           data. The payout depends on the measurement, not on your actual loss, so read the basis risk before you buy or
           back a protection.
         </p>
       </header>
-      <ul role="list" className="tpl__list" aria-label="Templates">
-        {TEMPLATE_INFO.map((t) => {
+      <ul role="list" className="tpl__list" aria-label="Templates" data-reveal-group>
+        {TEMPLATE_INFO.filter((t) => !isRetiredTemplate(t.id)).map((t) => {
           const count = PROTECTION_COUNTS[t.id];
           const headingId = `template-${t.id.replace(/\./g, '-')}`;
           const look = LOOK[t.id];

@@ -4,7 +4,19 @@ A 90-second walkthrough of Parasol on the Stellar test network, plus the prepara
 
 ## The story in one breath
 
-> Insurers walked away from homes in Pacific Palisades. On Parasol, a homeowner lists the risk, strangers bid to back it, the cheapest bids set the price, the money is locked before the protection starts, and when the official fire perimeter reaches the home the payout goes out with public evidence. Same market, different risk: a coffee farm in Tarrazú and a shop in Nicoya.
+> A vacation rental in Guanacaste loses its guests when a storm cuts the road, but staff, cleaning and loan payments keep running. On Parasol, the owner lists protection against that rainfall, strangers bid to back it, the cheapest bids set one price, the money is locked in escrow before the protection starts, the operator publishes the result using public data, and an arbiter signs the testnet payout. The rental case is a guided example; the market is shown end to end on a separate historical rainfall case, a coffee farm in Tarrazú.
+
+## Guided walkthrough (E10)
+
+No wallet and no map needed. Read-only on https://parasol-six.vercel.app.
+
+1. Home → **Explore a vacation rental scenario** (`/scenarios/vacation-rental`): exposure (costs keep running), the rainfall trigger (72 h ≥ 200.0 mm), basis risk, and the verified ERA5 record for Liberia, Guanacaste (213.9 mm in 72 h, October 2017).
+2. Open the clearly labeled **separate historical rainfall case** (Tarrazú, `/requests/2`): the two funded bids.
+3. Why both accepted portions price at 4 %: a uniform-price auction, so every filled bid earns the clearing rate (D4). Backer 2 offered 60 and filled 40; its 20 stays locked until settlement (D28): 100 filled of 120 offered.
+4. `/protections/2`: requested limit, filled limit (the gross triggered limit), clearing rate, **Price set at auction** (3.989041 test USDC), and the settlement status. A transfer says **Transfer confirmed** only with the arbiter's transaction link.
+5. Rainfall evidence and the published clearing evidence (`/api/requests/2/clearing`, SHA-256).
+
+Earthquakes are retired from the public catalog; earlier earthquake records stay readable but are not linked.
 
 ## Before the demo (15 minutes earlier)
 
@@ -29,26 +41,25 @@ node scripts/e2e/palisades-replay.ts clear
 
 ## Public deployment (testnet)
 
-The demo can run on **https://parasol-six.vercel.app** (Vercel + Neon, `ESCROW_ADAPTER=trustless-work`, deployed from `m1-foundations`). The three scenarios are already seeded there up to clearing (22 Nov 2026):
+The demo can run on **https://parasol-six.vercel.app** (Vercel + Neon, `ESCROW_ADAPTER=trustless-work`, deployed from `m1-foundations`). Seeded there up to clearing (22 Nov 2026):
 
 | Request | Scenario | State |
 |---|---|---|
-| `/requests/1` | Palisades wildfire | Cleared at 4 %; outcome and payout to show live |
-| `/requests/2` | Tarrazú rainfall | Cleared; outcome and payout to show live |
-| `/requests/3` | Nicoya earthquake | Cleared; outcome and payout to show live |
+| `/requests/2` | Tarrazú rainfall (the historical case linked from the rental scenario; `DEMO_RAIN_REPLAY_REQUEST_ID=2`) | Cleared at 4 %; outcome and payout to show live |
+| `/requests/1` | Palisades wildfire | Cleared at 4 %; optional second case |
 
-Before the demo, sign the three pending `deposit_split` actions at `/ops/arbiter` (Varial, **Arbiter** account, **Test Net**). The live steps run against the public URL by setting `PARASOL_BASE_URL` in the same PowerShell window first:
+Before the demo, sign the pending `deposit_split` actions at `/ops/arbiter` (Varial, **Arbiter** account, **Test Net**). The live steps run against the public URL by setting `PARASOL_BASE_URL` in the same PowerShell window first:
 
 ```powershell
 $env:PARASOL_BASE_URL = 'https://parasol-six.vercel.app'
 ```
 
 ```powershell
-node scripts/e2e/palisades-replay.ts outcome
+node scripts/e2e/tarrazu-replay.ts outcome
 ```
 
 ```powershell
-node scripts/e2e/palisades-replay.ts settle
+node scripts/e2e/tarrazu-replay.ts settle
 ```
 
 Then sign the payouts at `https://parasol-six.vercel.app/ops/arbiter` and turn the clock off with `node scripts/e2e/palisades-replay.ts off`. The demo clock on the public app needs the operator token (`RESOLVER_TOKEN`), which the scripts send. After any new merge, production must be redeployed (Vercel's production branch is still `main`). The local replay state from the 21 Nov runs is backed up in `.local-data/replay-state-local/`.
@@ -57,13 +68,12 @@ Then sign the payouts at `https://parasol-six.vercel.app/ops/arbiter` and turn t
 
 | Time | Screen | What you do | What you say |
 |---|---|---|---|
-| 0:00 | `/` (map) | Point at the banner and the map | "Parasol is not an insurer. It's an open risk market: no policies, no adjusters, just public data and code. Test network, test USDC." |
-| 0:10 | `/requests/<id>` | Show the request, exposure badge, bid book | "A Palisades homeowner insurers turned away asked for 100 USDC of protection against wildfire. Only real exposure can buy: declared and capped at the home's value." |
-| 0:25 | same page | Show clearing rate, price, escrow links | "Two strangers bid. The cheapest bids filled it at 4 % a year — that's the market price of this risk. Every bid locked its full capital in its own escrow on Stellar before the protection started." |
-| 0:40 | Demo clock widget | Turn it to "Palisades fire (2025-01-08)" / jump to 20 Jan 2025; point at the REPLAY banner | "This is a replay of real events. The rules run on a demo clock; the money moves on the real test network." |
-| 0:50 | `/ops` | Post the outcome | "The resolver reads the official NIFC fire perimeter. Triggered — fire 2025-CALFD-000738 — and here is the hash of the exact data it used. Anyone can check it." |
-| 1:05 | `/ops/arbiter` | Jump the clock past the dispute window, settle, sign in Varial | "After the dispute window, a separate arbiter signs. No single key can both announce an outcome and move the money." |
-| 1:20 | `/protections/<id>` | Show payouts and the buyer's balance | "The homeowner was paid in seconds, net of fees, with evidence. Same market, different risk: a coffee farm in Tarrazú hit by the November 2024 storms, a shop in Nicoya by the 2012 earthquake. Any asset, any risk you can measure, anyone can back." |
+| 0:00 | `/` | Point at the heading, then **Explore a vacation rental scenario** | "Parasol is not an insurer. It's an open risk market on the Stellar test network, with test USDC. Our first buyers: owners and managers of Costa Rican vacation rentals." |
+| 0:10 | `/scenarios/vacation-rental` | Show exposure, trigger, basis risk and the ERA5 record | "When a storm cuts the road, guests cancel but staff, cleaning and loan payments keep running. The protection pays if rain at the rental reaches 200 mm in 72 hours. This cell recorded 213.9 mm in October 2017. It measures rain, not bookings: that's the basis risk." |
+| 0:30 | `/requests/2` (separate historical case) | Show the two funded bids and the 4 % | "Here is the market working on a separate historical case, a coffee farm in Tarrazú. Two strangers bid. It's a uniform-price auction, so both accepted portions earn 4 % a year. The second backer offered 60 and filled 40; its 20 stays locked until settlement." |
+| 0:50 | `/ops` (demo clock on) | Post the outcome | "The operator publishes the result using public data: ERA5 recorded 462.4 mm over 72 hours against a 400 mm threshold, with the hash of the exact data." |
+| 1:05 | `/ops/arbiter` | Settle, sign in Varial | "After the dispute window, an arbiter signs the testnet payout. No single key can both announce a result and move the money." |
+| 1:20 | `/protections/2` | Show price set at auction, filled limit, Transfer confirmed with its link | "Price set at auction: 3.989041 test USDC for 100 filled. Transfer confirmed, with the transaction on Stellar. Any asset, any risk you can measure, anyone can back." |
 
 Then turn the demo clock **Off**.
 
@@ -74,11 +84,11 @@ node scripts/e2e/palisades-replay.ts off
 ## Commands for the live part
 
 ```powershell
-node scripts/e2e/palisades-replay.ts outcome
+node scripts/e2e/tarrazu-replay.ts outcome
 ```
 
 ```powershell
-node scripts/e2e/palisades-replay.ts settle
+node scripts/e2e/tarrazu-replay.ts settle
 ```
 
 Each arbiter action is signed one at a time at `/ops/arbiter`; the page builds the transaction when you press sign, so approve in Varial without waiting minutes.
@@ -92,12 +102,11 @@ Each arbiter action is signed one at a time at `/ops/arbiter`; the page builds t
 | Arbiter transactions | deposit split `95469682ffaf2bf263d464d93fdff4a6e1d566e46fa01a792ed2efe0dd785327`; payouts `2e86bf50a5409547bc9ba24a169f2bed08bbea49e8e44999e029f20ba24a91b2`, `4f0273cb2797fb6f284708255e7d4df1ea1878387529a8014105a58931247b78` |
 | Buyer | +105.6656 USDC (100 limit + 5.98 deposit excess, minus the 0.30 % Trustless Work fee) |
 
-### Same market, different risk (21 Nov 2026, testnet)
+### The rainfall case and others (21 Nov 2026, testnet)
 
 | Replay | Outcome evidence | Arbiter transactions | Buyer |
 |---|---|---|---|
 | Tarrazú coffee farm, rain 72 h ≥ 400.0 mm (`scripts/e2e/tarrazu-replay.ts`) | ERA5 via Open-Meteo, 462.4 mm in Nov 2024, data SHA-256 `0c0f51e0813afb9dac5c59b9f5564054f0229243e5d3601a477f8ee37535f59c` | `b85f4c74f6f1680a3bb93c7f0f166d621ba95ad9f9370e06f1c543e8d0cbf36c`, `ebcde3360006603f2ad3f456ffdf5938c0bb4fc67637df035e0e6d4529a19ff2`, `4582ee9de9770a5edee364218931ebc04909df27579bcb3a4fb09f6cbb2b381c` | +105.67 USDC |
-| Nicoya shop, earthquake M ≥ 7.0 within 50 km (`scripts/e2e/nicoya-replay.ts`) | USGS event `usp000jrsw` (M7.6, 5 Sep 2012), data SHA-256 `f4456ad5c1b0c4fcf053b13a8c606ac289979cd1b6fabe301b8389f214fc467b` | `6eb254c2b24ae9c808b5febc32e0e2f571f6e66115f8905732b42e9370f0f6a9`, `cc2fee8e3f9371ab1dcc6a4a6a013afb4def029e4d72392a518ac5a815da07c4`, `de9317c130ea46e7e93ff28a42310f76da524db5a207496e89d0fdb6e4cdf3a8` | +105.68 USDC |
 
 Transactions can be opened at `https://stellar.expert/explorer/testnet/tx/<hash>`.
 

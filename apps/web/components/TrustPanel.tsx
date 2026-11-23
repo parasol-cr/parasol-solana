@@ -69,7 +69,10 @@ export function TrustPanel({ source, evidence, escrows, basisRisk, exposure, hea
         <H id={id('title')} className="ps-trust__title">
           {title}
         </H>
-        <p className="ps-trust__lede">Public data decides. Funds sit in escrows you can inspect. Parasol never holds them.</p>
+        <p className="ps-trust__lede">
+          The operator publishes the result using public data. An arbiter signs the testnet payout. Funds sit in escrows you can
+          inspect; Parasol never holds them.
+        </p>
       </header>
 
       <section className="ps-trust__section" aria-labelledby={id('source')}>
