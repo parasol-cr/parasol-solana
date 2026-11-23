@@ -1,4 +1,4 @@
-# E9-T1: typecheck, tests and the web build on every pull request and on pushes to m1-foundations.
+# E9-T1, E13-T1: lint, typecheck, tests and the web build on every pull request and on pushes to m1-foundations.
 # Needs no secrets: the in-memory escrow and PGlite are the defaults when no env vars are set.
 name: CI
 
@@ -27,6 +27,8 @@ jobs:
         run: corepack enable
       - name: Install
         run: corepack pnpm install --frozen-lockfile
+      - name: Lint
+        run: corepack pnpm lint
       - name: Typecheck
         run: corepack pnpm typecheck
       - name: Test
