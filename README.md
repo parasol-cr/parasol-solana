@@ -8,7 +8,7 @@ This repository is Parasol's build for the **Solana Perps & Prediction Markets h
 
 | | |
 |---|---|
-| **Live app** | LIVE_URL (Solana devnet) |
+| **Live app** | https://parasol-solana.vercel.app (Solana devnet) |
 | **Escrow program** | [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) on Solana devnet |
 | **Submission write-up** | [docs/SOLANA-HACKATHON.md](docs/SOLANA-HACKATHON.md) |
 | **Built during the hackathon** | everything after the git tag [`hackathon-start`](https://github.com/parasol-cr/parasol-solana/compare/hackathon-start...main): `git diff hackathon-start` |

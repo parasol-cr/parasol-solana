@@ -4,7 +4,7 @@
 
 - **Track:** main track (prediction markets, consumer app).
 - **Network:** Solana devnet, test USDC only. Parasol never holds user keys or user funds.
-- **Live demo:** LIVE_URL (switch to **Test**, then **Try the demo**) · **Video:** _URL here_ · **Program:** [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (Solana devnet) · **Code:** https://github.com/parasol-cr/parasol-solana
+- **Live demo:** https://parasol-solana.vercel.app (switch to **Test**, then **Try the demo**) · **Video:** _URL here_ · **Program:** [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (Solana devnet) · **Code:** https://github.com/parasol-cr/parasol-solana
 
 ## The problem
 
