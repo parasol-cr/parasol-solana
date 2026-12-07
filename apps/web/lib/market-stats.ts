@@ -35,7 +35,7 @@ export async function marketStats(db: Db, now: number): Promise<MarketStats> {
   const s = emptyStats();
   const backers = new Set<string>();
   for (const r of await listRequestsByStatus(db, 'open')) {
-    if (isRetiredTemplate(r.templateId)) continue;
+    if (isRetiredTemplate(r.templateId) || r.demo) continue; // demo requests (D36) never count
     s.openRequests += 1;
     s.openLimit += r.limit;
     const funded = new Set((await listEscrows(db, r.id)).filter((e) => e.kind === 'bid' && e.status === 'funded').map((e) => e.bidId?.toString()));
@@ -46,6 +46,7 @@ export async function marketStats(db: Db, now: number): Promise<MarketStats> {
     }
   }
   for (const r of await listRequestsByStatus(db, 'cleared')) {
+    if (r.demo) continue;
     const p = await getProtection(db, r.id);
     if (!p) continue;
     for (const share of p.shares) backers.add(share.backer);
@@ -64,7 +65,8 @@ export async function marketStats(db: Db, now: number): Promise<MarketStats> {
   }
   s.backers = [...backers];
   const today = Math.floor(now / DAY);
-  for (const row of await db.select({ createdAt: schema.requests.createdAt }).from(schema.requests)) {
+  for (const row of await db.select({ createdAt: schema.requests.createdAt, demo: schema.requests.demo }).from(schema.requests)) {
+    if (row.demo) continue; // demo requests (D36) never count
     const age = today - Math.floor(row.createdAt.getTime() / 1000 / DAY);
     if (age >= 0 && age < ACTIVITY_DAYS) s.listedPerDay[ACTIVITY_DAYS - 1 - age]! += 1;
   }

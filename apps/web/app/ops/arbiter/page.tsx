@@ -1,7 +1,7 @@
 // /ops/arbiter: resolutions waiting for the arbiter's signature (E1-S5, D22). Payouts to buyers today;
 // clearing splits and partial refunds use the same queue.
 import Link from 'next/link';
-import { listPendingArbiterActions } from '@parasol/db';
+import { getRequest, listPendingArbiterActions } from '@parasol/db';
 import { getDb } from '../../../lib/db';
 import { utc } from '../../../lib/format';
 import { Address } from '../../../components/Address';
@@ -17,7 +17,10 @@ import { isChainAddress } from '../../../lib/chain';
 export const dynamic = 'force-dynamic';
 
 export default async function ArbiterPage() {
-  const actions = await listPendingArbiterActions(await getDb());
+  const db = await getDb();
+  // Demo requests (D36) are resolved by the demo arbiter on the server: the arbiter's queue lists real ones only.
+  const actions = [];
+  for (const a of await listPendingArbiterActions(db)) if (!(await getRequest(db, a.requestId))?.demo) actions.push(a);
   return (
     <main className="ps-container ops">
       <Link href="/ops" className="ops-back">

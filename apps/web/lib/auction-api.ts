@@ -51,6 +51,7 @@ import { logEvent } from './log';
 import { marketConfig, operatorWalletProblem } from './market-config';
 import { formatScaled } from './units';
 import { toJson as requestJson, type ApiResult } from './requests-api';
+import { escrowArbiterFor } from './demo-config';
 
 const MICRO = 1_000_000;
 
@@ -236,6 +237,7 @@ export async function prepareDepositApi(db: Db, escrow: EscrowPort, id: bigint, 
         receiver: r.buyer,
         amount,
         title: `Parasol deposit for request ${r.id}`,
+        ...escrowArbiterFor(r), // the demo arbiter on a demo request (D36), else the deployment's
       });
       record = await createEscrow(tx, {
         contractId,
@@ -322,6 +324,7 @@ export async function placeBidApi(db: Db, escrow: EscrowPort, id: bigint, json: 
       amount: b.capacity,
       title: `Parasol bid ${bid.id} on request ${r.id}`,
       parties: [r.buyer],
+      ...escrowArbiterFor(r), // the demo arbiter on a demo request (D36), else the deployment's
     });
     const record = await createEscrow(tx, {
       contractId,

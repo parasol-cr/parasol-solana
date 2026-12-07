@@ -20,6 +20,11 @@ export type EscrowSpec = {
   title: string;
   /** Other addresses a resolution may pay, besides the receiver (the buyer of a bid). Adapters that enforce recipients on chain use it (D35). */
   parties?: string[];
+  /**
+   * The arbiter of this escrow, when it is not the deployment's arbiter: only demo requests of the test view use
+   * another, the demo arbiter (D36). Adapters that cannot honour it refuse the escrow.
+   */
+  arbiter?: string;
 };
 
 export type Distribution = { to: string; amount: bigint }; // gross; recipients pay the Trustless Work fee (D23)

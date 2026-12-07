@@ -21,6 +21,8 @@ export default async function ProtectionPage({ params }: { params: Promise<{ id:
   if (!source) notFound();
   const view = await loadProtectionView(source.db, source.escrow ?? getEscrow(), BigInt(id), disputeWindowSeconds());
   if (!view) notFound();
+  // A demo protection (D36) exists only in the test view; the commercial view never shows one.
+  if (view.request.demo && mode !== 'test') notFound();
   return (
     <ProtectionView
       view={view}

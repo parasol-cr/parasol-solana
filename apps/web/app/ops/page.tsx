@@ -27,6 +27,7 @@ async function queue(now: number): Promise<Row[]> {
   const rows: Row[] = [];
   for (const p of await listProtections(db, 'active')) {
     const r = (await getRequest(db, p.requestId))!;
+    if (r.demo) continue; // demo protections (D36) settle on their own in the test view
     const pending = (await listArbiterActions(db, { requestId: p.requestId })).filter((a) => a.status === 'pending').length;
     let why = '';
     let canPost = false;

@@ -16,6 +16,7 @@ import {
   type Db,
 } from '@parasol/db';
 import { distributionsJson, parseBody, signedBody } from './auction-api';
+import { expectedArbiter } from './demo-config';
 import { logEvent } from './log';
 import { marketConfig } from './market-config';
 import { refreshProtectionStatus, statusAfterResolution } from './settlement';
@@ -42,7 +43,10 @@ export function arbiterActionJson(a: ArbiterActionRecord) {
 export async function listArbiterActionsApi(db: Db, status: string | null): Promise<ApiResult> {
   const allowed: ArbiterActionStatus[] = ['pending', 'submitted', 'cancelled'];
   if (status !== null && !allowed.includes(status as ArbiterActionStatus)) return bad('status must be pending, submitted or cancelled');
-  const actions = await listArbiterActions(db, status ? { status: status as ArbiterActionStatus } : {});
+  const all = await listArbiterActions(db, status ? { status: status as ArbiterActionStatus } : {});
+  // Demo requests (D36) are resolved by the demo arbiter on the server; the arbiter's queue lists real ones only.
+  const actions = [];
+  for (const a of all) if (!(await getRequest(db, a.requestId))?.demo) actions.push(a);
   return { status: 200, body: { arbiter: marketConfig().arbiter, actions: actions.map(arbiterActionJson) } };
 }
 
@@ -81,7 +85,8 @@ export async function confirmArbiterActionApi(db: Db, escrow: EscrowPort, id: bi
     const a = await getArbiterAction(dbx, id);
     if (!a) return notFound;
     if (a.status !== 'pending') return { status: 409, body: { error: `This action is already ${a.status}.` } };
-    if (tx.escrowId !== a.escrowId || tx.action !== 'resolve' || tx.signer !== marketConfig().arbiter) {
+    const request = await getRequest(dbx, a.requestId);
+    if (tx.escrowId !== a.escrowId || tx.action !== 'resolve' || !request || tx.signer !== expectedArbiter(request, marketConfig().arbiter)) {
       return bad('This transaction does not resolve this escrow from the arbiter wallet.');
     }
     const record = await getEscrowRecord(dbx, a.escrowId);

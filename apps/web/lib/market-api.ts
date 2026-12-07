@@ -32,7 +32,7 @@ export async function listMarketApi(db: Db): Promise<ApiResult> {
   const points: MarketPointJson[] = [];
   for (const status of ['open', 'cleared'] as const) {
     for (const r of await listRequestsByStatus(db, status)) {
-      if (isRetiredTemplate(r.templateId)) continue; // E10-S1: out of public discovery
+      if (isRetiredTemplate(r.templateId) || r.demo) continue; // E10-S1 and D36: out of public discovery
       const j = toJson(r);
       const base = {
         id: j.id,

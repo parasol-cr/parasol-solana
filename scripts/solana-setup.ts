@@ -38,7 +38,8 @@ const bs58 = (await import('bs58')).default;
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIR = join(homedir(), '.parasol-solana');
-const ROLES = ['admin', 'resolver', 'arbiter', 'platform', 'buyer', 'backer-1', 'backer-2'] as const;
+// demo-*: server-held counterparties of the interactive demo in the test view (D36); they hold test USDC only.
+const ROLES = ['admin', 'resolver', 'arbiter', 'platform', 'buyer', 'backer-1', 'backer-2', 'demo-arbiter', 'demo-buyer', 'demo-backer-1', 'demo-backer-2'] as const;
 const USDC = 1_000_000n;
 
 const args = process.argv.slice(2);
@@ -132,6 +133,13 @@ const env = [
   `RESOLVER_ADDRESS=${keys.resolver.publicKey.toBase58()}`,
   `SESSION_SECRET=${cfg.sessionSecret}`,
   `RESOLVER_TOKEN=${cfg.resolverToken}`,
+  // Local database of the Solana build, outside the repo (and outside synced folders, which lock PGlite files).
+  `PGLITE_DATA_DIR=${join(DIR, 'pglite').split('\\').join('/')}`,
+  '# Interactive demo in the test view (D36): demo counterparties and demo arbiter, demo requests only.',
+  'DEMO_MODE=1',
+  `DEMO_ARBITER_SECRET=${bs58.encode(keys['demo-arbiter'].secretKey)}`,
+  `DEMO_BUYER_SECRET=${bs58.encode(keys['demo-buyer'].secretKey)}`,
+  `DEMO_BACKER_SECRETS=${bs58.encode(keys['demo-backer-1'].secretKey)},${bs58.encode(keys['demo-backer-2'].secretKey)}`,
   '',
 ].join('\n');
 writeFileSync(join(DIR, 'parasol.env'), env, { mode: 0o600 });
@@ -142,9 +150,11 @@ writeFileSync(
 );
 if (args.includes('--write-env')) {
   const target = join(ROOT, 'apps/web/.env.local');
-  if (existsSync(target)) writeFileSync(`${target}.bak`, readFileSync(target));
+  // Never overwrite an earlier backup: each run keeps the file it replaces under its own timestamp.
+  const backup = existsSync(target) ? `${target}.bak-${new Date().toISOString().replace(/[:.]/g, '-')}` : undefined;
+  if (backup) writeFileSync(backup, readFileSync(target), { mode: 0o600 });
   writeFileSync(target, env, { mode: 0o600 });
-  console.log(`wrote ${target}${existsSync(`${target}.bak`) ? ' (previous file kept as .env.local.bak)' : ''}`);
+  console.log(`wrote ${target}${backup ? ` (previous file kept as ${backup})` : ''}`);
 }
 console.log(`\nwrote ${join(DIR, 'parasol.env')} and ${join(DIR, 'phantom-import.txt')}`);
 if (!cfg.programId) console.log('No program id yet: deploy solana/ and run again with --program <PROGRAM_ID>.');

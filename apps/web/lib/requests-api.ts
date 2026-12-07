@@ -162,7 +162,8 @@ export async function createRequestApi(
   json: unknown,
   nowSeconds: number,
   // allowRetired: seeds a legacy request on a retired template (tests and fixtures only; the HTTP route never sets it).
-  opts: { replay?: boolean; access?: AccessRules; allowRetired?: boolean } = {},
+  // demo: a demo request of the test view (D36); only the demo routes set it.
+  opts: { replay?: boolean; demo?: boolean; access?: AccessRules; allowRetired?: boolean } = {},
 ): Promise<ApiResult> {
   const parsed = createRequestBody.safeParse(json);
   if (!parsed.success) {
@@ -248,6 +249,7 @@ export async function createRequestApi(
         depositEscrowId: null,
         exposure: b.exposure,
         replay: opts.replay ?? false,
+        demo: opts.demo ?? false,
       });
     });
   } catch (e) {
@@ -270,7 +272,8 @@ export async function listOpenRequestsApi(db: Db, access: AccessRules = accessCo
   // With a region filter on, markets outside it are hidden (SPEC §14).
   // Retired templates (E10-S1) stay readable by id but leave public discovery.
   const open = (await listRequestsByStatus(db, 'open')).filter(
-    (r) => regionAllowed(access, r.lonMicro, r.latMicro) && !isRetiredTemplate(r.templateId),
+    // Demo requests of the test view (D36) are reached from the demo panel only, never from public lists.
+    (r) => regionAllowed(access, r.lonMicro, r.latMicro) && !isRetiredTemplate(r.templateId) && !r.demo,
   );
   return { status: 200, body: { requests: open.map(toJson) } };
 }
@@ -313,5 +316,6 @@ export function toJson(r: ProtectionRequestRecord) {
         : {}),
     },
     replay: r.replay,
+    demo: r.demo,
   };
 }

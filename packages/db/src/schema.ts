@@ -79,6 +79,8 @@ export const requests = pgTable(
     status: requestStatus('status').notNull().default('open'),
     // Created while the test-network demo clock was on (D29): a replay of a past event, not a live request.
     replay: boolean('replay').notNull().default(false),
+    // A demo request of the test view (D36): demo counterparties and the demo arbiter may act on it; never listed in the commercial view.
+    demo: boolean('demo').notNull().default(false),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

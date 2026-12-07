@@ -56,3 +56,32 @@ export async function solanaTestFunds(address: string): Promise<{ hash: string; 
   if (res.value.err) throw new Error(`The test-funds transaction failed: ${JSON.stringify(res.value.err)}`);
   return { hash, balances: (await balances(conn, owner, cfg.mint)).view };
 }
+
+/**
+ * Tops a demo counterparty (D36) up to `needed` test USDC with the admin's mint authority. No-op when it already
+ * holds enough. Server-side only; the demo routes call it before a demo bot funds an escrow.
+ */
+export async function ensureTestUsdc(address: string, needed: bigint): Promise<void> {
+  const cfg = solanaConfigFromEnv(process.env);
+  const conn = cfg.rpc as Connection;
+  const { PublicKey } = await import('@solana/web3.js');
+  const owner = new PublicKey(address);
+  const have = (await balances(conn, owner, cfg.mint)).usdc;
+  if (have >= needed) return;
+  const ata = getAssociatedTokenAddressSync(cfg.mint, owner);
+  const { blockhash, lastValidBlockHeight } = await conn.getLatestBlockhash('confirmed');
+  const tx = new Transaction({ feePayer: cfg.admin.publicKey, blockhash, lastValidBlockHeight }).add(
+    createAssociatedTokenAccountIdempotentInstruction(cfg.admin.publicKey, ata, owner, cfg.mint),
+    createMintToInstruction(cfg.mint, ata, cfg.admin.publicKey, needed - have + FAUCET_AMOUNT),
+  );
+  tx.sign(cfg.admin);
+  const hash = await conn.sendRawTransaction(tx.serialize());
+  const res = await conn.confirmTransaction({ signature: hash, blockhash, lastValidBlockHeight }, 'confirmed');
+  if (res.value.err) throw new Error(`minting test USDC to a demo counterparty failed: ${JSON.stringify(res.value.err)}`);
+}
+
+/** The admin's devnet SOL in lamports: the demo refuses new scenarios when it runs low (D36). */
+export async function adminLamports(): Promise<number> {
+  const cfg = solanaConfigFromEnv(process.env);
+  return (cfg.rpc as Connection).getBalance(cfg.admin.publicKey, 'confirmed');
+}

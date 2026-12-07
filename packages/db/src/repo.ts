@@ -40,9 +40,11 @@ export type NewProtectionRequest = {
   exposure: { kind: ExposureKind; declaredValue: bigint; attestation?: Attestation };
   /** Created while the demo clock was on (D29); defaults to false. */
   replay?: boolean;
+  /** A demo request of the test view (D36); defaults to false. */
+  demo?: boolean;
 };
 
-export type ProtectionRequestRecord = NewProtectionRequest & { id: bigint; status: RequestStatus; replay: boolean };
+export type ProtectionRequestRecord = NewProtectionRequest & { id: bigint; status: RequestStatus; replay: boolean; demo: boolean };
 
 export type NewBid = { requestId: bigint; backer: string; capacity: bigint; rateBps: number; placedAt: number };
 export type BidRecord = NewBid & { id: bigint };
@@ -164,6 +166,7 @@ function requestFromRow(r: RequestRow): ProtectionRequestRecord {
     exposure,
     status: r.status,
     replay: r.replay,
+    demo: r.demo,
   };
   if (r.threshold !== null) rec.threshold = r.threshold;
   return rec;
@@ -202,6 +205,7 @@ export async function createRequest(db: Db, req: NewProtectionRequest): Promise<
       attestationExpiresAt: a ? toDate(a.expiresAt) : null,
       attestationSig: a?.sig ?? null,
       replay: req.replay ?? false,
+      demo: req.demo ?? false,
     })
     .returning();
   return requestFromRow(one(rows, 'inserted request'));

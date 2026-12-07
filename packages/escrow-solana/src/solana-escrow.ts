@@ -54,6 +54,8 @@ export type SolanaEscrowConfig = {
   admin: Keypair;
   resolver: Keypair;
   arbiter: PublicKey; // signs resolutions in their own wallet (D22)
+  /** Server-held arbiter for demo requests of the test view only (D36); escrows name it through `spec.arbiter`. */
+  demoArbiter?: PublicKey;
   platform: PublicKey; // receives the protocol fee (D12); allowed in deposit resolutions
   commitment?: Commitment;
 };
@@ -63,8 +65,8 @@ export class SolanaEscrow implements EscrowPort {
 
   constructor(private readonly cfg: SolanaEscrowConfig) {
     this.commitment = cfg.commitment ?? 'confirmed';
-    const keys = [cfg.admin.publicKey, cfg.resolver.publicKey, cfg.arbiter, cfg.platform].map((k) => k.toBase58());
-    if (new Set(keys).size !== keys.length) throw new Error('admin, resolver, arbiter and platform must be distinct keys (SPEC §2)');
+    const keys = [cfg.admin.publicKey, cfg.resolver.publicKey, cfg.arbiter, cfg.platform, ...(cfg.demoArbiter ? [cfg.demoArbiter] : [])].map((k) => k.toBase58());
+    if (new Set(keys).size !== keys.length) throw new Error('admin, resolver, arbiter, demo arbiter and platform must be distinct keys (SPEC §2)');
   }
 
   get arbiter(): string {
@@ -89,12 +91,13 @@ export class SolanaEscrow implements EscrowPort {
     const receiver = key(spec.receiver, 'receiver');
     if (this.roleKeys().some((k) => k.equals(receiver))) throw new Error('the receiver must be distinct from every Parasol key');
     const parties = this.partiesFor(spec, receiver);
+    const arbiter = this.arbiterFor(spec);
     const escrow = this.escrowAddress(spec.engagementId);
 
     const existing = await this.read(escrow);
     if (existing) {
       // A retry after the chain moved: accept only the escrow this spec describes.
-      if (existing.engagementId !== spec.engagementId || existing.amount !== spec.amount || !existing.receiver.equals(receiver)) {
+      if (existing.engagementId !== spec.engagementId || existing.amount !== spec.amount || !existing.receiver.equals(receiver) || !existing.arbiter.equals(arbiter)) {
         throw new Error(`escrow ${escrow.toBase58()} already exists with other terms`);
       }
       return escrow.toBase58();
@@ -117,7 +120,7 @@ export class SolanaEscrow implements EscrowPort {
         kind: spec.kind === 'bid' ? 0 : 1,
         amount: spec.amount,
         resolver: this.cfg.resolver.publicKey,
-        arbiter: this.cfg.arbiter,
+        arbiter,
         receiver,
         parties,
       }),
@@ -169,7 +172,7 @@ export class SolanaEscrow implements EscrowPort {
       new TransactionInstruction({
         programId: this.cfg.programId,
         keys: [
-          { pubkey: this.cfg.arbiter, isSigner: true, isWritable: false },
+          { pubkey: e.arbiter, isSigner: true, isWritable: false },
           { pubkey: escrow, isSigner: false, isWritable: true },
           { pubkey: e.vault, isSigner: false, isWritable: true },
           { pubkey: TOKEN_PROGRAM_ID, isSigner: false, isWritable: false },
@@ -178,7 +181,8 @@ export class SolanaEscrow implements EscrowPort {
         data: encodeResolve(distributions.map((d) => d.amount)),
       }),
     );
-    return { escrowId: id, action: 'resolve', signer: this.arbiter, xdr: await this.prepareForWallet(ixs) };
+    // The escrow's own arbiter signs: the deployment's, or the demo arbiter on a demo escrow (D36).
+    return { escrowId: id, action: 'resolve', signer: e.arbiter.toBase58(), xdr: await this.prepareForWallet(ixs) };
   }
 
   async submitSigned(tx: UnsignedTx, signedXdr: string): Promise<string> {
@@ -279,14 +283,21 @@ export class SolanaEscrow implements EscrowPort {
     // A deposit may always pay the protocol fee to the platform (D12).
     if (spec.kind === 'deposit') extra.push(this.cfg.platform);
     const out = dedupe(extra).filter((p) => !p.equals(receiver));
-    const roles = [this.cfg.admin.publicKey, this.cfg.resolver.publicKey, this.cfg.arbiter];
+    const roles = this.roleKeys();
     if (out.some((p) => roles.some((r) => r.equals(p)))) throw new Error('a Parasol key cannot be a party to an escrow');
     if (out.length >= MAX_PARTIES) throw new Error(`at most ${MAX_PARTIES - 1} parties besides the receiver`);
     return out;
   }
 
   private roleKeys(): PublicKey[] {
-    return [this.cfg.admin.publicKey, this.cfg.resolver.publicKey, this.cfg.arbiter];
+    return [this.cfg.admin.publicKey, this.cfg.resolver.publicKey, this.cfg.arbiter, ...(this.cfg.demoArbiter ? [this.cfg.demoArbiter] : [])];
+  }
+
+  /** The deployment's arbiter, or the configured demo arbiter when the spec names it; any other key is refused. */
+  private arbiterFor(spec: EscrowSpec): PublicKey {
+    if (spec.arbiter === undefined || spec.arbiter === this.cfg.arbiter.toBase58()) return this.cfg.arbiter;
+    if (this.cfg.demoArbiter && spec.arbiter === this.cfg.demoArbiter.toBase58()) return this.cfg.demoArbiter;
+    throw new Error('an escrow can name only the deployment arbiter or the configured demo arbiter (D36)');
   }
 
   private async read(escrow: PublicKey): Promise<EscrowAccount | undefined> {

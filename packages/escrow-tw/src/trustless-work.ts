@@ -74,6 +74,7 @@ export class TrustlessWorkEscrow implements EscrowPort {
 
   async create(spec: EscrowSpec): Promise<EscrowId> {
     if (spec.amount <= 0n) throw new Error('escrow amount must be positive');
+    if (spec.arbiter !== undefined && spec.arbiter !== this.cfg.arbiter) throw new Error('this adapter supports only the deployment arbiter (D36)');
     if (this.roleKeys().includes(spec.receiver)) throw new Error('the receiver must be distinct from every Parasol key');
     const out = await this.run(
       `${SR}/deploy`,

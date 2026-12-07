@@ -16,7 +16,9 @@ export type Step =
   | 'settlement.waiting'
   | 'settlement.error'
   | 'arbiter.resolved'
-  | 'protection.status';
+  | 'protection.status'
+  | 'demo.bids'
+  | 'demo.backer_scenario';
 
 export type EventFields = {
   protectionId: bigint | string;

@@ -26,6 +26,7 @@ export function solanaConfigFromEnv(env: Record<string, string | undefined>): So
     resolver: keypairFromSecret(env.SOLANA_RESOLVER_SECRET!),
     arbiter: new PublicKey(env.ARBITER_ADDRESS!),
     platform: new PublicKey(env.PLATFORM_ADDRESS!),
+    ...(env.DEMO_ARBITER_SECRET ? { demoArbiter: keypairFromSecret(env.DEMO_ARBITER_SECRET).publicKey } : {}),
   };
 }
 
