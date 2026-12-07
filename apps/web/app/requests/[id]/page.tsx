@@ -10,6 +10,9 @@ import { historyForRequest } from '../../../lib/market-history';
 import { dbForRequest, realRequestOpenForBids } from '../../../lib/sample-view';
 import { getViewMode } from '../../../lib/view-mode-server';
 import { isDemoDetail } from '../../../lib/demo-view';
+import { demoParticipants } from '../../../lib/demo-config';
+import { DemoPanel } from './_components/DemoPanel';
+import '../../demo/demo.css';
 import { RequestDetail, type RequestDetailData } from './_components/RequestDetail';
 import { RiskBrief, RiskBriefLoading } from './_components/RiskBrief';
 
@@ -24,7 +27,8 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
   const res = await getRequestDetailApi(source.db, id, source.sample ? Math.floor(Date.now() / 1000) : await ruleNow());
   if (res.status !== 200) notFound();
   // A demo request (D36) exists only in the test view; the commercial view never shows one.
-  if (isDemoDetail(res) && (await getViewMode()) !== 'test') notFound();
+  const demo = isDemoDetail(res);
+  if (demo && (await getViewMode()) !== 'test') notFound();
   const initial = { ...(res.body as RequestDetailData), ...(source.sample ? { sample: true } : {}) };
   // A sample page points judges to a real request; a database problem only drops the link's target.
   const realOpenId = source.sample ? await getDb().then(async (db) => realRequestOpenForBids(db, await ruleNow())).catch(() => undefined) : undefined;
@@ -38,5 +42,14 @@ export default async function RequestPage({ params }: { params: Promise<{ id: st
       <Streamed><RiskBrief id={id} request={hr} sample={source.sample} /></Streamed>
     </Suspense>
   );
-  return <RequestDetail initial={initial} history={history} brief={brief} realOpenId={realOpenId} />;
+  const detail = <RequestDetail initial={initial} history={history} brief={brief} realOpenId={realOpenId} />;
+  // The guided demo steps (D36), only on a demo request, which only the test view reaches.
+  const participants = demo ? demoParticipants() : undefined;
+  if (!participants) return detail;
+  return (
+    <>
+      <DemoPanel initial={initial} participants={participants} />
+      {detail}
+    </>
+  );
 }

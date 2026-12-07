@@ -53,6 +53,8 @@ export type RequestDetailData = {
     threshold?: number;
     /** Created while the demo clock was on (D29). */
     replay?: boolean;
+    /** A request of the interactive demo in the test view (D36). */
+    demo?: boolean;
   };
   now: number;
   escrowAdapter: string;

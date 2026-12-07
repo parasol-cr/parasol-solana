@@ -4,6 +4,7 @@ import { ButtonLink } from '../components/Button';
 import { GlyphIcon } from '../components/Badge';
 import { HeroMark } from '../components/hero/HeroMark';
 import { getViewMode } from '../lib/view-mode-server';
+import { demoAvailable } from '../lib/demo-config';
 import { MarketPulse } from './MarketPulse';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
@@ -61,6 +62,8 @@ const RISKS = [
 
 export default async function Home() {
   const test = (await getViewMode()) === 'test';
+  // The interactive demo (D36) exists only in the test view; the commercial view never links to it.
+  const demo = test && demoAvailable();
   return (
     <main>
       <section className="home-hero" aria-labelledby="promise">
@@ -78,6 +81,11 @@ export default async function Home() {
                 Explore the vacation rental scenario
               </ButtonLink>
               <small className="home-hero__note">{test ? `Illustrative scenario · ${TESTNET_NAME}` : 'Illustrative scenario'}</small>
+              {demo ? (
+                <ButtonLink href="/demo" variant="secondary" size="lg" className="home-hero__cta">
+                  Try the demo as a buyer or a backer
+                </ButtonLink>
+              ) : null}
               <HeroMark />
             </div>
           </div>

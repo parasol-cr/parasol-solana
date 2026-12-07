@@ -1,0 +1,164 @@
+/* Interactive demo (D36): the /demo hub and the guided panel on a demo request. Test view only. Tokens only. */
+
+.demo {
+  max-width: 56rem;
+}
+.demo__lede {
+  max-width: 44rem;
+  color: var(--ink-2);
+}
+.demo__steps {
+  display: grid;
+  gap: var(--s-5);
+  margin-top: var(--s-6);
+}
+.demo__step {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-4);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  padding: var(--s-5);
+}
+.demo__step h2 {
+  margin: 0 0 var(--s-2);
+  font-size: var(--text-lg);
+}
+.demo__n {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.demo__ok {
+  color: var(--ok);
+  overflow-wrap: anywhere;
+}
+.demo__note {
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+.demo__sides {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: var(--s-4);
+  margin: var(--s-3) 0;
+}
+.demo__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  padding: var(--s-4);
+}
+.demo__side h3 {
+  margin: 0;
+  font-size: var(--text-md);
+}
+.demo__side ol {
+  margin: 0 0 var(--s-3);
+  padding-left: 1.25rem;
+  color: var(--ink-2);
+  font-size: var(--text-sm);
+}
+.demo__side .ps-btn {
+  margin-top: auto;
+  align-self: flex-start;
+}
+.demo__who {
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
+.demo__who code,
+.demo-panel code {
+  overflow-wrap: anywhere;
+}
+
+.demo-panel {
+  margin-top: var(--s-5);
+  border: 2px dashed var(--accent);
+  border-radius: var(--radius-lg);
+  padding: var(--s-5);
+  background: var(--surface);
+}
+.demo-panel__head h2 {
+  margin: var(--s-2) 0;
+  font-size: var(--text-lg);
+}
+.demo-panel__head p {
+  margin: 0;
+  color: var(--ink-2);
+}
+.demo-panel__badge {
+  display: inline-block;
+  padding: 0.1rem 0.5rem;
+  border-radius: 999px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: var(--text-sm);
+  font-weight: 700;
+}
+.demo-panel__steps {
+  list-style: none;
+  margin: var(--s-4) 0;
+  padding: 0;
+  display: grid;
+  gap: var(--s-3);
+}
+.demo-panel__steps li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--s-3);
+  align-items: start;
+  color: var(--ink-2);
+}
+.demo-panel__steps li.is-current {
+  color: inherit;
+}
+.demo-panel__steps h3 {
+  margin: 0.2rem 0 var(--s-2);
+  font-size: var(--text-md);
+}
+.demo-panel__steps p {
+  margin: 0 0 var(--s-2);
+}
+.demo-panel__mark {
+  display: inline-grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  font-weight: 700;
+}
+.is-current .demo-panel__mark {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+.is-done .demo-panel__mark {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+.demo-panel__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+}
+.demo-panel__log ul {
+  margin: var(--s-2) 0 0;
+  padding-left: 1.25rem;
+}
+.demo-panel__who {
+  margin: var(--s-3) 0 0;
+  font-size: var(--text-sm);
+  color: var(--ink-2);
+}
