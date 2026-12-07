@@ -289,3 +289,10 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** porting the whole app away from Stellar (loses D8's working testnet path); a mocked chain for the demo (the hackathon judges a working product).
 - **Trade-off:** we now own an unaudited program (test network only, D18) and maintain two adapters; deposit escrows learn their backers from the admin key after clearing, so their party list is only as trustworthy as the admin until it freezes at the dispute.
 - **Revisit when:** after judging (15 Dec 2026): keep, promote or drop the Solana adapter.
+
+### D36. Interactive Demo Mode in the test view on Solana devnet
+- **Decision:** in the test view only (D34), a visitor can try Parasol end to end with their own wallet, choosing to act as **buyer** or as **backer**. Server-held demo counterparties (demo backers that bid on the visitor's request, a demo buyer that lists and funds a request for the visitor to back) and a demo arbiter act only on requests marked demo, and every one of them is labelled as automated. A demo request has a short auction and offers **Simulate the weather** (storm or calm season from recorded data, marked SIMULATED), after which settlement runs on its own. Every transaction is real on Solana devnet, through the same program and the same on-chain checks. The commercial view shows none of this: no demo requests, no bots, no simulation; it runs the real flow only, with the human arbiter of D22.
+- **Why:** hackathon judges must understand, try and verify the product without the team present; without counterparties a lone visitor stops at the first bid. Approved by the founders on 7 Dec 2026.
+- **Alternatives rejected:** a recorded walkthrough only (judges cannot verify); demo counterparties in the commercial view (mixes test scaffolding with the product); a mocked chain (transactions must be verifiable on Solana Explorer).
+- **Trade-off:** the demo arbiter key lives on the server, limited to demo escrows; demo requests cost the admin a little devnet SOL each, so they are rate-limited per wallet.
+- **Revisit when:** after judging (15 Dec 2026), together with D35.

@@ -65,12 +65,14 @@ Escrow account: PDA `["escrow", admin, sha256(engagementId)]`; its token vault: 
 ```bash
 corepack pnpm install
 corepack pnpm test                      # unit tests, including packages/escrow-solana
-cd solana && anchor build && anchor deploy --provider.cluster devnet
+cd solana && cargo build-sbf --arch v3   # Solana CLI >= 4.3; devnet deploys only SBPF v3 (SIMD-0500)
+solana program deploy target/deploy/parasol_escrow.so -u devnet
 node scripts/solana-setup.ts --program <PROGRAM_ID> --write-env   # keys, test USDC mint, apps/web/.env.local
+                                         # optional: --arbiter, --platform, --demo <addr,...> for Phantom wallets
 corepack pnpm dev                        # http://localhost:3000, switch the view to Test
 ```
 
-End-to-end against a cluster: `SOLANA_E2E=1 SOLANA_RPC_URL=… SOLANA_PROGRAM_ID=… SOLANA_E2E_ADMIN=~/.parasol-solana/admin.json corepack pnpm vitest run packages/escrow-solana`.
+End-to-end against a cluster (passes on devnet against the deployed program): `SOLANA_E2E=1 SOLANA_RPC_URL=… SOLANA_PROGRAM_ID=… SOLANA_E2E_ADMIN=~/.parasol-solana/admin.json corepack pnpm vitest run packages/escrow-solana`.
 
 ## Demo script (about 3 minutes)
 
