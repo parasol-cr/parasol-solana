@@ -29,6 +29,7 @@ import { MarketVsHistory, type MarketRate } from '../../../../components/charts/
 import { buildBidCurve } from '../../../../lib/charts/bid-curve';
 import type { HistoryView } from '../../../../lib/charts/history';
 import './request.css';
+import { CHAIN_NAME } from '../../../../lib/chain';
 
 export type RequestDetailData = {
   /** A sample request from the test view's sample market (D34): read-only, not on the Stellar network. */
@@ -572,7 +573,7 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
             {sample ? (
               <Callout tone="info" title="Sample listing.">
                 This request is part of the test view's sample market: it shows how the app looks with real activity. It is
-                not on the Stellar network, so a bid here is practice: it signs nothing and locks nothing.{' '}
+                not on the {CHAIN_NAME} network, so a bid here is practice: it signs nothing and locks nothing.{' '}
                 {realOpenId ? (
                   <Link href={`/requests/${realOpenId}`}>Place a real bid on request #{realOpenId}</Link>
                 ) : (

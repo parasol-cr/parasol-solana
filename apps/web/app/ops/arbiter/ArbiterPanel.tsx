@@ -4,6 +4,8 @@
 import { useState } from 'react';
 import { getAddress, getNetworkDetails, requestAccess, signTransaction } from '@stellar/varial-sdk';
 import { prepareResolution, simulateSignature, submitResolution } from './actions';
+import { isSolana, walletLabel } from '../../../lib/chain';
+import { connectSolana, signSolanaTransaction } from '../../../components/wallet/solana-wallet';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
 import { Callout } from '../../../components/Callout';
@@ -22,6 +24,20 @@ export function ArbiterPanel({ arbiter, actionIds, inMemory }: { arbiter: string
 
   async function connect() {
     setBusy(true);
+    if (isSolana()) {
+      // Solana devnet (D35): the arbiter signs in Phantom or Solflare.
+      try {
+        const { address: a, name } = await connectSolana();
+        setAddress(a);
+        setReady(a === arbiter);
+        setStatus(a === arbiter ? `Connected as the arbiter in ${name} on Devnet. Ready to sign.` : `Connected account is not the arbiter. Select the arbiter account in ${name}.`);
+      } catch (e) {
+        setStatus(`Could not connect: ${(e as Error).message}.`);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       const access = await requestAccess();
       if (access.error) throw new Error(String(access.error.message ?? access.error));
@@ -46,11 +62,17 @@ export function ArbiterPanel({ arbiter, actionIds, inMemory }: { arbiter: string
       setStatus(`Action ${id}: building a fresh resolution…`);
       const built = await prepareResolution(id);
       if (!built.ok || !built.tx) throw new Error(built.message);
-      setStatus(`Action ${id}: approve the transaction in Varial…`);
-      const signed = await signTransaction(built.tx.xdr, { networkPassphrase: TESTNET, address: arbiter });
-      if (signed.error) throw new Error(String(signed.error.message ?? signed.error));
+      setStatus(`Action ${id}: approve the transaction in ${walletLabel()}…`);
+      let signedXdr: string;
+      if (isSolana()) {
+        signedXdr = await signSolanaTransaction(built.tx.xdr, arbiter);
+      } else {
+        const signed = await signTransaction(built.tx.xdr, { networkPassphrase: TESTNET, address: arbiter });
+        if (signed.error) throw new Error(String(signed.error.message ?? signed.error));
+        signedXdr = signed.signedTxXdr;
+      }
       setStatus(`Action ${id}: signed. Submitting…`);
-      const res = await submitResolution(id, built.tx, signed.signedTxXdr);
+      const res = await submitResolution(id, built.tx, signedXdr);
       if (!res.ok) throw new Error(res.message);
       setDone((d) => ({ ...d, [id]: res.txHash ?? 'submitted' }));
       setStatus(`Action ${id}: ${res.message}`);
@@ -84,7 +106,7 @@ export function ArbiterPanel({ arbiter, actionIds, inMemory }: { arbiter: string
       </dl>
       <div className="ops-toolbar" style={{ margin: 'var(--s-4) 0' }}>
         <Button variant="secondary" onClick={connect} busy={busy && !address}>
-          Connect Varial
+          Connect {isSolana() ? 'wallet' : 'Varial'}
         </Button>
         {inMemory && (
           <Field label="Resolver token" hint="In-memory escrow: simulates the wallet signature.">

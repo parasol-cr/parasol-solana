@@ -1,0 +1,574 @@
+{
+  "address": "Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k",
+  "metadata": {
+    "name": "parasol_escrow",
+    "version": "0.1.0",
+    "spec": "0.1.0",
+    "description": "Parasol escrow: one escrow per backer share or request deposit (D35)"
+  },
+  "instructions": [
+    {
+      "name": "add_parties",
+      "discriminator": [
+        162,
+        35,
+        93,
+        234,
+        13,
+        145,
+        181,
+        162
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "signer": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "parties",
+          "type": {
+            "vec": "pubkey"
+          }
+        }
+      ]
+    },
+    {
+      "name": "create",
+      "discriminator": [
+        24,
+        30,
+        200,
+        40,
+        5,
+        28,
+        7,
+        119
+      ],
+      "accounts": [
+        {
+          "name": "admin",
+          "writable": true,
+          "signer": true
+        },
+        {
+          "name": "escrow",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  101,
+                  115,
+                  99,
+                  114,
+                  111,
+                  119
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "admin"
+              },
+              {
+                "kind": "arg",
+                "path": "args.engagement_hash"
+              }
+            ]
+          }
+        },
+        {
+          "name": "mint"
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "pda": {
+            "seeds": [
+              {
+                "kind": "const",
+                "value": [
+                  118,
+                  97,
+                  117,
+                  108,
+                  116
+                ]
+              },
+              {
+                "kind": "account",
+                "path": "escrow"
+              }
+            ]
+          }
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        },
+        {
+          "name": "system_program",
+          "address": "11111111111111111111111111111111"
+        }
+      ],
+      "args": [
+        {
+          "name": "args",
+          "type": {
+            "defined": {
+              "name": "CreateArgs"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "fund",
+      "discriminator": [
+        218,
+        188,
+        111,
+        221,
+        152,
+        113,
+        174,
+        7
+      ],
+      "accounts": [
+        {
+          "name": "funder",
+          "signer": true
+        },
+        {
+          "name": "funder_token",
+          "writable": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "escrow"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amount",
+          "type": "u64"
+        }
+      ]
+    },
+    {
+      "name": "open_dispute",
+      "discriminator": [
+        137,
+        25,
+        99,
+        119,
+        23,
+        223,
+        161,
+        42
+      ],
+      "accounts": [
+        {
+          "name": "resolver",
+          "signer": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        }
+      ],
+      "args": [
+        {
+          "name": "evidence",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "release_to_receiver",
+      "discriminator": [
+        94,
+        86,
+        123,
+        218,
+        239,
+        164,
+        182,
+        32
+      ],
+      "accounts": [
+        {
+          "name": "resolver",
+          "signer": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "escrow"
+          ]
+        },
+        {
+          "name": "receiver_token",
+          "writable": true
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "evidence",
+          "type": "string"
+        }
+      ]
+    },
+    {
+      "name": "resolve",
+      "docs": [
+        "Remaining accounts: one token account per amount, in the same order; each must hold the escrow's",
+        "mint and belong to the receiver or a registered party."
+      ],
+      "discriminator": [
+        246,
+        150,
+        236,
+        206,
+        108,
+        63,
+        58,
+        10
+      ],
+      "accounts": [
+        {
+          "name": "arbiter",
+          "signer": true
+        },
+        {
+          "name": "escrow",
+          "writable": true
+        },
+        {
+          "name": "vault",
+          "writable": true,
+          "relations": [
+            "escrow"
+          ]
+        },
+        {
+          "name": "token_program",
+          "address": "TokenkegQfeZyiNwAJbNbGKPFXCWuBvf9Ss623VQ5DA"
+        }
+      ],
+      "args": [
+        {
+          "name": "amounts",
+          "type": {
+            "vec": "u64"
+          }
+        }
+      ]
+    }
+  ],
+  "accounts": [
+    {
+      "name": "Escrow",
+      "discriminator": [
+        31,
+        213,
+        123,
+        187,
+        186,
+        22,
+        218,
+        155
+      ]
+    }
+  ],
+  "errors": [
+    {
+      "code": 6000,
+      "name": "ZeroAmount",
+      "msg": "escrow amount must be positive"
+    },
+    {
+      "code": 6001,
+      "name": "BadKind",
+      "msg": "kind must be 0 (bid) or 1 (deposit)"
+    },
+    {
+      "code": 6002,
+      "name": "TooLong",
+      "msg": "text field too long"
+    },
+    {
+      "code": 6003,
+      "name": "TooManyParties",
+      "msg": "too many parties"
+    },
+    {
+      "code": 6004,
+      "name": "RolesNotDistinct",
+      "msg": "admin, resolver and arbiter must be distinct keys"
+    },
+    {
+      "code": 6005,
+      "name": "RoleAsParty",
+      "msg": "a Parasol key cannot be a party to an escrow"
+    },
+    {
+      "code": 6006,
+      "name": "BadStatus",
+      "msg": "the escrow is not in the status this action needs"
+    },
+    {
+      "code": 6007,
+      "name": "NotFullAmount",
+      "msg": "fund the full amount in one transaction (D5)"
+    },
+    {
+      "code": 6008,
+      "name": "NotReceiver",
+      "msg": "only the receiver may fund or be released to"
+    },
+    {
+      "code": 6009,
+      "name": "NotResolver",
+      "msg": "signer is not this escrow's resolver"
+    },
+    {
+      "code": 6010,
+      "name": "NotArbiter",
+      "msg": "signer is not this escrow's arbiter"
+    },
+    {
+      "code": 6011,
+      "name": "NotAdmin",
+      "msg": "signer is not this escrow's admin"
+    },
+    {
+      "code": 6012,
+      "name": "PartiesFrozen",
+      "msg": "parties freeze once a dispute opens"
+    },
+    {
+      "code": 6013,
+      "name": "NoRecipients",
+      "msg": "a resolution needs at least one recipient"
+    },
+    {
+      "code": 6014,
+      "name": "AccountsMismatch",
+      "msg": "one writable token account per amount"
+    },
+    {
+      "code": 6015,
+      "name": "Overflow",
+      "msg": "amount overflow"
+    },
+    {
+      "code": 6016,
+      "name": "SumNotBalance",
+      "msg": "DistributionsMustEqualEscrowBalance"
+    },
+    {
+      "code": 6017,
+      "name": "NotTokenAccount",
+      "msg": "recipient is not a token account"
+    },
+    {
+      "code": 6018,
+      "name": "WrongMint",
+      "msg": "recipient token account holds another mint"
+    },
+    {
+      "code": 6019,
+      "name": "NotAParty",
+      "msg": "recipient is not a party to this protection"
+    }
+  ],
+  "types": [
+    {
+      "name": "CreateArgs",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "engagement_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "engagement_id",
+            "type": "string"
+          },
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "receiver",
+            "type": "pubkey"
+          },
+          {
+            "name": "parties",
+            "type": {
+              "vec": "pubkey"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "name": "Escrow",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "admin",
+            "type": "pubkey"
+          },
+          {
+            "name": "resolver",
+            "type": "pubkey"
+          },
+          {
+            "name": "arbiter",
+            "type": "pubkey"
+          },
+          {
+            "name": "receiver",
+            "type": "pubkey"
+          },
+          {
+            "name": "mint",
+            "type": "pubkey"
+          },
+          {
+            "name": "vault",
+            "type": "pubkey"
+          },
+          {
+            "name": "engagement_hash",
+            "type": {
+              "array": [
+                "u8",
+                32
+              ]
+            }
+          },
+          {
+            "name": "engagement_id",
+            "type": "string"
+          },
+          {
+            "name": "title",
+            "type": "string"
+          },
+          {
+            "name": "kind",
+            "type": "u8"
+          },
+          {
+            "name": "status",
+            "type": "u8"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          },
+          {
+            "name": "funded",
+            "type": "u64"
+          },
+          {
+            "name": "evidence",
+            "type": "string"
+          },
+          {
+            "name": "parties",
+            "type": {
+              "vec": "pubkey"
+            }
+          },
+          {
+            "name": "payouts",
+            "type": {
+              "vec": {
+                "defined": {
+                  "name": "Payout"
+                }
+              }
+            }
+          },
+          {
+            "name": "bump",
+            "type": "u8"
+          },
+          {
+            "name": "vault_bump",
+            "type": "u8"
+          }
+        ]
+      }
+    },
+    {
+      "name": "Payout",
+      "type": {
+        "kind": "struct",
+        "fields": [
+          {
+            "name": "to",
+            "type": "pubkey"
+          },
+          {
+            "name": "amount",
+            "type": "u64"
+          }
+        ]
+      }
+    }
+  ]
+}

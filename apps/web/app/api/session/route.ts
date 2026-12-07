@@ -1,5 +1,6 @@
 // Wallet login (lib/wallet-session.ts). GET: who is signed in. POST: exchange a signed challenge for a session
 // cookie (or, with the in-memory escrow only, act as any address). DELETE: sign out.
+import { addressHint, CHAIN } from '../../../lib/chain';
 import { readJson } from '../../../lib/respond';
 import {
   clearedSessionCookie,
@@ -17,7 +18,7 @@ export const runtime = 'nodejs';
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 export async function GET(req: Request): Promise<Response> {
-  return Response.json({ address: sessionAddress(req) ?? null, devWallets: devWallets() });
+  return Response.json({ address: sessionAddress(req) ?? null, devWallets: devWallets(), chain: CHAIN });
 }
 
 export async function POST(req: Request): Promise<Response> {
@@ -27,7 +28,7 @@ export async function POST(req: Request): Promise<Response> {
   let address: string;
   if (b.devAddress !== undefined) {
     if (!devWallets()) return Response.json({ error: 'Simulated wallets only work with the in-memory escrow.' }, { status: 403 });
-    if (!isAddress(b.devAddress)) return Response.json({ error: 'Enter a G… address (56 characters).' }, { status: 400 });
+    if (!isAddress(b.devAddress)) return Response.json({ error: addressHint() }, { status: 400 });
     address = b.devAddress;
   } else {
     if (typeof b.token !== 'string' || typeof b.signature !== 'string') {

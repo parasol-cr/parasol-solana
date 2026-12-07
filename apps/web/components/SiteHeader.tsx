@@ -6,6 +6,7 @@ import type { ViewMode } from '../lib/view-mode';
 import { LanguageToggle } from './i18n/Language';
 import { ViewToggle } from './view/ViewToggle';
 import { WalletButton } from './wallet/WalletButton';
+import { TESTNET_NAME } from '../lib/chain';
 
 export function SiteHeader({ view }: { view: ViewMode }) {
   return (
@@ -15,7 +16,7 @@ export function SiteHeader({ view }: { view: ViewMode }) {
         <div className="ps-tape" role="note" aria-label="Network notice">
           <span className="ps-tape__text">
             <strong>TEST NETWORK — TEST USDC ONLY</strong>
-            <span className="ps-tape__sub"> · Stellar testnet. Nothing here is real money.</span>
+            <span className="ps-tape__sub"> · {TESTNET_NAME}. Nothing here is real money.</span>
           </span>
         </div>
       ) : null}

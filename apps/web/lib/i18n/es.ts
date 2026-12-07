@@ -3,6 +3,33 @@
 // buyer → comprador, trigger → disparador, payout → pago. Never póliza, prima, reclamo or ajustador.
 /* prettier-ignore */
 export const ES: Readonly<Record<string, string>> = {
+  // Solana devnet deployment (D35)
+  '· Solana devnet. Nothing here is real money.': '· Devnet de Solana. Nada aquí es dinero real.',
+  'Solana devnet': 'Devnet de Solana',
+  'the Solana test network': 'la red de prueba de Solana',
+  'Solana test network · test USDC only': 'Red de prueba de Solana · solo USDC de prueba',
+  'Built on Solana · Parasol escrow program': 'Construido en Solana · programa de escrow de Parasol',
+  'Each bid locks its capital in its own Solana escrow': 'Cada oferta bloquea su capital en su propio escrow de Solana',
+  'Illustrative scenario · Solana devnet': 'Escenario ilustrativo · devnet de Solana',
+  'About two minutes · Solana test network': 'Unos dos minutos · red de prueba de Solana',
+  'This is an illustrative example on the Solana test network.': 'Este es un ejemplo ilustrativo en la red de prueba de Solana.',
+  'Past events run on the Solana test network under a demo clock, against recorded public data.': 'Eventos pasados ejecutados en la red de prueba de Solana con un reloj de demostración y datos públicos registrados.',
+  'Escrows run on the Parasol escrow program, Solana test network. Links open Solana Explorer.': 'Los escrows funcionan en el programa de escrow de Parasol, red de prueba de Solana. Los enlaces abren Solana Explorer.',
+  'The request opens in the name of your connected wallet.': 'La solicitud se abre a nombre de tu billetera conectada.',
+  '(opens Solana Explorer in a new tab)': '(abre Solana Explorer en una pestaña nueva)',
+  'See the transaction on Solana Explorer': 'Ver la transacción en Solana Explorer',
+  'View confirmed Solana transaction': 'Ver transacción confirmada en Solana',
+  '. Rule checks use this time; Solana transactions keep real time.': '. Las reglas usan esta hora; las transacciones de Solana conservan la hora real.',
+  'Signed in with your Solana wallet on Devnet.': 'Sesión iniciada con tu billetera de Solana en Devnet.',
+  'Signed in with Phantom on Solana Devnet.': 'Sesión iniciada con Phantom en la devnet de Solana.',
+  'Signed in with Solflare on Solana Devnet.': 'Sesión iniciada con Solflare en la devnet de Solana.',
+  'Install Phantom or Solflare': 'Instala Phantom o Solflare',
+  'Switch to Devnet': 'Cambia a Devnet',
+  'Minting test USDC to your wallet…': 'Enviando USDC de prueba a tu billetera…',
+  'Parasol sends 1,000 test USDC to your wallet on Solana Devnet and pays the fee. Nothing to sign, nothing locked in escrow.':
+    'Parasol envía 1,000 USDC de prueba a tu billetera en la devnet de Solana y paga la comisión. Nada que firmar, nada bloqueado en escrow.',
+  '. Parasol pays every Solana fee, so you need no SOL.': '. Parasol paga todas las comisiones de Solana, así que no necesitas SOL.',
+  'Enter a Solana address (base58, 32–44 characters).': 'Escribe una dirección de Solana (base58, de 32 a 44 caracteres).',
   // Frame
   'Parasol · Open Risk Market': 'Parasol · Mercado abierto de riesgo',
   'Open Risk Market': 'Mercado abierto de riesgo',

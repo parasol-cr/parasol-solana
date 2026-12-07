@@ -14,6 +14,7 @@ import { ViewModeProvider } from '../components/view/ViewMode';
 import { LanguageProvider } from '../components/i18n/Language';
 import { getLang, getViewMode } from '../lib/view-mode-server';
 import { DemoClock } from './_demo/DemoClock';
+import { CHAIN_NAME } from '../lib/chain';
 
 export const metadata: Metadata = {
   title: 'Parasol · Open Risk Market',
@@ -21,7 +22,7 @@ export const metadata: Metadata = {
   applicationName: 'Parasol',
   openGraph: {
     title: 'Parasol · Open Risk Market',
-    description: 'Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on Stellar.',
+    description: `Let the bids price the risk. Protection against extreme rain and wildfire, backed by anyone, on ${CHAIN_NAME}.`,
     siteName: 'Parasol',
     type: 'website',
   },

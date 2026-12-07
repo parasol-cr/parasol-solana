@@ -13,6 +13,7 @@ import { USDC_DECIMALS, parseScaled } from '../../../lib/units';
 import { useIsTestView } from '../../../components/view/ViewMode';
 import { useDemoClock } from '../../_demo/useDemoClock';
 import './request.css';
+import { isSolana } from '../../../lib/chain';
 
 const DAY = 86_400;
 
@@ -234,7 +235,7 @@ export default function NewRequestPage() {
                 <Button type="button" variant="secondary" onClick={() => void wallet.connect()} busy={wallet.busy}>
                   Connect wallet
                 </Button>{' '}
-                <span className="ps-field__hint">The request opens in the name of your Varial wallet.</span>
+                <span className="ps-field__hint">{isSolana() ? 'The request opens in the name of your connected wallet.' : 'The request opens in the name of your Varial wallet.'}</span>
               </p>
             )}
           </div>

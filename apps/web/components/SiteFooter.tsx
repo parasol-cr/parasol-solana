@@ -1,5 +1,6 @@
 import type { ViewMode } from '../lib/view-mode';
 import { ParasolMark } from './ParasolMark';
+import { CHAIN_NAME, TEST_NETWORK, isSolana } from '../lib/chain';
 
 /** Data credits (SPEC §12) and the custody promise, on every page. */
 export function SiteFooter({ view }: { view: ViewMode }) {
@@ -16,7 +17,7 @@ export function SiteFooter({ view }: { view: ViewMode }) {
           </p>
           <p className="ps-footer__promise">
             Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows
-            on {test ? 'the Stellar test network' : 'Stellar'}. The operator publishes the result using public data. An
+            on {test ? `the ${TEST_NETWORK}` : CHAIN_NAME}. The operator publishes the result using public data. An
             arbiter signs the {test ? 'testnet payout.' : 'payout.'}
           </p>
         </div>
@@ -58,7 +59,7 @@ export function SiteFooter({ view }: { view: ViewMode }) {
         </div>
       </div>
       <div className="ps-container ps-footer__legal">
-        <span>{test ? 'Stellar test network · test USDC only' : 'Built on Stellar · Trustless Work escrows'}</span>
+        <span>{test ? `${TEST_NETWORK} · test USDC only` : isSolana() ? 'Built on Solana · Parasol escrow program' : 'Built on Stellar · Trustless Work escrows'}</span>
       </div>
     </footer>
   );

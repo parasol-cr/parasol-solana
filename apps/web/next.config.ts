@@ -6,7 +6,7 @@ const repoRoot = path.resolve(process.cwd(), '../..');
 
 const config: NextConfig = {
   // Workspace packages ship TypeScript source (D25); Next compiles them.
-  transpilePackages: ['@parasol/core', '@parasol/db', '@parasol/escrow-tw', '@parasol/resolver'],
+  transpilePackages: ['@parasol/core', '@parasol/db', '@parasol/escrow-solana', '@parasol/escrow-tw', '@parasol/resolver'],
   // PGlite loads its WASM and data files from its own package folder at runtime; pg is a Node driver.
   serverExternalPackages: ['@electric-sql/pglite', 'pg'],
   outputFileTracingRoot: repoRoot,

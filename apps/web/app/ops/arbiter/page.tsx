@@ -12,6 +12,7 @@ import { Money } from '../../../components/Money';
 import '../ops.css';
 import { arbiterAddress, escrowAdapterName } from '../../../lib/ops-config';
 import { ArbiterPanel } from './ArbiterPanel';
+import { isChainAddress } from '../../../lib/chain';
 
 export const dynamic = 'force-dynamic';
 
@@ -72,7 +73,7 @@ export default async function ArbiterPage() {
                       <td>
                         {a.distributions.map((d) => (
                           <div key={d.to} className="ops-nowrap">
-                            <Address value={d.to} kind="account" link={/^G[A-Z2-7]{55}$/.test(d.to)} />: <Money value={d.amount} maxFraction={0} />
+                            <Address value={d.to} kind="account" link={isChainAddress(d.to)} />: <Money value={d.amount} maxFraction={0} />
                           </div>
                         ))}
                       </td>

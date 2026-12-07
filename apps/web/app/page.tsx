@@ -7,6 +7,7 @@ import { getViewMode } from '../lib/view-mode-server';
 import { MarketPulse } from './MarketPulse';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
+import { CHAIN_NAME, TESTNET_NAME } from '../lib/chain';
 
 const USDC = 1_000_000n; // base units per USDC
 const YEAR = 365 * 24 * 3600;
@@ -25,7 +26,7 @@ const STEPS = [
     n: '2',
     title: 'Let backers bid.',
     body: 'The auction fills the request starting with the lowest bids. The last accepted bid sets one annual rate for every accepted amount.',
-    proof: 'Each bid locks its capital in its own Stellar escrow',
+    proof: `Each bid locks its capital in its own ${CHAIN_NAME} escrow`,
   },
   {
     n: '3',
@@ -76,7 +77,7 @@ export default async function Home() {
               <ButtonLink href="/scenarios/vacation-rental" size="lg" className="home-hero__cta">
                 Explore the vacation rental scenario
               </ButtonLink>
-              <small className="home-hero__note">{test ? 'Illustrative scenario · Stellar testnet' : 'Illustrative scenario'}</small>
+              <small className="home-hero__note">{test ? `Illustrative scenario · ${TESTNET_NAME}` : 'Illustrative scenario'}</small>
               <HeroMark />
             </div>
           </div>

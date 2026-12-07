@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useWallet } from './WalletProvider';
+import { TESTNET_NAME } from '../../lib/chain';
 
 const short = (a: string) => `${a.slice(0, 4)}…${a.slice(-4)}`;
 
 /** Statuses that need no attention; anything else (wrong network, a failed sign-in) is shown, not only announced. */
-const QUIET = new Set(['Not connected.', 'Simulated wallet: enter the address to act as.', 'Simulated wallet (in-memory escrow only).', 'Signed in with Varial on Test Net.', 'Simulated wallet (in-memory escrow only), using your Varial address.']);
+const QUIET = new Set(['Not connected.', 'Simulated wallet: enter the address to act as.', 'Simulated wallet (in-memory escrow only).', 'Signed in with Varial on Test Net.', 'Signed in with your Solana wallet on Devnet.', 'Signed in with Phantom on Solana Devnet.', 'Signed in with Solflare on Solana Devnet.', 'Simulated wallet (in-memory escrow only), using your Varial address.']);
 
 /** Wallet status for screen readers (always) and on screen (problems only); a `title` tooltip alone reaches neither. */
 function WalletStatus({ status }: { status: string }) {
@@ -77,7 +78,7 @@ export function WalletButton() {
         <Link href="/wallet" className="ps-wallet__new">
           New? Get a wallet
         </Link>
-        <span className="ps-wallet__net">Stellar testnet</span>
+        <span className="ps-wallet__net">{TESTNET_NAME}</span>
       </span>
       <WalletStatus status={wallet.status} />
     </div>

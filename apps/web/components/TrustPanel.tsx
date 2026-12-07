@@ -4,6 +4,7 @@ import { useId, type ReactNode } from 'react';
 import { Address } from './Address';
 import { Badge, StatusPill } from './Badge';
 import { Money } from './Money';
+import { isSolana } from '../lib/chain';
 
 export type TrustEscrowStatus = 'not_created' | 'created' | 'funded' | 'released_to_backer' | 'paid_to_buyer';
 
@@ -170,7 +171,11 @@ export function TrustPanel({ source, evidence, escrows, basisRisk, exposure, hea
             ))}
           </ul>
         )}
-        <p className="ps-trust__small">Escrows run on Trustless Work, Stellar test network. Links open Stellar Expert.</p>
+        <p className="ps-trust__small">
+          {isSolana()
+            ? 'Escrows run on the Parasol escrow program, Solana test network. Links open Solana Explorer.'
+            : 'Escrows run on Trustless Work, Stellar test network. Links open Stellar Expert.'}
+        </p>
       </section>
 
       <section className="ps-trust__section ps-trust__section--basis" aria-labelledby={id('basis')}>

@@ -1,6 +1,8 @@
 // Display formatting for the UI. Integer arithmetic only (SPEC §1): money is bigint base units,
 // rates are integer basis points, and nothing here goes through floating point.
 
+import { explorerLink, type ExplorerKind } from '../lib/chain';
+
 export const USDC_DECIMALS = 6;
 export const NETWORK = 'testnet' as const;
 
@@ -36,12 +38,11 @@ export function shortAddress(value: string, head = 4, tail = 4): string {
   return `${value.slice(0, head)}…${value.slice(-tail)}`;
 }
 
-export type ExplorerKind = 'account' | 'contract' | 'tx';
+export type { ExplorerKind } from '../lib/chain';
 
-/** Stellar Expert link on the test network. */
+/** Explorer link on the test network: Stellar Expert, or Solana Explorer on devnet (lib/chain.ts). */
 export function explorerUrl(value: string, kind?: ExplorerKind): string {
-  const k: ExplorerKind = kind ?? (value.startsWith('C') && value.length === 56 ? 'contract' : value.length === 64 ? 'tx' : 'account');
-  return `https://stellar.expert/explorer/${NETWORK}/${k}/${value}`;
+  return explorerLink(value, kind);
 }
 
 /** Whole seconds left -> "2 d 4 h", "3 h 12 min", "45 s". */

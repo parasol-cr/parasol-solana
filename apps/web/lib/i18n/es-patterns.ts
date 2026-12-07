@@ -6,6 +6,11 @@ const DATE = /^(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept?|Oct|Nov|Dec) (\d
 const TEMPLATE = '(Wildfire|Rain|Earthquake)';
 
 export const ES_PATTERNS: readonly Pattern[] = [
+  // Solana devnet deployment (D35)
+  [/^(.+), view on Solana Explorer$/, '$1, ver en Solana Explorer'],
+  [/^Signed in with (Phantom|Solflare|your Solana wallet) on Solana Devnet\.$/, (m) => 'Sesión iniciada con ' + (m[1] === 'your Solana wallet' ? 'tu billetera de Solana' : m[1]) + ' en la devnet de Solana.'],
+  [/^Approve the sign-in message in (Phantom|Solflare|your Solana wallet)…$/, (m) => 'Aprueba el mensaje de inicio de sesión en ' + (m[1] === 'your Solana wallet' ? 'tu billetera de Solana' : m[1]) + '…'],
+  [/^Could not connect: (.+)\. Is Phantom or Solflare installed, unlocked and on Devnet\?$/, 'No se pudo conectar: $1. ¿Está Phantom o Solflare instalado, desbloqueado y en Devnet?'],
   [DATE, (m, t) => `${m[1]} ${t(m[2] === 'Sept' ? 'Sep' : m[2]!)} ${m[3]}${m[4]}`],
 
   // Wording changed after the first translation pass

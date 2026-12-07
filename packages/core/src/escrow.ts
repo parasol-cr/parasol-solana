@@ -1,4 +1,5 @@
-// Escrow port (D8, D19, D21, D22, D27). Production adapter: Trustless Work V2 on Stellar (packages/escrow-tw).
+// Escrow port (D8, D19, D21, D22, D27). Production adapter: Trustless Work V2 on Stellar (packages/escrow-tw);
+// a Solana devnet adapter backed by our own program lives in packages/escrow-solana (D35).
 // The in-memory adapter mirrors the same lifecycle for tests and offline runs.
 //
 // Who signs what (D27):
@@ -17,6 +18,8 @@ export type EscrowSpec = {
   receiver: string; // the backer (bid) or the buyer (deposit): default destination of a release
   amount: bigint; // USDC base units
   title: string;
+  /** Other addresses a resolution may pay, besides the receiver (the buyer of a bid). Adapters that enforce recipients on chain use it (D35). */
+  parties?: string[];
 };
 
 export type Distribution = { to: string; amount: bigint }; // gross; recipients pay the Trustless Work fee (D23)
@@ -53,6 +56,11 @@ export interface EscrowPort {
   /** Server-signed by the resolver: open a dispute whose reason carries the evidence hash. Returns the tx hash. */
   openDispute(id: EscrowId, evidenceRef: string): Promise<string>;
   get(id: EscrowId): Promise<EscrowState>;
+  /**
+   * Optional, server-signed by the admin: registers more addresses a resolution may pay (the accepted backers of a
+   * deposit), before its dispute opens. Only adapters that enforce recipients on chain implement it (D35).
+   */
+  addParties?(id: EscrowId, parties: string[]): Promise<string | undefined>;
 }
 
 /**

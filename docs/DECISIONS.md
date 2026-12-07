@@ -282,3 +282,10 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** a separate deployment per view; writing sample rows to the database.
 - **Trade-off:** the commercial view hides that money is test money, except at wallet connection.
 - **Revisit when:** the first jurisdiction allows real money (the test view then stays on testnet only).
+
+### D35. A Solana devnet escrow adapter for the Solana hackathon
+- **Decision:** add a second `EscrowPort` adapter, `packages/escrow-solana`, backed by our own minimal Anchor program (`solana/programs/parasol_escrow`) on Solana devnet with test USDC. It is selected by `ESCROW_ADAPTER=solana` together with `NEXT_PUBLIC_CHAIN=solana`, which also switches addresses, sign-in (Ed25519 message signature), wallets (Phantom, Solflare) and explorer links. Parasol's admin key pays every Solana fee and, on its own test USDC mint, funds wallets with one click. D8 (Trustless Work on Stellar) stays the default.
+- **Why:** to enter the Solana Perps & Prediction Markets hackathon (submissions close 8 Dec 2026). The program also enforces on chain what SPEC §13 left to our service: a release pays only the receiver, only the receiver can fund, a resolution pays only the escrow's registered parties and must equal the whole balance, and the party list freezes once a dispute opens. Approved by the founders on 7 Dec 2026.
+- **Alternatives rejected:** porting the whole app away from Stellar (loses D8's working testnet path); a mocked chain for the demo (the hackathon judges a working product).
+- **Trade-off:** we now own an unaudited program (test network only, D18) and maintain two adapters; deposit escrows learn their backers from the admin key after clearing, so their party list is only as trustworthy as the admin until it freezes at the dispute.
+- **Revisit when:** after judging (15 Dec 2026): keep, promote or drop the Solana adapter.

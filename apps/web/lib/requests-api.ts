@@ -15,6 +15,7 @@ import { logEvent } from './log';
 import { operatorWalletProblem } from './market-config';
 import { isRetiredTemplate, OPEN_REQUEST_TEMPLATES, QUAKE_LIMITS, RAIN_LIMITS, REQUEST_TEMPLATES, tenthsText } from './request-templates';
 import { MICRO_DEGREE_DECIMALS, formatScaled, parseScaled } from './units';
+import { addressRule, isChainAddress } from './chain';
 
 export type ApiResult = { status: number; body: unknown };
 
@@ -40,7 +41,7 @@ const unixSeconds = z.number().int('must be whole unix seconds').positive('must 
 export const createRequestBody = z
   .object({
     // The route checks that the buyer is the signed-in wallet (lib/wallet-session.ts, walletGate).
-    buyer: z.string().regex(/^G[A-Z2-7]{55}$/, 'must be a Stellar account address (G…, 56 characters)'),
+    buyer: z.string().refine((a) => isChainAddress(a), addressRule()),
     templateId: z.string().min(1, 'is required'),
     lat: degrees(90),
     lon: degrees(180),
@@ -57,7 +58,7 @@ export const createRequestBody = z
         // L1 attestation (SPEC §14, E9-S2): required above KYC_THRESHOLD, checked whenever sent.
         attestation: z
           .object({
-            verifier: z.string().regex(/^G[A-Z2-7]{55}$/, "must be the verifier's Stellar account address"),
+            verifier: z.string().refine((a) => isChainAddress(a), addressRule()),
             level: z.literal(1, 'must be 1'),
             capValue: baseUnits,
             expiresAt: unixSeconds,

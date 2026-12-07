@@ -1,17 +1,44 @@
 // Wallet login (D8, D16): the connected Stellar wallet is the account. The server proves the visitor holds the
 // address by asking the wallet to sign a short message (SEP-53, as Varial's signMessage does), then keeps the
 // address in a signed, HttpOnly cookie. No password, no key ever reaches Parasol, and nothing is stored.
-import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
+// On Solana (D35) the wallet (Phantom, Solflare) signs the raw UTF-8 message with the account's Ed25519 key.
+import { createHash, createHmac, createPublicKey, randomBytes, timingSafeEqual, verify as edVerify } from 'node:crypto';
 import { Keypair } from '@stellar/stellar-sdk';
+import bs58 from 'bs58';
+import { CHAIN, isChainAddress, networkLabel } from './chain';
 import { escrowAdapterName } from './ops-config';
 
 export const SESSION_COOKIE = 'parasol_session';
 export const SESSION_SECONDS = 12 * 60 * 60;
 export const CHALLENGE_SECONDS = 5 * 60;
-const G_ADDRESS = /^G[A-Z2-7]{55}$/;
 const DEV_SECRET = 'parasol-dev-session-secret-in-memory-escrow-only';
 
-export const isAddress = (a: unknown): a is string => typeof a === 'string' && G_ADDRESS.test(a);
+/** An account address on this deployment's chain; Solana addresses must also decode to 32 bytes. */
+export const isAddress = (a: unknown): a is string => isChainAddress(a) && (CHAIN !== 'solana' || solanaKeyBytes(a) !== undefined);
+
+function solanaKeyBytes(a: string): Buffer | undefined {
+  try {
+    const b = Buffer.from(bs58.decode(a));
+    return b.length === 32 ? b : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** DER prefix of an Ed25519 SubjectPublicKeyInfo; the raw 32-byte key follows. */
+const ED25519_SPKI_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
+
+/** Ed25519 check of a signature over the raw message bytes, as Solana wallets sign. */
+export function verifySolanaMessage(address: string, message: string, sig: Buffer): boolean {
+  const raw = solanaKeyBytes(address);
+  if (!raw || sig.length !== 64) return false;
+  try {
+    const key = createPublicKey({ key: Buffer.concat([ED25519_SPKI_PREFIX, raw]), format: 'der', type: 'spki' });
+    return edVerify(null, Buffer.from(message, 'utf8'), key, sig);
+  } catch {
+    return false;
+  }
+}
 
 /** True when the app runs on the in-memory escrow (local development and tests): wallets are simulated. */
 export const devWallets = (): boolean => escrowAdapterName() === 'memory';
@@ -55,12 +82,12 @@ type SessionPayload = { k: 'session'; a: string; exp: number };
 /** The exact text the wallet signs. Rebuilt on the server from the sealed challenge, never taken from the client. */
 export function challengeMessage(c: { a: string; n: string; iat: number; exp: number }): string {
   return [
-    'Parasol wants you to sign in with your Stellar account:',
+    `Parasol wants you to sign in with your ${CHAIN === 'solana' ? 'Solana' : 'Stellar'} account:`,
     c.a,
     '',
     'Signing proves you hold this account. It moves no funds and costs nothing.',
     '',
-    'Network: Stellar Test Network',
+    `Network: ${networkLabel()}`,
     `Nonce: ${c.n}`,
     `Issued At: ${new Date(c.iat * 1000).toISOString()}`,
     `Expiration Time: ${new Date(c.exp * 1000).toISOString()}`,
@@ -68,7 +95,7 @@ export function challengeMessage(c: { a: string; n: string; iat: number; exp: nu
 }
 
 export function createChallenge(address: string, now: number): { token: string; message: string } {
-  if (!isAddress(address)) throw new Error('address must be a Stellar account (G…, 56 characters)');
+  if (!isAddress(address)) throw new Error(CHAIN === 'solana' ? 'address must be a Solana account (base58)' : 'address must be a Stellar account (G…, 56 characters)');
   const c: ChallengePayload = { k: 'challenge', a: address, n: randomBytes(16).toString('hex'), iat: now, exp: now + CHALLENGE_SECONDS };
   return { token: seal(c), message: challengeMessage(c) };
 }
@@ -78,12 +105,18 @@ export function sep53Hash(message: string): Buffer {
   return createHash('sha256').update(Buffer.concat([Buffer.from('Stellar Signed Message:\n', 'utf8'), Buffer.from(message, 'utf8')])).digest();
 }
 
-/** Accepts the signature as base64 (wallets) or hex. */
+/** Accepts the signature as base64 (wallets), hex or base58 (Solana tools). */
 function signatureBytes(signature: string): Buffer | undefined {
   const s = signature.trim();
   if (/^[0-9a-f]{128}$/i.test(s)) return Buffer.from(s, 'hex');
   const b = Buffer.from(s, 'base64');
-  return b.length === 64 ? b : undefined;
+  if (b.length === 64) return b;
+  try {
+    const b58 = Buffer.from(bs58.decode(s));
+    return b58.length === 64 ? b58 : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -97,6 +130,10 @@ export function verifyChallenge(token: string, signature: string, now: number): 
   const sig = signatureBytes(signature);
   if (!sig) throw new Error('The wallet signature is not readable.');
   const message = challengeMessage(c);
+  if (CHAIN === 'solana') {
+    if (!verifySolanaMessage(c.a, message, sig)) throw new Error('The signature does not match this account.');
+    return c.a;
+  }
   const key = Keypair.fromPublicKey(c.a);
   const ok = key.verify(sep53Hash(message), sig) || key.verify(createHash('sha256').update(message, 'utf8').digest(), sig);
   if (!ok) throw new Error('The signature does not match this account.');

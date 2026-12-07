@@ -14,6 +14,7 @@ import { z } from 'zod';
 import { jsonSafe } from './ops-api';
 import type { ApiResult } from './requests-api';
 import { refreshProtectionStatus, windowOf } from './settlement';
+import { addressRule, isChainAddress } from './chain';
 
 const DisputeBody = z
   .object({
@@ -34,7 +35,7 @@ const DisputeBody = z
     from: z
       .string()
       .trim()
-      .regex(/^G[A-Z2-7]{55}$/, 'from must be a Stellar public key (G…).')
+      .refine((a) => isChainAddress(a), addressRule())
       .optional(),
   })
   .refine((b) => b.url !== undefined || b.fileSha256 !== undefined, { message: 'Add counter-evidence: a URL, a file SHA-256, or both.' });

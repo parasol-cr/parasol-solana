@@ -1,5 +1,7 @@
 # Parasol
 
+> **Solana Perps & Prediction Markets hackathon:** this repository is Parasol's Solana build. Read [docs/SOLANA-HACKATHON.md](docs/SOLANA-HACKATHON.md) for the submission, what was built during the hackathon, and how to run it on Solana devnet. Escrow program on devnet: [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet). Parasol started on the Stellar test network before the hackathon; the tag `hackathon-start` marks the last commit made before the Solana work.
+
 **An open risk market: list a measurable risk, let strangers bid to back it, and let the bids set its price.**
 
 Parasol is not an insurer. A buyer asks for protection against an event that public data can measure; backers bid and lock the money in escrow; the cheapest bids win and set one public price. The operator publishes the result using public data. An arbiter signs the testnet payout.

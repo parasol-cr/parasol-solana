@@ -45,6 +45,7 @@ import {
   type EscrowRecord,
   type ProtectionRequestRecord,
 } from '@parasol/db';
+import { addressRule, isChainAddress } from './chain';
 import { z } from 'zod';
 import { logEvent } from './log';
 import { marketConfig, operatorWalletProblem } from './market-config';
@@ -57,7 +58,7 @@ const bad = (error: string): ApiResult => ({ status: 400, body: { error } });
 const notFound = (what: string): ApiResult => ({ status: 404, body: { error: `${what} not found.` } });
 const conflict = (error: string): ApiResult => ({ status: 409, body: { error } });
 
-const address = z.string().regex(/^G[A-Z2-7]{55}$/, 'must be a Stellar account address (G…, 56 characters)');
+const address = z.string().refine((a) => isChainAddress(a), addressRule());
 const baseUnits = z
   .string()
   .regex(/^\d+$/, 'must be a whole number of USDC base units written as a decimal string')
@@ -320,6 +321,7 @@ export async function placeBidApi(db: Db, escrow: EscrowPort, id: bigint, json: 
       receiver: b.backer,
       amount: b.capacity,
       title: `Parasol bid ${bid.id} on request ${r.id}`,
+      parties: [r.buyer],
     });
     const record = await createEscrow(tx, {
       contractId,
@@ -589,12 +591,15 @@ async function settleClearing(db: Db, escrow: EscrowPort, r: ProtectionRequestRe
     } else {
       await step(deposit, 'dispute_deposit_split', async () => {
         let cur = await sync(deposit);
+        const allowed = [cfg.platform, r.buyer, ...[...shares.values()].map((s) => s.backer)];
         if (cur.status === 'funded') {
+          assertDistributions(split, cur.funded, allowed);
+          // Adapters that enforce recipients on chain (D35) need the accepted backers registered before the dispute freezes them.
+          await escrow.addParties?.(cur.contractId, [...new Set(split.map((d) => d.to))]);
           await escrow.openDispute(cur.contractId, evidence);
           cur = await updateEscrow(db, cur.contractId, { status: 'disputed', evidenceRef: evidence });
         }
         if (cur.status !== 'disputed') return;
-        const allowed = [cfg.platform, r.buyer, ...[...shares.values()].map((s) => s.backer)];
         assertDistributions(split, cur.funded, allowed);
         await createArbiterAction(db, { requestId: r.id, escrowId: cur.contractId, purpose: 'deposit_split', distributions: split, evidenceRef: evidence });
       });

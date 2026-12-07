@@ -19,6 +19,7 @@ import { outcomeSummary, settlementStep } from '../../../lib/outcome-summary';
 import { TriggerEvidence } from '../../../components/charts/TriggerEvidence';
 import type { Evidence } from '../../../lib/evidence';
 import './protection.css';
+import { CHAIN_NAME } from '../../../lib/chain';
 
 const STATUS_TEXT: Record<string, string> = {
   active: 'Active',
@@ -187,7 +188,7 @@ function OutcomeResult({ view, windowOpen, fireName }: { view: View; windowOpen:
               <span key={h} className="pv-result__tx">
                 {onChain(h) ? (
                   <a href={explorerTx(h)} target="_blank" rel="noreferrer">
-                    View confirmed Stellar transaction{step.txHashes.length > 1 ? ` ${i + 1}` : ''} ↗
+                    View confirmed {CHAIN_NAME} transaction{step.txHashes.length > 1 ? ` ${i + 1}` : ''} ↗
                   </a>
                 ) : (
                   <>

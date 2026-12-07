@@ -3,15 +3,18 @@
 // message, the server checks it and keeps the address in an HttpOnly cookie, and every screen (new request,
 // deposit, bids) uses that address. Parasol never sees a key.
 // - Real escrow: Varial (formerly Freighter) on Test Net.
+// - Solana escrow (D35): Phantom or Solflare on Devnet (components/wallet/solana-wallet.ts).
 // - In-memory escrow (dev, tests): a simulated wallet that acts as any address with InMemoryEscrow.sign.
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { getNetworkDetails, isConnected, requestAccess, signMessage, signTransaction } from '@stellar/varial-sdk';
 import { InMemoryEscrow, type UnsignedTx } from '@parasol/core';
+import { addressHint, isChainAddress, isSolana } from '../../lib/chain';
+import { connectSolana, signSolanaMessage, signSolanaTransaction } from './solana-wallet';
 
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
-const G_ADDRESS = /^G[A-Z2-7]{55}$/;
 
-export type WalletMode = 'varial' | 'dev';
+export type WalletMode = 'varial' | 'solana' | 'dev';
+const liveMode = (): WalletMode => (isSolana() ? 'solana' : 'varial');
 
 export type Wallet = {
   mode: WalletMode;
@@ -66,7 +69,7 @@ function signatureText(signed: unknown): string {
  * (GET /api/session → devWallets) decides the mode at runtime.
  */
 export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: string; children: ReactNode }) {
-  const [mode, setMode] = useState<WalletMode>(escrowAdapter === 'memory' ? 'dev' : 'varial');
+  const [mode, setMode] = useState<WalletMode>(escrowAdapter === 'memory' ? 'dev' : liveMode());
   const [address, setAddress] = useState('');
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,14 +81,14 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
     void api('GET', '/api/session').then(({ json }) => {
       if (!live) return;
       const dev = json.devWallets === true;
-      setMode(dev ? 'dev' : 'varial');
+      setMode(dev ? 'dev' : liveMode());
       if (typeof json.address !== 'string') {
         setStatus(dev ? 'Simulated wallet: enter the address to act as.' : 'Not connected.');
         return;
       }
       setAddress(json.address);
       setReady(true);
-      setStatus(dev ? 'Simulated wallet (in-memory escrow only).' : 'Signed in with Varial on Test Net.');
+      setStatus(dev ? 'Simulated wallet (in-memory escrow only).' : isSolana() ? 'Signed in with your Solana wallet on Devnet.' : 'Signed in with Varial on Test Net.');
     });
     return () => {
       live = false;
@@ -96,10 +99,27 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
     if (mode === 'dev') {
       // In-memory escrow: no signature is needed, but take the address from Varial when it is there.
       setBusy(true);
+      if (isSolana()) {
+        try {
+          const { address: a, name } = await connectSolana();
+          const { ok, json } = await api('POST', '/api/session', { devAddress: a });
+          if (!ok) throw new Error(String(json.error ?? 'sign-in was refused'));
+          setAddress(a);
+          setReady(true);
+          setStatus(`Simulated wallet (in-memory escrow only), using your ${name} address.`);
+        } catch (e) {
+          setReady(false);
+          setStatus(`Could not reach a Solana wallet (${(e as Error).message}). Enter an address to act as.`);
+          throw e;
+        } finally {
+          setBusy(false);
+        }
+        return;
+      }
       try {
         if (!(await varialAvailable())) throw new Error('Varial is not installed');
         const access = await requestAccess();
-        if (access.error || !G_ADDRESS.test(access.address ?? '')) {
+        if (access.error || !isChainAddress(access.address ?? '')) {
           throw new Error(String(access.error?.message ?? access.error ?? 'no address'));
         }
         const { ok, json } = await api('POST', '/api/session', { devAddress: access.address });
@@ -117,6 +137,26 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
       return;
     }
     setBusy(true);
+    if (mode === 'solana') {
+      try {
+        const { address: a, name } = await connectSolana();
+        const challenge = await api('POST', '/api/session/challenge', { address: a });
+        if (!challenge.ok) throw new Error(String(challenge.json.error ?? 'could not start sign-in'));
+        setStatus(`Approve the sign-in message in ${name}…`);
+        const signature = await signSolanaMessage(String(challenge.json.message));
+        const session = await api('POST', '/api/session', { token: challenge.json.token, signature });
+        if (!session.ok) throw new Error(String(session.json.error ?? 'sign-in was refused'));
+        setAddress(String(session.json.address));
+        setReady(true);
+        setStatus(`Signed in with ${name} on Solana Devnet.`);
+      } catch (e) {
+        setReady(false);
+        setStatus(`Could not connect: ${(e as Error).message}. Is Phantom or Solflare installed, unlocked and on Devnet?`);
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     try {
       if (!(await varialAvailable())) throw new Error('Varial is not installed in this browser');
       const access = await requestAccess();
@@ -163,8 +203,8 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
       const v = a.trim();
       setAddress(v);
       setReady(false);
-      if (!G_ADDRESS.test(v)) {
-        setStatus('Enter a G… address (56 characters).');
+      if (!isChainAddress(v)) {
+        setStatus(addressHint());
         return;
       }
       void api('POST', '/api/session', { devAddress: v }).then(({ ok, json }) => {
@@ -180,6 +220,7 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
       if (!ready) throw new Error('Connect a wallet first.');
       if (tx.signer !== address) throw new Error(`This transaction must be signed by ${tx.signer}, not ${address}.`);
       if (mode === 'dev') return InMemoryEscrow.sign(tx, address);
+      if (mode === 'solana') return signSolanaTransaction(tx.xdr, address);
       const signed = await signTransaction(tx.xdr, { networkPassphrase: TESTNET_PASSPHRASE, address });
       if (signed.error) throw new Error(String(signed.error.message ?? signed.error));
       return signed.signedTxXdr;

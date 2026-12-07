@@ -7,6 +7,7 @@ import { Badge } from '../../components/Badge';
 import { Button } from '../../components/Button';
 import { DEMO_CLOCK_OFF, fromServer, publishDemoClock, useDemoClock, type DemoClockClient } from './useDemoClock';
 import './demo-clock.css';
+import { CHAIN_NAME } from '../../lib/chain';
 
 const DAY = 86_400;
 
@@ -82,7 +83,7 @@ export function DemoClock({ initial = DEMO_CLOCK_OFF }: { initial?: DemoClockCli
     <>
       {clock.enabled ? (
         <div className="dc-banner" role="status">
-          <strong>REPLAY</strong> — demo clock: {demoLabel(now)}. Rule checks use this time; Stellar transactions keep real time.
+          <strong>REPLAY</strong> — demo clock: {demoLabel(now)}. Rule checks use this time; {CHAIN_NAME} transactions keep real time.
         </div>
       ) : null}
       <aside className="dc" aria-label="Demo clock">

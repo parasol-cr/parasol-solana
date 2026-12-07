@@ -2,7 +2,10 @@
 // getEscrow(); nothing calls Trustless Work directly.
 // - ESCROW_ADAPTER=memory (default): InMemoryEscrow, for tests and offline demos.
 // - ESCROW_ADAPTER=trustless-work: TrustlessWorkEscrow from @parasol/escrow-tw (E2-S1..S3), test network only.
+// - ESCROW_ADAPTER=solana: SolanaEscrow from @parasol/escrow-solana (D35), Solana devnet only; pair it with
+//   NEXT_PUBLIC_CHAIN=solana so addresses, sign-in and wallet signing follow (lib/chain.ts).
 import { InMemoryEscrow, type EscrowPort } from '@parasol/core';
+import { SolanaEscrow, solanaConfigFromEnv } from '@parasol/escrow-solana';
 import { TrustlessWorkEscrow, trustlessWorkConfigFromEnv } from '@parasol/escrow-tw';
 
 let instance: EscrowPort | undefined;
@@ -19,7 +22,12 @@ export function getEscrow(): EscrowPort {
     instance = new TrustlessWorkEscrow(trustlessWorkConfigFromEnv(process.env));
     return instance;
   }
-  throw new Error(`unknown escrow adapter "${adapter}" (use memory or trustless-work)`);
+  if (adapter === 'solana') {
+    if (process.env.NEXT_PUBLIC_CHAIN !== 'solana') throw new Error('ESCROW_ADAPTER=solana needs NEXT_PUBLIC_CHAIN=solana (D35)');
+    instance = new SolanaEscrow(solanaConfigFromEnv(process.env));
+    return instance;
+  }
+  throw new Error(`unknown escrow adapter "${adapter}" (use memory, trustless-work or solana)`);
 }
 
 /** Tests only: replace the escrow port (e.g. a fresh InMemoryEscrow per test). */

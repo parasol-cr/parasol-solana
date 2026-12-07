@@ -19,6 +19,7 @@ import { markerPrice } from '../lib/charts/price-scale';
 import type { MarketPointJson } from '../lib/market-api';
 import { useViewMode } from '../components/view/ViewMode';
 import { useRuleNow } from './_demo/useDemoClock';
+import { TEST_NETWORK } from '../lib/chain';
 
 /** The fields of GET /api/requests this screen reads. */
 type OpenRequest = {
@@ -297,7 +298,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
             <section className="home-replays" aria-labelledby="historical-replays">
               <h3 id="historical-replays">Historical replays</h3>
               <p className="ps-muted">
-                {mode === 'test' ? 'Past events run on the Stellar test network under a demo clock, against recorded public data.' : 'Past events, run against recorded public data.'} They show how an
+                {mode === 'test' ? `Past events run on the ${TEST_NETWORK} under a demo clock, against recorded public data.` : 'Past events, run against recorded public data.'} They show how an
                 auction clears and settles.
               </p>
               {replays.length > 0 ? (

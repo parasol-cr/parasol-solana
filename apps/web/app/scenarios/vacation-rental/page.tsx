@@ -9,13 +9,14 @@ import { getViewMode } from '../../../lib/view-mode-server';
 import { RENTAL_TERMS, rentalMeasurement, tarrazuReplay, type TarrazuReplay } from '../../../lib/rental-scenario';
 import { tenthsText } from '../../../lib/request-templates';
 import './scenario.css';
+import { CHAIN_NAME, TEST_NETWORK } from '../../../lib/chain';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 export const metadata: Metadata = {
   title: 'Vacation rental scenario · Parasol',
-  description: 'A guided example: rainfall protection for a Costa Rican vacation rental, priced by an open auction on Stellar.',
+  description: `A guided example: rainfall protection for a Costa Rican vacation rental, priced by an open auction on ${CHAIN_NAME}.`,
 };
 
 const day = (iso: string) => iso.slice(0, 16).replace('T', ' ') + ' UTC';
@@ -53,7 +54,7 @@ export default async function VacationRentalScenario() {
           payments keep coming. Parasol lets you list a protection against that rainfall and lets an open auction set its
           price.
         </p>
-        <Callout tone="info" title={test ? 'This is an illustrative example on the Stellar test network.' : 'This is an illustrative example.'}>
+        <Callout tone="info" title={test ? `This is an illustrative example on the ${TEST_NETWORK}.` : 'This is an illustrative example.'}>
           No real rental, booking or loss is shown. Parasol is not connected to Airbnb or any booking platform and does not
           reimburse cancellations.{test ? ' Amounts are test USDC.' : ''}
         </Callout>
