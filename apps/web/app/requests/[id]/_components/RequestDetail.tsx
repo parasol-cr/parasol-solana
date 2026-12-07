@@ -29,7 +29,7 @@ import { MarketVsHistory, type MarketRate } from '../../../../components/charts/
 import { buildBidCurve } from '../../../../lib/charts/bid-curve';
 import type { HistoryView } from '../../../../lib/charts/history';
 import './request.css';
-import { CHAIN_NAME } from '../../../../lib/chain';
+import { CHAIN_NAME, isSolana } from '../../../../lib/chain';
 
 export type RequestDetailData = {
   /** A sample request from the test view's sample market (D34): read-only, not on the Stellar network. */
@@ -87,7 +87,8 @@ async function post<T>(url: string, body?: unknown): Promise<T> {
 /** The wallet did not return a signature (refused, locked or failed); nothing was sent. */
 class SignatureError extends Error {}
 
-const FEE_NOTE = 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it.';
+// Stellar escrows (Trustless Work) keep a fee on every payout; the Parasol escrow program on Solana charges none.
+const FEE_NOTE = isSolana() ? null : 'Trustless Work keeps 0.30 % of every amount it pays out; the receiving party bears it.';
 
 const TEMPLATE_BADGE: Record<string, { label: string; tone: Tone; glyph: Glyph }> = {
   'wildfire.perimeter': { label: 'Wildfire', tone: 'warn', glyph: 'bolt' },
@@ -670,7 +671,7 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                     Sign bid #{unfundedBid} again
                   </Button>
                 )}
-                <p className="rq-small">{FEE_NOTE}</p>
+                {FEE_NOTE ? <p className="rq-small">{FEE_NOTE}</p> : null}
               </form>
             ) : null}
 
@@ -700,7 +701,7 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                       Sign testnet deposit
                     </Button>
                     <p className="rq-small">Review the amount your wallet will lock before you sign.</p>
-                    <p className="rq-small">{FEE_NOTE}</p>
+                    {FEE_NOTE ? <p className="rq-small">{FEE_NOTE}</p> : null}
                   </>
                 ) : (
                   <Callout tone="info" title="Waiting for the buyer.">

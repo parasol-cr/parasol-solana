@@ -113,6 +113,8 @@ export const ES: Readonly<Record<string, string>> = {
   '· Stellar testnet. Nothing here is real money.': '· Testnet de Stellar. Nada aquí es dinero real.',
   'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows on':
     'Parasol no es una aseguradora. Nunca tiene tus fondos ni tus llaves: la garantía está en escrows de Trustless Work en',
+  'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in escrows of the Parasol escrow program on':
+    'Parasol no es una aseguradora. Nunca tiene tus fondos ni tus llaves: la garantía está en escrows del programa de escrow de Parasol en',
   'the Stellar test network': 'la red de prueba de Stellar',
   '. The operator publishes the result using public data. An arbiter signs the': '. El operador publica el resultado con datos públicos. Un árbitro firma el',
   'payout.': 'pago.',
