@@ -1,87 +1,104 @@
-# Parasol
-
-> **Solana Perps & Prediction Markets hackathon:** this repository is Parasol's Solana build. Read [docs/SOLANA-HACKATHON.md](docs/SOLANA-HACKATHON.md) for the submission, what was built during the hackathon, and how to run it on Solana devnet. Escrow program on devnet: [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet). Parasol started on the Stellar test network before the hackathon; the tag `hackathon-start` marks the last commit made before the Solana work.
+# Parasol on Solana
 
 **An open risk market: list a measurable risk, let strangers bid to back it, and let the bids set its price.**
 
-Parasol is not an insurer. A buyer asks for protection against an event that public data can measure; backers bid and lock the money in escrow; the cheapest bids win and set one public price. The operator publishes the result using public data. An arbiter signs the testnet payout.
+Parasol is not an insurer. A buyer asks for protection against an event that public data can measure (*did 72-hour rainfall at this coffee farm reach 400 mm?*); backers bid and lock their capital in escrow; the cheapest bids win and set one public price. Each protection is a prediction market on an objective fact, and its clearing rate reads as the market's price of that event.
 
-**Live app: https://parasol-six.vercel.app** · Stellar test network and test USDC only; nothing here is real money.
+This repository is Parasol's build for the **Solana Perps & Prediction Markets hackathon**: our own Anchor escrow program on **Solana devnet**, with test USDC only. Nothing here is real money.
 
-![Parasol home page: Cover what matters. Let the bids price the risk.](docs/screenshots/e11/hero-1280-light.jpg)
-
-**Two views, one app.** The **Commercial / Test** switch in the header changes what you see. The choice is yours alone and kept in a cookie.
-
-| View | What it shows |
+| | |
 |---|---|
-| **Commercial** (default) | The clean product: market, templates, requests and protections, with no test tooling |
-| **Test** | The same product plus the test-network tape, the demo clock and REPLAY marks, test funds, operator links, and a **sample market of 22 listings** with market figures at realistic volume |
+| **Live app** | LIVE_URL (Solana devnet) |
+| **Escrow program** | [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) on Solana devnet |
+| **Submission write-up** | [docs/SOLANA-HACKATHON.md](docs/SOLANA-HACKATHON.md) |
+| **Built during the hackathon** | everything after the git tag [`hackathon-start`](https://github.com/parasol-cr/parasol-solana/compare/hackathon-start...main): `git diff hackathon-start` |
 
-Sample listings are marked **Sample**, are numbered from 9001 and live in their own in-memory database; they never touch the real data or the Stellar network. Both views run on the Stellar testnet.
+**Contents:** [**Try it in 3 minutes**](#try-it-in-3-minutes-for-judges) · [How it works on Solana](#how-it-works-on-solana) · [Evidence on devnet](#evidence-on-devnet) · [Problem](#problem) · [Insight](#insight) · [Big Idea](#big-idea) · [Run it locally](#run-it-locally) · [Repository map](#repository-map) · [Limitations](#known-limitations) · [Before the hackathon](#before-the-hackathon-stellar)
 
-**Contents:** [**Test it yourself**](#test-it-yourself-for-judges) · [Problem](#problem) · [Insight](#insight) · [Big Idea](#big-idea) · [Execution](#execution) · [Results](#results) · [Quickstart](#quickstart) · [Walk the demo](#walk-the-demo) · [AI risk brief](#the-ai-risk-brief-with-and-without-a-key) · [Commands](#useful-commands) · [Team](#how-the-team-works) · [Repository map](#repository-map) · [Limitations](#known-limitations)
+## Try it in 3 minutes (for judges)
 
-## Test it yourself (for judges)
+You need only a Solana wallet on devnet. **No SOL**: Parasol pays every network fee. **No one from the team**: the other side of the market is played by clearly labelled automated participants, and every transaction is real and visible on Solana Explorer.
 
-Everything below runs on the public app, **https://parasol-six.vercel.app**. Nothing costs real money: all funds are Stellar testnet funds.
+### 1. Wallet (1 minute)
 
-**Start here:** choose **Test** in the **Commercial / Test** switch in the header (below 1440 px it is inside the ☰ menu). **EN / ES** next to it changes the language.
+1. Install [Phantom](https://phantom.com/download) (or Solflare) in your browser and create a wallet.
+2. In Phantom: **Settings → Developer Settings → Testnet Mode: on**, and choose **Solana Devnet**.
 
-### What you can do
+Parasol never asks for your recovery phrase or private key; you approve each step in your wallet.
 
-| I want to… | Where | Wallet? |
+### 2. Open the demo
+
+1. Open the live app and switch the header toggle from **Commercial** to **Test** (below 1440 px it is in the ☰ menu).
+2. Press **Connect wallet** and approve the sign-in message (it moves no funds).
+3. Press **Get test funds**: 1,000 test USDC arrive in one click, with nothing to sign.
+4. In **Try the demo**, choose your side:
+
+### 3a. Try it as a buyer
+
+1. List a rainfall protection (prefilled: a coffee farm in Tarrazú, Costa Rica; 100 USDC if 72 h rainfall reaches 400 mm) and **sign the deposit** in Phantom. That creates an escrow account on chain.
+2. Two **demo backers** bid at different yearly rates, each funding its own escrow.
+3. **Close the auction**: everyone accepted earns the same rate, set by the last bid needed.
+4. **Simulate the weather**: *Storm* → the demo arbiter signs and **you receive the 100 USDC limit**; *Calm season* → the backers get their capital back plus the price.
+
+### 3b. Try it as a backer
+
+1. A **demo buyer** lists a fresh request for you (the Tarrazú farm) and funds its deposit; two demo backers bid at 4.00 % and 6.48 % a year.
+2. **Place your bid** (for example 50 USDC at 5.00 %) and sign it: your capital goes to your own escrow.
+3. **Close the auction**: see whether your bid got in, how much of it, and at what single rate. A bid above the clearing rate stays out and is returned.
+4. **Simulate the weather**: *Calm season* → **you get your capital back plus your share of the price**; *Storm* → your capital pays the farmer.
+
+Every step links to Solana Explorer. Demo requests, demo participants and simulated weather exist **only in the Test view**; the **Commercial** view is the product as it runs, with none of it.
+
+## How it works on Solana
+
+```mermaid
+flowchart LR
+  A[Buyer lists a request<br/>and funds a deposit escrow] --> B[Backers bid a yearly rate<br/>each bid funds its own escrow]
+  B --> C[Uniform-price auction<br/>clears at one rate]
+  C --> D[Resolver publishes the outcome<br/>from public data + SHA-256]
+  D -->|Not triggered| G[release_to_receiver:<br/>capital back to each backer]
+  D -->|Triggered| E[open_dispute, then the arbiter<br/>signs resolve: payout to the buyer]
+```
+
+**Our escrow program** ([`solana/programs/parasol_escrow`](solana/programs/parasol_escrow/src/lib.rs), Anchor, SBPF v3) holds every bid and every deposit in its own PDA, `["escrow", admin, sha256(engagementId)]`, with a token vault PDA `["vault", escrow]`. The chain, not our server, enforces the collateral rules:
+
+- only the receiver (the backer of a bid, the buyer of a deposit) can fund an escrow, and only with the full amount;
+- a release pays only the receiver;
+- a resolution pays only the receiver and the parties registered on that escrow, never a Parasol key, and must add up to the whole balance;
+- the party list freezes as soon as a dispute opens, so the arbiter cannot route funds to a new address.
+
+**Gasless for users.** Parasol's admin key is the fee payer of every transaction: buyers, backers and the arbiter sign in their wallet and need only test USDC. The server checks that each wallet-signed transaction is byte for byte the one it prepared.
+
+**Same product, new chain.** The auction, templates, resolver and settlement rules are unchanged: [`packages/escrow-solana`](packages/escrow-solana) implements the same `EscrowPort` interface the Stellar adapter uses, with hand-written Borsh encoding.
+
+| Part | What it does |
+|---|---|
+| [`solana/`](solana) | The Anchor escrow program and its IDL |
+| [`packages/escrow-solana`](packages/escrow-solana) | `SolanaEscrow`: the `EscrowPort` on our program; admin fee payer; signed-transaction checks |
+| [`apps/web`](apps/web) | Next.js app: pages and thin route handlers; Solana sign-in (Ed25519), Phantom/Solflare signing, Explorer links, the demo mode |
+| [`packages/core`](packages/core) | Pure, deterministic rules: auction, triggers, settlement. Integer arithmetic only for money, rates and measured values |
+| [`packages/db`](packages/db) | Postgres schema, migrations and repository (Drizzle) |
+| [`packages/resolver`](packages/resolver) | One data adapter per template, with hashed evidence |
+
+**Stack:** TypeScript, Next.js 16, React 19 · Anchor (Rust), `@solana/web3.js`, SPL Token · Drizzle on Postgres (PGlite locally) · Phantom, Solflare · Claude for the risk brief · Vitest, GitHub Actions, Vercel.
+
+**Interactive demo (D36).** In the Test view, server-held demo counterparties (two demo backers, one demo buyer) and a demo arbiter act only on requests marked *demo*. Demo escrows name the demo arbiter as their arbiter; the program still pays only that escrow's parties. Simulated weather is labelled **SIMULATED** and its evidence JSON is hashed like real evidence. The human arbiter (D22) is unchanged for everything else. See [docs/DECISIONS.md](docs/DECISIONS.md) D35 and D36.
+
+## Evidence on devnet
+
+Checked on 7 December 2026.
+
+- **Program deployed** at [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (SBPF v3; devnet now accepts only v3 for new programs).
+- **End-to-end suite against the deployed program passes** ([`packages/escrow-solana/test/integration.test.ts`](packages/escrow-solana/test/integration.test.ts)): release to the backer; dispute resolved to the buyer; deposit split to backers registered before the dispute, then parties frozen; **a resolution to a stranger refused on chain**; funding by anyone but the receiver refused.
+- **Both demo routes pass end to end** with a brand-new wallet holding no SOL ([`scripts/demo-e2e.ts`](scripts/demo-e2e.ts)):
+
+| Route | What happened | Transactions |
 |---|---|---|
-| See a busy market | Home, Test view: map, 10 open sample auctions and the market figures | No |
-| See every state of a request | [Open](https://parasol-six.vercel.app/requests/9001) · [no bids yet](https://parasol-six.vercel.app/requests/9009) · [cleared](https://parasol-six.vercel.app/requests/9011) · [unfilled](https://parasol-six.vercel.app/requests/9021) (Test view only) | No |
-| See settled protections | [Paid out](https://parasol-six.vercel.app/protections/9017) · [ended without a trigger](https://parasol-six.vercel.app/protections/9019) (Test view only) | No |
-| Practise a bid | **For backers** → **Practise a bid** on any sample: it says how much would be accepted, and signs nothing | No |
-| Check real escrows | [Protection 1](https://parasol-six.vercel.app/protections/1) and [protection 2](https://parasol-six.vercel.app/protections/2): follow the Stellar Expert links | No |
-| Verify a clearing | `corepack pnpm recompute https://parasol-six.vercel.app/requests/2` (see [Check it yourself](#check-it-yourself)) | No |
-| Get test funds | [/wallet](https://parasol-six.vercel.app/wallet) → **Get test funds** | Yes |
-| Request protection | **Request protection**, then sign the deposit | Yes |
-| Place a real bid | An open real request → **Sign testnet bid** | Yes |
-| Withdraw a bid or cancel a request | On the request page: a bid while the auction is open, a request before its first bid | Yes |
-| Clear an auction | On the request page, once its auction has ended | No |
-| Replay a past date | **Demo clock**, bottom right | No |
+| Buyer | Two demo bids at 4 % and 6 %; cleared at **6 %** for both; storm → the buyer received **100.000000** test USDC | deposit split [35RFoAip…](https://explorer.solana.com/tx/35RFoAipbWZgf4wffG4vChvEHndqi6g5F9vpzWAmu5MjhdRd1XSnvt3zjVbcP18QN2KVJtetexBS1vhPFtoSAcWQ?cluster=devnet) · payouts [QXsGta5g…](https://explorer.solana.com/tx/QXsGta5gqsAQGcdBg9w9yqS8mZ1MVRv5LMDARXAsQuWKZw3VRsBTXZpsd8gCypH1UVYEtmaX3h5Exi5FJx8XhMU?cluster=devnet) [5kACHF9A…](https://explorer.solana.com/tx/5kACHF9AeYTX6phJk2LTC1DhCyhqczTVTGcRaGqFs33k8JcLNV31CkQVGAkTgShCFEQqsXtsVnHMG7NubygWxiLk?cluster=devnet) |
+| Backer | The visitor bid 50 at 5 %, displacing the 6.48 % demo bid; cleared at **5 %** with 40 filled; calm season → capital back plus the price | bid [ecE6E8Hy…](https://explorer.solana.com/tx/ecE6E8HykhhLMpxfra6aRiEtz2iknoUhsuQndFtLoEACDSnPaRnzeRg2k7W4kvq6c2kJxFs7cJY94SJ8hVeSgLE?cluster=devnet) · releases [3ZNc7WSa…](https://explorer.solana.com/tx/3ZNc7WSaujuTGL58egdMwLT3tV3jKJQUnhYR72XUpBzRJ3EZUv8UdDnSCVM1crKEkKigqdSEci6gF1PoXJLknGmT?cluster=devnet) [2XTjPmz4…](https://explorer.solana.com/tx/2XTjPmz48BPF9hkrKzarSkJwHsSZFE5dh1eLsE56HGwsDPUAe9XMz1qEyyiZXMWygUmWn1fHb6NEVv6J69G9MoY4?cluster=devnet) |
 
-### 1. Without a wallet (3 minutes)
-
-1. On **Home** in the Test view, read *Market at a glance* and filter the open requests by Rain or Wildfire.
-2. Open a sample marked **Sample**: read the question, the basis risk, the bid book and the price against history.
-3. In **Practice a bid**, enter `1000` USDC and a rate, then press **Try this bid**. Lower the rate and compare.
-4. Open the [paid out](https://parasol-six.vercel.app/protections/9017) sample and follow its timeline. Samples are illustrative: their addresses and transactions are not on Stellar, so their explorer links lead nowhere. Protections 1 and 2 are the real ones.
-
-### 2. Set up a wallet (2 minutes)
-
-1. Install [Varial](https://chromewebstore.google.com/detail/bcacfldlkkdogcmkkibnjlakofdplcbk) (Chrome), create a wallet and choose **Test Net**.
-2. Open [/wallet](https://parasol-six.vercel.app/wallet) in the Test view, press **Connect wallet** and approve the sign-in message (it moves no funds).
-3. Press **Get test funds** and sign once: you get test XLM and test USDC. The USDC amount depends on the testnet exchange.
-
-Parasol never asks for your recovery phrase, password or secret key. **Use two accounts** to try both sides: a buyer cannot back their own request. Parasol's own operator accounts cannot do either.
-
-### 3. As a buyer
-
-1. **Request protection** → choose the **Heavy rainfall** template (its term can start right after the auction; wildfire needs 14 days).
-2. Pick a point on the map, a small payout amount (for example `10` USDC) and a maximum rate. To see it clear soon, end the auction 15 minutes from now. All times are UTC.
-3. Declare the exposed asset: the payout amount cannot be above its value.
-4. Submit, then **Sign testnet deposit** on the request page. Bids open once the deposit is funded.
-
-### 4. As a backer
-
-1. Switch to your second account, reconnect, and open the request.
-2. Enter the capital to lock and the yearly rate, up to the buyer's maximum. Check what you would earn.
-3. **Sign testnet bid**: your capital goes to your own escrow.
-4. When the auction ends, press **Clear the auction** (anyone can). If the bids fill the request, the protection page opens with the filled amount, the single rate and the price.
-
-### 5. What the team completes
-
-The **result** is published by the operator and **payouts and deposit splits are signed by the arbiter**: a visitor cannot do either, by design. To see that part, use the sample paid-out protection, or the recorded testnet replays with their transactions in [docs/DEMO.md](docs/DEMO.md).
-
-### Please note
-
-- **The demo clock is shared.** Anyone can move it, and it moves for everyone. Turn it **Off** when you finish. It never runs ahead of real time, so it cannot end a live auction early.
-- **Requests made while the clock is On** are replays of past dates.
-- **If a step fails,** check that Varial is on Test Net, that the account has enough test USDC, and that you are not using the buyer's account to bid.
+- **Unit tests:** `corepack pnpm test` (420+ tests, including the Solana adapter with a fake RPC).
+- **Every clearing is recomputable** from its published inputs and SHA-256: `corepack pnpm recompute <request URL>`.
 
 ## Problem
 
@@ -118,122 +135,8 @@ What makes it different:
 
 - **The bids set the price.** Other parametric products come with a price set by the seller or by a pool.
 - **The buyer creates the market**, for their own place and threshold, capped at the declared value of what they are exposed to. Backers are open to anyone.
-- **Parasol never holds the money or user keys.** Funds sit in Trustless Work escrows on Stellar, and users sign in their own wallet.
-- **No single key can both announce a result and move the money to the buyer.** The resolver publishes; a person with a separate arbiter key signs.
-
-## Execution
-
-### How a protection flows
-
-```mermaid
-flowchart LR
-  A[Buyer lists a request<br/>and funds a deposit] --> B[Backers bid a yearly rate<br/>each bid funds its escrow]
-  B --> C[Uniform-price auction<br/>clears at one rate]
-  C --> D[Operator publishes the result<br/>from public data + hash]
-  D --> E[Dispute window]
-  E -->|Triggered| F[Arbiter signs the<br/>payout to the buyer]
-  E -->|Term ended, not triggered| G[Capital returns<br/>to the backers]
-```
-
-1. **Request.** The buyer picks a template, point, threshold, limit, term and highest yearly rate, declares what is exposed, and funds a deposit escrow.
-2. **Bids.** Each backer offers capacity at a rate; that full capacity is locked in the backer's own escrow.
-3. **Clearing.** The cheapest bids fill the limit and all earn the rate of the last bid needed. An arbiter-signed split pays the price from the deposit and returns the excess to the buyer.
-4. **Outcome.** The resolver runs the template's rule on official data and publishes the value, window, source and SHA-256. Missing data means no outcome and no movement.
-5. **Dispute window.** Anyone can challenge the result (72 h by default, minutes on the test network).
-6. **Settlement.** Triggered: the arbiter signs the payout to the buyer. Not triggered: at term end the resolver releases the capital to the backers. A partially filled bid goes through one arbiter-signed split that also returns its unused part. **Transfer confirmed** appears only with the arbiter's transaction hash.
-
-![Bid book: three bids filled cheapest first, with the indicative clearing rate and the unused capacity of the last bid](docs/screenshots/market-charts/bid-curve-open-desktop-light.jpg)
-
-### Architecture
-
-| Part | What it does |
-|---|---|
-| [`apps/web`](apps/web) | Next.js app: pages plus thin route handlers as the API |
-| [`packages/core`](packages/core) | Pure, deterministic rules: auction, triggers, settlement, access, reconciliation. Integer arithmetic only for money, rates and measured values |
-| [`packages/db`](packages/db) | Postgres schema, migrations and repository (Drizzle) |
-| [`packages/escrow-tw`](packages/escrow-tw) | The escrow port on Trustless Work; refuses any network but testnet |
-| [`packages/resolver`](packages/resolver) | One data adapter per template, with hashed evidence, and the facts for the risk brief |
-
-**Stack:** TypeScript, Next.js 16, React 19, MapLibre · Drizzle on Neon Postgres (PGlite locally) · Stellar testnet, Trustless Work escrows (Soroban), test USDC · Varial wallet · Claude for the risk brief · Vitest, GitHub Actions, Vercel.
-
-Design choices and their reasons are in [docs/DECISIONS.md](docs/DECISIONS.md); the rules are in [SPEC.md](SPEC.md).
-
-## Results
-
-Checked on 22 November 2026 unless another date is given.
-
-### On the Stellar testnet
-
-Two full replays of recorded events ran from request to arbiter-signed payout (21 Nov 2026):
-
-| Replay | Public data | Arbiter transactions | Buyer received |
-|---|---|---|---|
-| **Tarrazú** coffee farm, rain ≥ 400.0 mm in 72 h | ERA5: **462.4 mm**, Nov 2024 | [1](https://stellar.expert/explorer/testnet/tx/b85f4c74f6f1680a3bb93c7f0f166d621ba95ad9f9370e06f1c543e8d0cbf36c) · [2](https://stellar.expert/explorer/testnet/tx/ebcde3360006603f2ad3f456ffdf5938c0bb4fc67637df035e0e6d4529a19ff2) · [3](https://stellar.expert/explorer/testnet/tx/4582ee9de9770a5edee364218931ebc04909df27579bcb3a4fb09f6cbb2b381c) | 105.67 test USDC |
-| **Palisades** home, fire perimeter | WFIGS perimeter `2025-CALFD-000738`, Jan 2025 | [1](https://stellar.expert/explorer/testnet/tx/95469682ffaf2bf263d464d93fdff4a6e1d566e46fa01a792ed2efe0dd785327) · [2](https://stellar.expert/explorer/testnet/tx/2e86bf50a5409547bc9ba24a169f2bed08bbea49e8e44999e029f20ba24a91b2) · [3](https://stellar.expert/explorer/testnet/tx/4f0273cb2797fb6f284708255e7d4df1ea1878387529a8014105a58931247b78) | 105.67 test USDC |
-
-Each total is the 100 limit plus the returned deposit excess, minus the 0.30 % Trustless Work fee. Data hashes and the full record are in [docs/DEMO.md](docs/DEMO.md#evidence-from-the-first-full-run-21-nov-2026-testnet).
-
-On the **public app** the Tarrazú case ([protection 2](https://parasol-six.vercel.app/protections/2)) was cleared again at **4 % a year** with its own escrows ([backer 1](https://stellar.expert/explorer/testnet/contract/CD5AAS2IATIUEOEERYEZD3EG4VG7JFW7RJNRTTDAHT7R22I5OKPBOUID), [backer 2](https://stellar.expert/explorer/testnet/contract/CDLI6HV6B342QCTLHE7FQPFDVUKKUMGQIAUIHKPUYO43RXEJ4G5BCJAC), [deposit](https://stellar.expert/explorer/testnet/contract/CBXVY2SJL4LGDLZF7QWSWEK6GHL6T4OUOV7NKVPS6FH4C4XTUPUJPRY2)), and the arbiter signed its [deposit split](https://stellar.expert/explorer/testnet/tx/3400d9a485aba9699c014084a3ddeacbf4a63360e777856c08ca79879acebdbb). When this was written its outcome was still pending, kept for the live demo; the page shows its current state.
-
-![Tarrazú evidence: rolling 72-hour rainfall crosses the 400 mm threshold at 462.4 mm](docs/screenshots/market-charts/evidence-tarrazu-desktop-dark.jpg)
-
-*The bid book and evidence screenshots come from local runs with the in-memory escrow, and all screenshots predate the Commercial / Test switch.*
-
-### Check it yourself
-
-Every clearing publishes its inputs, result and SHA-256. Recompute one on your own machine (after the [Quickstart](#quickstart) install):
-
-```powershell
-corepack pnpm recompute https://parasol-six.vercel.app/requests/2
-```
-
-| Public request | Published clearing SHA-256 | Recomputed |
-|---|---|---|
-| [Palisades, 1](https://parasol-six.vercel.app/api/requests/1/clearing) | `61aa9d81f6b987ba011df0b39b5a4ca73f794f1d592ce7759da8685d23fe4e30` | MATCH |
-| [Tarrazú, 2](https://parasol-six.vercel.app/api/requests/2/clearing) | `8a4b708718726eb1d09613ae9d03b8e68ce5eff5cccaafe9901ff967c07b7e2e` | MATCH |
-
-`corepack pnpm reconcile` compares every escrow movement on testnet with what the rules owe, net of the Trustless Work fee. The recorded replays reconciled **CLEAN** ([docs/DEMO.md](docs/DEMO.md#check-it-yourself-e5-s1-e5-s2)). It reads the database of the deployment it checks, so it needs that deployment's `DATABASE_URL` or its local data.
-
-### Engineering
-
-- **399 tests pass** in 39 files ([CI run on commit `c0c202b`](https://github.com/parasol-cr/parasol/actions/runs/45107148345)); 5 more, in 2 files, are skipped because they need testnet keys or a live Postgres.
-- **CI** runs a frozen install, lint, typecheck, tests and the web build on Node 22 for every pull request and every push to `main`, with no secrets: [see the runs](https://github.com/parasol-cr/parasol/actions/workflows/ci.yml).
-- The risk brief validator is tested offline, and a 20-case evaluation runs the real model when a key is present.
-
-## Quickstart
-
-You need Node.js 22.18 or later and Git. pnpm comes through Corepack. No database, account or key is needed.
-
-```powershell
-git clone https://github.com/parasol-cr/parasol.git
-```
-
-```powershell
-cd parasol
-```
-
-```powershell
-corepack pnpm install
-```
-
-```powershell
-corepack pnpm dev
-```
-
-Open http://localhost:3000. By default the app uses PGlite under `.local-data/`, an in-memory escrow and a simulated wallet ("Act as G…"). To use testnet escrows, copy [`.env.example`](.env.example) to `apps/web/.env.local`, fill it in, and follow [docs/DEPLOY.md](docs/DEPLOY.md). Never commit that file.
-
-## Walk the demo
-
-No wallet needed; about three minutes.
-
-1. Open the [home page](https://parasol-six.vercel.app) in **Commercial**: market figures, price map and the two templates.
-2. **Explore the vacation rental scenario** ([link](https://parasol-six.vercel.app/scenarios/vacation-rental)): a guided example with the exposure, the trigger (72 h ≥ 200.0 mm), the basis risk and the ERA5 record for Liberia, Guanacaste (213.9 mm in 72 h, October 2017).
-3. Open the **separate historical rainfall case**, Tarrazú ([request 2](https://parasol-six.vercel.app/requests/2)): two funded bids and why both accepted portions earn 4 %. Backer 2 filled 40 of 60; the other 20 stays locked until settlement.
-4. Open [protection 2](https://parasol-six.vercel.app/protections/2): requested and filled limit, clearing rate, **Price set at auction** (3.989041 test USDC), escrows on Stellar Expert and the settlement status.
-5. Compare with the **Palisades** wildfire case ([request 1](https://parasol-six.vercel.app/requests/1)): the same market, another template.
-6. Switch to **Test**: 22 sample listings in every state (open, cleared, unfilled, paid out, expired), the test-network tape and the demo clock. On samples a bid is practice only.
-
-To try it as a buyer or backer, follow [Test it yourself](#test-it-yourself-for-judges). The 90-second live script, with the operator and arbiter steps, is in [docs/DEMO.md](docs/DEMO.md).
+- **Parasol never holds the money or user keys.** Funds sit in escrow accounts of our own Solana program, one per bid and one per deposit, and users sign in their own wallet (Phantom or Solflare).
+- **No single key can both announce a result and move the money to the buyer.** The resolver publishes; a separate arbiter key signs. **The program itself refuses to pay anyone who is not a party to that escrow.**
 
 ## The AI risk brief, with and without a key
 
@@ -249,19 +152,73 @@ With a key, the text appears only if it passes the [validator](apps/web/lib/ai/v
 
 Code: [`risk-brief.ts`](apps/web/lib/risk-brief.ts) and [`lib/ai`](apps/web/lib/ai). Set the key in `apps/web/.env.local`, never in Git.
 
-## Useful commands
+## Run it locally
+
+You need Node.js 22.18+, Git, and for the program the Solana CLI ≥ 4.3 with Rust (WSL on Windows).
+
+```powershell
+git clone https://github.com/parasol-cr/parasol-solana.git
+```
+
+```powershell
+cd parasol-solana
+```
+
+```powershell
+corepack pnpm install
+```
+
+```powershell
+corepack pnpm test
+```
+
+Without any configuration `corepack pnpm dev` runs the app with an in-memory escrow and simulated wallets. To run it on Solana devnet:
+
+1. Build and deploy the program (or use the deployed one above):
+   `cd solana && cargo build-sbf --arch v3 && solana program deploy target/deploy/parasol_escrow.so -u devnet`
+2. Create the keys, the test USDC mint and `apps/web/.env.local` (keys stay in `~/.parasol-solana`, outside the repo):
+   `node scripts/solana-setup.ts --program <PROGRAM_ID> --write-env` (add `--arbiter`, `--platform`, `--demo <addr,…>` to use Phantom wallets).
+3. `corepack pnpm dev`, open http://localhost:3000 and switch to **Test**.
+4. Check both demo routes against it: `node scripts/demo-e2e.ts http://localhost:3000`.
+
+End-to-end against the program: `SOLANA_E2E=1 SOLANA_RPC_URL=https://api.devnet.solana.com SOLANA_PROGRAM_ID=<id> SOLANA_E2E_ADMIN=~/.parasol-solana/admin.json corepack pnpm exec vitest run packages/escrow-solana`.
 
 | Command | What it does |
 |---|---|
 | `corepack pnpm dev` | Run the web app locally |
 | `corepack pnpm test` | All tests, once |
-| `corepack pnpm exec vitest run --maxWorkers=2 --minWorkers=1` | The same tests on a small machine |
 | `corepack pnpm typecheck` | TypeScript in every package |
 | `corepack pnpm --filter web build` | Production build |
 | `corepack pnpm recompute <request URL>` | Recompute a published clearing and match its hash |
-| `corepack pnpm reconcile [ids]` | Check testnet escrow movements against the rules (read-only) |
-| `corepack pnpm eval:brief` | Evaluate the AI brief on 20 cases (skipped without a key) |
-| `node scripts/test-wallets.ts 4` | Create funded test wallets in a git-ignored file |
+| `node scripts/demo-e2e.ts <app URL>` | Play both demo routes as a fresh judge wallet |
+
+## Repository map
+
+| Path | Contents |
+|---|---|
+| `solana/programs/parasol_escrow` | The Anchor escrow program; `solana/idl/` holds its IDL |
+| `packages/escrow-solana` | The Solana `EscrowPort` adapter and its tests |
+| `apps/web/app`, `apps/web/lib` | Pages, API route handlers and services; `lib/demo.ts` is the demo mode, `lib/chain.ts` the chain switch |
+| `packages/core`, `db`, `resolver` | Rules, database, data adapters |
+| `packages/escrow-tw` | The earlier Stellar adapter (Trustless Work), kept as the other `EscrowPort` |
+| `data/` | Recorded public data with source, retrieval time and SHA-256 |
+| `scripts/` | Devnet setup, demo end-to-end check, recomputation, data fetching |
+| [`docs/SOLANA-HACKATHON.md`](docs/SOLANA-HACKATHON.md) | Submission write-up and video script |
+| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Decisions, including D35 (Solana adapter) and D36 (demo mode) |
+
+## Known limitations
+
+- **Solana devnet and test USDC only.** The program is unaudited.
+- **A person holds the arbiter key** for real requests (D22). Deposit escrows learn their accepted backers from the admin key after clearing; that list freezes on chain when the dispute opens.
+- **Clearing and outcomes run in the backend** as published, recomputable functions with hashed evidence; decentralised resolution is on the roadmap.
+- **Demo mode is simulated where it says so:** demo counterparties are automated and the weather is simulated, both labelled; the escrows and transfers are real devnet transactions.
+- **Two open templates**, rainfall and wildfire, reading stored public data.
+- **Basis risk.** ERA5 is a grid of about 25 km and can miss a local storm.
+- **Exposure is declared, not verified**, on the test network.
+
+## Before the hackathon (Stellar)
+
+Parasol was first built on the Stellar test network with Trustless Work escrows: the auction, templates, resolver, web app and two full replays of recorded events (Tarrazú rainfall and the Palisades fire) paid out by an arbiter on Stellar testnet. That work is everything up to the tag `hackathon-start`. For the hackathon we wrote the Solana program, the Solana adapter, the Solana mode of the app and the interactive demo; the business logic is shared through the `EscrowPort` interface.
 
 ## How the team works
 
@@ -269,34 +226,6 @@ Code: [`risk-brief.ts`](apps/web/lib/risk-brief.ts) and [`lib/ai`](apps/web/lib/
 - **One ticket at a time** from [docs/BACKLOG.md](docs/BACKLOG.md), each with acceptance criteria.
 - **Branch from `main`**, open a pull request against it, and merge when CI is green.
 - Setup, Definition of Done and vocabulary: [CONTRIBUTING.md](CONTRIBUTING.md). Agents follow [CLAUDE.md](CLAUDE.md).
-
-## Repository map
-
-| Path | Contents |
-|---|---|
-| `apps/web/app` | Pages and API route handlers |
-| `apps/web/lib` | Application services, risk brief, sample market and view mode |
-| `apps/web/components` | Interface components |
-| `packages/core`, `db`, `escrow-tw`, `resolver` | See [Architecture](#architecture) |
-| `data/` | Recorded public data with source, retrieval time and SHA-256 |
-| `scripts/` | Data fetching, testnet replays, reconciliation and test wallets |
-| [`docs/DEMO.md`](docs/DEMO.md) | Demo script and testnet evidence |
-| [`docs/DEPLOY.md`](docs/DEPLOY.md) | Deployment, environment variables, access controls and logs |
-| [`docs/DESIGN.md`](docs/DESIGN.md) | Design system |
-| [`docs/spikes/`](docs/spikes) | What was proven before building |
-| `.github/workflows/` | CI |
-
-## Known limitations
-
-- **Test network and test USDC only**, until each jurisdiction has a legal opinion and, where available, a regulatory sandbox.
-- **A person signs by hand.** In this stage the arbiter signs each payout and deposit split in their wallet. Trustless Work does not restrict resolution recipients on chain; the service's checks and the arbiter's review enforce them.
-- **Operator-run steps.** The operator publishes outcomes, and clearing runs in the backend. Both publish evidence anyone can check; decentralised resolution is on the roadmap.
-- **Two open templates**, rainfall and wildfire. Outcomes currently read stored data, not a live feed.
-- **Basis risk.** ERA5 is a grid of about 25 km and can miss a local storm; the rental threshold shows the mechanism, not a recommended product.
-- **The demo clock is global** to a deployment: any visitor can move it, and it moves for everyone. Stellar transactions always use real time.
-- **Exposure is declared, not verified**, on the test network.
-- **The unused part of a partially filled bid stays locked** until settlement.
-- **Thin market:** the public app has a handful of real testnet requests from test wallets. Volume in the test view is illustrative.
 
 ## Data credits
 

@@ -4,7 +4,7 @@
 
 - **Track:** main track (prediction markets, consumer app).
 - **Network:** Solana devnet, test USDC only. Parasol never holds user keys or user funds.
-- **Live demo:** _URL here_ · **Video:** _URL here_ · **Program:** [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (Solana devnet) · **Code:** https://github.com/parasol-cr/parasol-solana
+- **Live demo:** LIVE_URL (switch to **Test**, then **Try the demo**) · **Video:** _URL here_ · **Program:** [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (Solana devnet) · **Code:** https://github.com/parasol-cr/parasol-solana
 
 ## The problem
 
@@ -39,7 +39,9 @@ Parasol existed before the hackathon on the Stellar test network (auction, templ
 | Solana mode for the web app: base58 addresses, sign-in by Ed25519 message signature, Phantom and Solflare signing, Solana Explorer links, chain-aware copy in English and Spanish | `apps/web/lib/chain.ts`, `apps/web/components/wallet/solana-wallet.ts`, `apps/web/lib/wallet-session.ts` |
 | One-click test USDC faucet (admin is the mint authority of Parasol's test USDC) | `apps/web/lib/solana-faucet.ts` |
 | Devnet setup script: keys outside the repo, test USDC mint, demo wallets, env file | `scripts/solana-setup.ts` |
-| Decision record | `docs/DECISIONS.md` D35 |
+| **Interactive demo mode** (test view only): a judge plays buyer or backer with their own wallet against labelled demo counterparties and a demo arbiter; simulated weather; every transfer a real devnet transaction | `apps/web/lib/demo.ts`, `apps/web/app/api/demo/`, D36 |
+| Demo end-to-end check: a fresh wallet with no SOL plays both routes on devnet | `scripts/demo-e2e.ts` |
+| Decision records | `docs/DECISIONS.md` D35, D36 |
 
 The auction, settlement rules, templates and resolver are unchanged: the Solana adapter plugs into the same `EscrowPort` interface the Stellar adapter uses, so the whole product runs on Solana without forking the business logic.
 
@@ -76,16 +78,16 @@ End-to-end against a cluster (passes on devnet against the deployed program): `S
 
 ## Demo script (about 3 minutes)
 
+Recorded on the live app in the **Test** view with **Try the demo**; every transaction opens on Solana Explorer.
+
 1. **The problem (20 s).** A coffee farmer in Tarrazú, Costa Rica, was turned away by insurers. Extreme rain wipes out the harvest.
-2. **Connect (20 s).** Connect Phantom on devnet, sign the sign-in message, press **Get test funds**: 1,000 test USDC arrive, and the wallet holds no SOL.
-3. **Request (30 s).** List a rainfall protection: 72 h rainfall ≥ 400 mm at the farm, 100 USDC limit, highest rate 8 % a year. Sign the deposit in Phantom and open it on Solana Explorer: the escrow PDA holds the deposit.
-4. **Bids (40 s).** Two backers bid 60 USDC at 4 % and 60 USDC at 5 %. Each signs; each bid has its own escrow on chain.
-5. **Clearing (20 s).** The auction clears at 5 % for everyone. The public map shows the price of the risk.
-6. **Payout (40 s).** Replay a recorded ERA5 storm. The trigger fires, the resolver posts the evidence hash, the arbiter signs, and the buyer receives the limit. Show the transaction on Solana Explorer.
-7. **Why Solana (10 s).** The program would refuse to pay anyone who is not a party to this protection, and users never needed SOL.
+2. **Connect (20 s).** Phantom on devnet, sign the sign-in message, **Get test funds**: 1,000 test USDC, and the wallet holds no SOL.
+3. **As a buyer (60 s).** List the rainfall protection (72 h ≥ 400 mm, 100 USDC limit, up to 8 % a year) and sign the deposit; show the escrow PDA on Explorer. Two demo backers bid at 4 % and 6 %, each in its own escrow. **Close the auction**: one rate for everyone. **Simulate: storm** → the demo arbiter signs and 100 USDC land in the buyer's wallet.
+4. **As a backer (50 s).** **Try as a backer**: the demo buyer lists a farm request. Bid 50 USDC at 5 %, sign. **Close**: your bid displaced the 6.48 % one and filled 40 at 5 %. **Simulate: calm season** → capital back plus the price.
+5. **Why Solana (20 s).** Show the program refusing a payout to a stranger (end-to-end test), and that users never needed SOL. Switch to **Commercial**: the product as it runs, with no demo scaffolding.
 
 ## Limits we are honest about
 
 - Devnet and test USDC only (D18); the program is unaudited.
-- In v1 a person holds the arbiter key (D22). Deposit escrows learn their accepted backers from the admin key after clearing; that list freezes when the dispute opens.
+- In v1 a person holds the arbiter key for real requests (D22); only demo requests of the test view use the server-held demo arbiter (D36). Deposit escrows learn their accepted backers from the admin key after clearing; that list freezes when the dispute opens.
 - Clearing runs off chain as a published, recomputable function (D10).
