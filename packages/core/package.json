@@ -6,6 +6,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./recompute": "./src/recompute.ts",
+    "./verify": "./src/verify.ts",
     "./reconcile": "./src/reconcile.ts"
   },
   "scripts": {

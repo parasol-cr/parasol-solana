@@ -834,7 +834,7 @@ Goal: before submission, the Solana build states its economics and trust model a
 
 ### [E15] SOL-H10: Governance amendments (pending joint founder approval)
 
-Recorded 8 Dec 2026 during SOL-H02. **Not applied.** Each needs both founders' approval (CLAUDE.md); SOL-H03 does not wait for them. Historical decisions stay as written: each amendment is a new dated note or a new decision that says what it supersedes, never a silent rewrite.
+Recorded 8 Dec 2026 during SOL-H02. **Status: PROPOSED, not applied.** Full approval package with exact wording and approval fields: [docs/proposals/SOL-H10-founder-amendments.md](proposals/SOL-H10-founder-amendments.md) (AM-01…AM-06 there correspond to A1…A6 here). Each needs both founders' approval (CLAUDE.md); SOL-H03 does not wait for them. Historical decisions stay as written: each amendment is a new dated note or a new decision that says what it supersedes, never a silent rewrite.
 
 | # | Where | Current text (summary) | Proposed | Why |
 |---|---|---|---|---|
