@@ -278,6 +278,9 @@
 }
 @media (min-width: 960px) {
   .home-list {
+    /* The containing block for the cards' absolutely positioned .sr-only text: without it that text escapes the
+       scroll box and stretches the page past the footer. */
+    position: relative;
     max-height: 560px;
     overflow-y: auto;
     padding-right: var(--s-1);
