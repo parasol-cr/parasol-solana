@@ -832,6 +832,19 @@ Goal: before submission, the Solana build states its economics and trust model a
 **Acceptance criteria (Given / When / Then):**
 - Given the sprint's changes, When validated, Then tests (at most three workers), typecheck, lint and production build pass, executed and skipped tests are reported apart, both demo routes pass, and the verifier catches deliberately modified inputs; a GO/NO-GO recommendation is written.
 
+### [E15] SOL-H10: Governance amendments (pending joint founder approval)
+
+Recorded 8 Dec 2026 during SOL-H02. **Not applied.** Each needs both founders' approval (CLAUDE.md); SOL-H03 does not wait for them. Historical decisions stay as written: each amendment is a new dated note or a new decision that says what it supersedes, never a silent rewrite.
+
+| # | Where | Current text (summary) | Proposed | Why |
+|---|---|---|---|---|
+| A1 | VISION, table "What Parasol delivers" and "How it works" step 4 | The clearing rate is "readable as a probability"; a 4 % rate means the market prices the chance "at no more than about 4%", like a Polymarket price | "The clearing rate is the yearly price backers accept to lock capital against the event. It includes their margin and cost of capital and is quoted per year whatever the term, so it is a market price of the risk, not a probability or a bound on one." | A reverse-auction rate is not a binary-contract price: margin, cost of capital, term length and thin bidding all move it, and backers can underprice; it neither estimates nor bounds the event's probability |
+| A2 | SPEC §6, "Implied probability shown in the UI" | Label "market price of this risk (upper bound on the implied annual probability; includes the backers' margin)" | Rename to "Market price shown in the UI"; label "market price of this risk, % a year (includes the backers' margin; not a probability)" | Same as A1; the in-app chart note was already corrected in SOL-H02 |
+| A3 | `packages/core/src/auction.ts` comment on the UI label value | "(upper bound on implied probability)" | "(a price, not a probability)" | Follows A2; changed with A2, not before |
+| A4 | SPEC §2 Architecture, §11 Acceptance tests, §13 Security; DECISIONS D35 | Trustless Work on Stellar is the escrow layer, with its 0.30 % fee; D35 says D8 stays the default | Add a Solana section or a dated D35 note: on the Solana build the escrow is Parasol's own Anchor program (no Trustless Work fee); the admin key is fee payer, party registrar, test-USDC mint authority and program upgrade authority; recipients are limited to the receiver and parties registered before a dispute; the deployment sets `NEXT_PUBLIC_CHAIN=solana` | The submission runs on an architecture SPEC does not describe |
+| A5 | DECISIONS D34 | Refers to the "Stellar test network" | Dated note: on the Solana build the two views run on Solana devnet; the test view is the first-visit default (note of 7 Dec 2026) | Keeps D34 accurate without rewriting it |
+| A6 | SPEC (dispute window, D11) | 72 hours, shortenable on the test network | Dated note: the hackathon deployment sets `DISPUTE_WINDOW_SECONDS=120` so a demo settles in minutes; revisit with D35 after judging | The deployed value differs from the spec default |
+
 Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 settlement recipient freeze, SOL-H06 permissionless refunds, oracle decentralization, Anchor account layout changes, database migrations.
 
 ---
@@ -855,7 +868,7 @@ Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 
 | E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
 | E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 | E14 | Spanish and English | 1 | Review build (22 Nov 2026) | no |
-| E15 | Solana hackathon hardening | 4 (+ 3 deferred) | Solana submission (8 Dec 2026) | yes |
+| E15 | Solana hackathon hardening | 5 (+ 3 deferred) | Solana submission (8 Dec 2026) | yes |
 
 ## Milestones
 
