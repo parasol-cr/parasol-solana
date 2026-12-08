@@ -116,6 +116,20 @@ export const ES: Readonly<Record<string, string>> = {
   'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in escrows of the Parasol escrow program on':
     'Parasol no es una aseguradora. Nunca tiene tus fondos ni tus llaves: la garantía está en escrows del programa de escrow de Parasol en',
   'the Stellar test network': 'la red de prueba de Stellar',
+  // Wallet steps on Solana (D35).
+  Add: 'Agrega',
+  'to your browser and create a wallet. Write the recovery phrase on paper.': 'a tu navegador y crea una billetera. Escribe la frase de recuperación en papel.',
+  'Parasol runs on the Solana test network. In Phantom, open Settings, then Developer Settings, and turn on Testnet Mode with Solana Devnet. In Solflare, choose Devnet in the network menu.':
+    'Parasol funciona en la red de prueba de Solana. En Phantom, abre Configuración, luego Configuración de desarrollador, y activa el Modo testnet con Solana Devnet. En Solflare, elige Devnet en el menú de redes.',
+  'in the top bar and approve the sign-in message. It proves the account is yours; it moves no funds.':
+    'en la barra superior y aprueba el mensaje de inicio de sesión. Demuestra que la cuenta es tuya; no mueve fondos.',
+  ', approve the sign-in message, then press': ', aprueba el mensaje de inicio de sesión y luego presiona',
+  '. Parasol sends test USDC to your wallet and pays every Solana fee, so you never need SOL.':
+    '. Parasol envía USDC de prueba a tu billetera y paga cada comisión de Solana, así que nunca necesitas SOL.',
+  // Map gesture hints (MapLibre).
+  'Use Ctrl + scroll to zoom the map': 'Usa Ctrl + rueda para hacer zoom en el mapa',
+  'Use ⌘ + scroll to zoom the map': 'Usa ⌘ + rueda para hacer zoom en el mapa',
+  'Use two fingers to move the map': 'Usa dos dedos para mover el mapa',
   '. The operator publishes the result using public data. An arbiter signs the': '. El operador publica el resultado con datos públicos. Un árbitro firma el',
   'payout.': 'pago.',
   'testnet payout.': 'pago en testnet.',
@@ -901,7 +915,7 @@ export const ES: Readonly<Record<string, string>> = {
   'Could not load open requests.': 'No se pudieron cargar las solicitudes abiertas.',
   'Reload the page to try again.': 'Recarga la página para intentarlo de nuevo.',
   'No request is open for bids right now.': 'Ahora no hay solicitudes abiertas a ofertas.',
-  'Switch to the Test view to practise on sample listings.': 'Cambia a la vista de Prueba para practicar con muestras.',
+  'New requests appear here as soon as a buyer lists one and funds its deposit.': 'Las solicitudes nuevas aparecen aquí en cuanto un comprador publica una y financia su depósito.',
   'This request is part of the test view\'s sample market: it shows how the app looks with real activity.': 'Esta solicitud es parte del mercado de muestra de la vista de prueba: enseña cómo se ve la app con actividad real.',
   'It is not on the Stellar network, so a bid here is practice: it signs nothing and locks nothing.': 'No está en la red Stellar, así que una oferta aquí es de práctica: no firma ni bloquea nada.',
   'No real auction is open right now:': 'Ahora no hay ninguna subasta real abierta:',
