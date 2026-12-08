@@ -834,7 +834,7 @@ Goal: before submission, the Solana build states its economics and trust model a
 
 ### [E15] SOL-H10: Governance amendments (pending joint founder approval)
 
-Recorded 8 Dec 2026 during SOL-H02. **Status: PROPOSED, not applied.** Full approval package with exact wording and approval fields: [docs/proposals/SOL-H10-founder-amendments.md](proposals/SOL-H10-founder-amendments.md) (AM-01…AM-06 there correspond to A1…A6 here). Each needs both founders' approval (CLAUDE.md); SOL-H03 does not wait for them. Historical decisions stay as written: each amendment is a new dated note or a new decision that says what it supersedes, never a silent rewrite.
+Recorded 8 Dec 2026 during SOL-H02. **Status: PRELIMINARILY APPROVED by both founders on 8 Dec 2026 (unauthenticated channel); awaiting independent confirmation from each; not applied.** Full approval package with exact wording and approval fields: [docs/proposals/SOL-H10-founder-amendments.md](proposals/SOL-H10-founder-amendments.md) (AM-01…AM-06 there correspond to A1…A6 here). Each needs both founders' approval (CLAUDE.md); SOL-H03 does not wait for them. Historical decisions stay as written: each amendment is a new dated note or a new decision that says what it supersedes, never a silent rewrite.
 
 | # | Where | Current text (summary) | Proposed | Why |
 |---|---|---|---|---|
@@ -846,6 +846,14 @@ Recorded 8 Dec 2026 during SOL-H02. **Status: PROPOSED, not applied.** Full appr
 | A6 | SPEC (dispute window, D11) | 72 hours, shortenable on the test network | Dated note: the hackathon deployment sets `DISPUTE_WINDOW_SECONDS=120` so a demo settles in minutes; revisit with D35 after judging | The deployed value differs from the spec default |
 
 Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 settlement recipient freeze, SOL-H06 permissionless refunds, oracle decentralization, Anchor account layout changes, database migrations.
+
+### [E15] SOL-P01: Explicit Solana chain configuration (after judging)
+
+Approved in SOL-H10 AM-04 (preliminary, 8 Dec 2026). **Do not start before hackathon judging ends.**
+
+- **Given** the Solana repository, **when** `NEXT_PUBLIC_CHAIN`, `ESCROW_ADAPTER` or a required `SOLANA_*` variable is missing, **then** the app refuses to start (build or first request) with a message naming the missing variable, instead of falling back to Stellar.
+- **Given** a complete Solana configuration, **then** behaviour is unchanged and the Stellar fallback is removed from this repository's defaults.
+- Agent notes: `apps/web/lib/chain.ts` and the escrow selection in `apps/web/lib/escrow.ts`; local development without any chain settings keeps the in-memory escrow only if that is stated explicitly. Tests for each missing variable.
 
 ---
 
@@ -868,7 +876,7 @@ Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 
 | E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
 | E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 | E14 | Spanish and English | 1 | Review build (22 Nov 2026) | no |
-| E15 | Solana hackathon hardening | 5 (+ 3 deferred) | Solana submission (8 Dec 2026) | yes |
+| E15 | Solana hackathon hardening | 5 (+ 4 deferred) | Solana submission (8 Dec 2026) | yes |
 
 ## Milestones
 
