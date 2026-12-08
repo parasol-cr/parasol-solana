@@ -1221,7 +1221,8 @@ a.ps-card:hover,
 
 /* A card that is itself a link, or holds the primary link of its row (list items on the market). */
 .ps-card-link,
-.home-item {
+.home-item,
+.home-replay {
   transition:
     border-color var(--dur-2) var(--ease-out),
     box-shadow var(--dur-2) var(--ease-out),
@@ -1229,13 +1230,15 @@ a.ps-card:hover,
     transform var(--dur-2) var(--ease-out);
 }
 .ps-card-link:hover,
-.home-item:hover {
+.home-item:hover,
+.home-replay:hover {
   border-color: var(--amber);
   box-shadow: 0 12px 28px -18px rgb(252 169 35 / 0.75), 0 2px 6px rgb(39 2 35 / 0.06);
   transform: translateY(-1px);
 }
 .ps-card-link:active,
-.home-item:active {
+.home-item:active,
+.home-replay:active {
   transform: none;
   box-shadow: var(--shadow-sm);
 }
@@ -1486,4 +1489,114 @@ html[data-lang='es']:not([data-lang-ready]) body {
     text-transform: uppercase;
     color: var(--ink-2);
   }
+}
+
+/* Detail page skeleton (loading.tsx): neutral blocks in the layout of a request or protection page. */
+.ps-skeleton {
+  padding-block: var(--s-8);
+}
+.ps-skeleton__bar,
+.ps-skeleton__block {
+  display: block;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  animation: ps-skeleton-pulse 1.4s ease-in-out infinite;
+}
+.ps-skeleton__bar {
+  height: 1rem;
+  margin-bottom: var(--s-3);
+}
+.ps-skeleton__bar--eyebrow {
+  width: 8rem;
+  height: 0.75rem;
+}
+.ps-skeleton__bar--title {
+  width: min(28rem, 80%);
+  height: 2.25rem;
+}
+.ps-skeleton__bar--line {
+  width: min(36rem, 95%);
+  margin-bottom: var(--s-6);
+}
+.ps-skeleton__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+}
+.ps-skeleton__block {
+  height: 6rem;
+}
+.ps-skeleton__block--tall {
+  height: 18rem;
+}
+@keyframes ps-skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-skeleton__bar,
+  .ps-skeleton__block {
+    animation: none;
+  }
+}
+
+/*
+ * Stretched link: the primary link of a card covers the whole card, so a click anywhere routes to its content without
+ * nesting anchors. Other links and buttons inside the card sit above the overlay (`.ps-above-stretch`, or any `a` and
+ * `button` inside a `.ps-stretch-host`) and keep working. Keyboard focus stays on the real link; the host shows the ring.
+ */
+.ps-stretch-host,
+.ps-stat--link {
+  position: relative;
+}
+.ps-stretched::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  cursor: pointer;
+}
+.ps-stretch-host a:not(.ps-stretched),
+.ps-stretch-host button,
+.ps-above-stretch {
+  position: relative;
+  z-index: 2;
+}
+.ps-stretched:focus-visible {
+  outline: none;
+}
+.ps-stretch-host:has(.ps-stretched:focus-visible),
+.ps-stat--link:has(.ps-stretched:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.ps-stat--link .ps-stretched {
+  color: inherit;
+  text-decoration: none;
+}
+.ps-stat--link:hover {
+  border-color: var(--amber);
+  box-shadow: 0 12px 28px -18px rgb(252 169 35 / 0.75), 0 2px 6px rgb(39 2 35 / 0.06);
+  transform: translateY(-1px);
+}
+.ps-stat--link:hover .ps-stretched {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ps-stat--link:active {
+  transform: none;
+  box-shadow: var(--shadow-sm);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-stat--link:hover {
+    transform: none;
+  }
+}
+/* A map marker that is a link (price map): same look as the button markers. */
+a.ps-marker {
+  text-decoration: none;
 }

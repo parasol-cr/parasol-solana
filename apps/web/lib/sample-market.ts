@@ -57,7 +57,7 @@ type SampleSpec = {
 };
 
 // Places with a real flood or wildfire history; amounts and rates are illustrative.
-const SPECS: SampleSpec[] = [
+export const SPECS: SampleSpec[] = [
   // Open auctions, listed in the last ten days.
   { place: 'Tamarindo', template: 'rain.rolling_max', lat: '10.299', lon: '-85.837', kind: 'business', limit: 12_000, declared: 60_000, maxRateBps: 900, daysAgo: 2, auctionDays: 9, rain: { threshold: 2000, windowHours: 72 }, bids: [[5_000, 520], [4_000, 610], [6_000, 700]], fate: 'open' },
   { place: 'Nosara', template: 'rain.rolling_max', lat: '9.976', lon: '-85.653', kind: 'home', limit: 8_000, declared: 40_000, maxRateBps: 1_100, daysAgo: 1, auctionDays: 8, rain: { threshold: 1800, windowHours: 72 }, bids: [[3_000, 640], [2_500, 780]], fate: 'open' },
