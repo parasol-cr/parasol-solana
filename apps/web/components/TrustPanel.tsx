@@ -173,7 +173,7 @@ export function TrustPanel({ source, evidence, escrows, basisRisk, exposure, hea
         )}
         <p className="ps-trust__small">
           {isSolana()
-            ? 'Escrows run on the Parasol escrow program, Solana test network. Links open Solana Explorer.'
+            ? 'Escrows run on an on-chain escrow program on the Solana test network. Links open Solana Explorer.'
             : 'Escrows run on Trustless Work, Stellar test network. Links open Stellar Expert.'}
         </p>
       </section>

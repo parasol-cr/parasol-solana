@@ -17,7 +17,7 @@ export function SiteFooter({ view }: { view: ViewMode }) {
           </p>
           <p className="ps-footer__promise">
             {isSolana()
-              ? 'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in escrows of the Parasol escrow program on '
+              ? 'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in on-chain escrows on '
               : 'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows on '}
             {test ? `the ${TEST_NETWORK}` : CHAIN_NAME}. The operator publishes the result using public data. An
             arbiter signs the {test ? 'testnet payout.' : 'payout.'}
@@ -61,7 +61,7 @@ export function SiteFooter({ view }: { view: ViewMode }) {
         </div>
       </div>
       <div className="ps-container ps-footer__legal">
-        <span>{test ? `${TEST_NETWORK} · test USDC only` : isSolana() ? 'Built on Solana · Parasol escrow program' : 'Built on Stellar · Trustless Work escrows'}</span>
+        <span>{test ? `${TEST_NETWORK} · test USDC only` : isSolana() ? 'Built on Solana' : 'Built on Stellar · Trustless Work escrows'}</span>
       </div>
     </footer>
   );

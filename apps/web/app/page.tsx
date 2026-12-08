@@ -8,7 +8,7 @@ import { demoAvailable } from '../lib/demo-config';
 import { MarketPulse } from './MarketPulse';
 import { OpenRequests } from './OpenRequests';
 import './home.css';
-import { CHAIN_NAME, TESTNET_NAME } from '../lib/chain';
+import { CHAIN_NAME, TESTNET_NAME, explorerLink, isSolana } from '../lib/chain';
 
 const USDC = 1_000_000n; // base units per USDC
 const YEAR = 365 * 24 * 3600;
@@ -124,6 +124,14 @@ export default async function Home() {
             Example: 100,000 USDC of protection clearing at {impliedAnnualPercent(420)}% a year costs{' '}
             {examplePrice.toLocaleString('en-US')} USDC for the year.
           </p>
+          {isSolana() && process.env.SOLANA_PROGRAM_ID ? (
+            <p className="home-engine">
+              Custody: the collateral is held on chain by an escrow program, never by Parasol.{' '}
+              <a href={explorerLink(process.env.SOLANA_PROGRAM_ID, 'account')} target="_blank" rel="noreferrer">
+                See the escrow program on Solana Explorer
+              </a>
+            </p>
+          ) : null}
         </section>
 
         <section className="home-section" aria-labelledby="risks" data-reveal>

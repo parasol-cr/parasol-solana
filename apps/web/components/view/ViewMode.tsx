@@ -6,7 +6,7 @@ import { createContext, useCallback, useContext, useState, useTransition, type R
 import { VIEW_COOKIE, type ViewMode } from '../../lib/view-mode';
 
 type Ctx = { mode: ViewMode; setMode: (m: ViewMode) => void; pending: boolean };
-const ViewModeContext = createContext<Ctx>({ mode: 'commercial', setMode: () => {}, pending: false });
+const ViewModeContext = createContext<Ctx>({ mode: 'test', setMode: () => {}, pending: false });
 
 export function ViewModeProvider({ initial, children }: { initial: ViewMode; children: ReactNode }) {
   const [mode, setState] = useState<ViewMode>(initial);
