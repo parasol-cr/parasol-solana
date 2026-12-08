@@ -847,6 +847,14 @@ Recorded 8 Dec 2026 during SOL-H02. **Status: PRELIMINARILY APPROVED by both fou
 
 Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 settlement recipient freeze, SOL-H06 permissionless refunds, oracle decentralization, Anchor account layout changes, database migrations.
 
+### [E15] SOL-P02: Upgrade authority to a Squads 2-of-3 multisig (after judging; real-money prerequisite)
+
+Proposed in the SOL-H09 assessment (`docs/assessments/SOL-H09-upgrade-authority.md`), accepted 8 Dec 2026. **Subject to formal joint founder approval; no authority transfer is authorised.** For the hackathon the upgrade authority stays with the admin key, as disclosed in the trust model.
+
+- **Given** any real-money deployment, **then** this ticket is done first: the program's upgrade authority is a Squads v4 vault, threshold 2 of 3 (both founders + an offline recovery key), and no server key can upgrade the program.
+- **Given** the transfer, **then** `solana program show` and Solana Explorer show the vault as authority, program ID and data are unchanged, and `scripts/demo-e2e.ts` passes.
+- Before SOL-H04/H05/H06 program upgrades. Rehearse a proposal on a throwaway program first. Never `--final`.
+
 ### [E15] SOL-P01: Explicit Solana chain configuration (after judging)
 
 Approved in SOL-H10 AM-04 (preliminary, 8 Dec 2026). **Do not start before hackathon judging ends.**
@@ -876,7 +884,7 @@ Approved in SOL-H10 AM-04 (preliminary, 8 Dec 2026). **Do not start before hacka
 | E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
 | E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 | E14 | Spanish and English | 1 | Review build (22 Nov 2026) | no |
-| E15 | Solana hackathon hardening | 5 (+ 4 deferred) | Solana submission (8 Dec 2026) | yes |
+| E15 | Solana hackathon hardening | 5 (+ 5 deferred) | Solana submission (8 Dec 2026) | yes |
 
 ## Milestones
 
