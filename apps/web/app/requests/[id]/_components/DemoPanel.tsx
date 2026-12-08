@@ -105,7 +105,7 @@ export function DemoPanel({ initial, participants }: { initial: RequestDetailDat
         {
           title: 'Sign your deposit',
           done: depositFunded,
-          body: <p>Use <strong>Fund deposit</strong> below. It holds the most you could pay, in its own escrow; the unused part comes back.</p>,
+          body: <p>Use <strong>Sign testnet deposit</strong> in the Buyer deposit section below. It holds the most you could pay, in its own escrow; the unused part comes back.</p>,
         },
         {
           title: 'Invite the demo backers',
