@@ -105,6 +105,30 @@
   font-size: 17px;
   line-height: 1.55;
 }
+/* The hero's buttons stack as one block, each as wide as the widest; the note sits under all of them. */
+.home-hero__buttons {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  width: fit-content;
+  max-width: 100%;
+  gap: 12px;
+}
+.home-hero__buttons > * {
+  justify-content: center;
+  text-align: center;
+}
+/* The demo (test view only, D36) in the brand amber, the same action colour as Request protection. */
+.home-hero .home-hero__cta--demo {
+  background: var(--amber);
+  color: var(--amber-ink);
+  border-color: var(--amber);
+}
+.home-hero .home-hero__cta--demo:hover {
+  background: color-mix(in srgb, var(--amber) 85%, var(--amber-ink));
+  border-color: color-mix(in srgb, var(--amber) 85%, var(--amber-ink));
+  color: var(--amber-ink);
+}
 /* CTA and note: the mark is anchored to this block, so its visible bottom lands on the note. */
 .home-hero__action {
   position: relative;

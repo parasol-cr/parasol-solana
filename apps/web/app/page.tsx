@@ -77,15 +77,17 @@ export default async function Home() {
               Choose a measurable event and a payout amount. Backers bid to fund it, and public data shows whether the trigger was met.
             </p>
             <div className="home-hero__action">
-              <ButtonLink href="/scenarios/vacation-rental" size="lg" className="home-hero__cta">
-                Explore the vacation rental scenario
-              </ButtonLink>
-              <small className="home-hero__note">{test ? `Illustrative scenario · ${TESTNET_NAME}` : 'Illustrative scenario'}</small>
-              {demo ? (
-                <ButtonLink href="/demo" variant="secondary" size="lg" className="home-hero__cta">
-                  Try the demo as a buyer or a backer
+              <div className="home-hero__buttons">
+                <ButtonLink href="/scenarios/vacation-rental" size="lg" className="home-hero__cta">
+                  Explore the vacation rental scenario
                 </ButtonLink>
-              ) : null}
+                {demo ? (
+                  <ButtonLink href="/demo" size="lg" className="home-hero__cta home-hero__cta--demo">
+                    Try the demo as a buyer or a backer
+                  </ButtonLink>
+                ) : null}
+              </div>
+              <small className="home-hero__note">{test ? `Illustrative scenario · ${TESTNET_NAME}` : 'Illustrative scenario'}</small>
               <HeroMark />
             </div>
           </div>
