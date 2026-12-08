@@ -105,7 +105,7 @@ The Vercel project `parasol-solana` builds `apps/web` from `main` of `parasol-cr
 | `DISPUTE_WINDOW_SECONDS` | `120` on the hackathon deployment, so the demo settles in minutes; omit it for SPEC's 72 hours | no |
 | `DEMO_MODE`, `DEMO_ARBITER_SECRET`, `DEMO_BUYER_SECRET`, `DEMO_BACKER_SECRETS` | `1` and the demo keys; the demo runs only in the test view (D36) | **yes** (the secrets) |
 
-Checks after a deploy: open the site (it starts in the Test view), then run `node scripts/demo-e2e.ts https://parasol-solana.vercel.app`, which plays both demo routes with a fresh wallet. Keep the admin key funded with devnet SOL; the demo refuses to start when it runs low.
+Checks after a deploy: open the site (it starts in the Test view), then run `SOLANA_USDC_MINT=D6XCqppxUqbKYNPiSo9ppoYRRFDqYwyiSiG28S7Xb2FB node scripts/demo-e2e.ts https://parasol-solana.vercel.app`, which plays both demo routes with a fresh wallet. Keep the admin key funded with devnet SOL; the demo refuses to start when it runs low.
 
 ## Notes
 

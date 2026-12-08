@@ -100,7 +100,7 @@ Checked on 7 December 2026.
 | Backer | The visitor bid 50 at 5 %, displacing the 6.48 % demo bid; cleared at **5 %** with 40 filled; calm season → capital back plus the price | bid [ecE6E8Hy…](https://explorer.solana.com/tx/ecE6E8HykhhLMpxfra6aRiEtz2iknoUhsuQndFtLoEACDSnPaRnzeRg2k7W4kvq6c2kJxFs7cJY94SJ8hVeSgLE?cluster=devnet) · releases [3ZNc7WSa…](https://explorer.solana.com/tx/3ZNc7WSaujuTGL58egdMwLT3tV3jKJQUnhYR72XUpBzRJ3EZUv8UdDnSCVM1crKEkKigqdSEci6gF1PoXJLknGmT?cluster=devnet) [2XTjPmz4…](https://explorer.solana.com/tx/2XTjPmz48BPF9hkrKzarSkJwHsSZFE5dh1eLsE56HGwsDPUAe9XMz1qEyyiZXMWygUmWn1fHb6NEVv6J69G9MoY4?cluster=devnet) |
 
 - **Unit tests:** `corepack pnpm test` (420+ tests, including the Solana adapter with a fake RPC).
-- **Every clearing is recomputable** from its published inputs and SHA-256: `corepack pnpm recompute <request URL>`.
+- **Every clearing is recomputable** from its published inputs and SHA-256, in the browser at `/verify?request=<id>` or with `corepack pnpm recompute <request URL>`. The check proves the result follows from the published bids; it cannot prove no bid was left out, and the fingerprint is not stored on chain.
 
 ## Problem
 
@@ -181,7 +181,7 @@ Without any configuration `corepack pnpm dev` runs the app with an in-memory esc
 2. Create the keys, the test USDC mint and `apps/web/.env.local` (keys stay in `~/.parasol-solana`, outside the repo):
    `node scripts/solana-setup.ts --program <PROGRAM_ID> --write-env` (add `--arbiter`, `--platform`, `--demo <addr,…>` to use Phantom wallets).
 3. `corepack pnpm dev` and open http://localhost:3000 (it opens in the **Test** view).
-4. Check both demo routes against it: `node scripts/demo-e2e.ts http://localhost:3000`.
+4. Check both demo routes against it: `SOLANA_USDC_MINT=D6XCqppxUqbKYNPiSo9ppoYRRFDqYwyiSiG28S7Xb2FB node scripts/demo-e2e.ts http://localhost:3000`.
 
 End-to-end against the program: `SOLANA_E2E=1 SOLANA_RPC_URL=https://api.devnet.solana.com SOLANA_PROGRAM_ID=<id> SOLANA_E2E_ADMIN=~/.parasol-solana/admin.json corepack pnpm exec vitest run packages/escrow-solana`.
 
@@ -192,7 +192,7 @@ End-to-end against the program: `SOLANA_E2E=1 SOLANA_RPC_URL=https://api.devnet.
 | `corepack pnpm typecheck` | TypeScript in every package |
 | `corepack pnpm --filter web build` | Production build |
 | `corepack pnpm recompute <request URL>` | Recompute a published clearing and match its hash |
-| `node scripts/demo-e2e.ts <app URL>` | Play both demo routes as a fresh judge wallet |
+| `SOLANA_USDC_MINT=D6XCqppxUqbKYNPiSo9ppoYRRFDqYwyiSiG28S7Xb2FB node scripts/demo-e2e.ts <app URL>` | Play both demo routes as a fresh judge wallet |
 
 ## Repository map
 
