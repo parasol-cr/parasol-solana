@@ -8,6 +8,7 @@ import { GET as detailRoute } from '../app/api/requests/[id]/route';
 import { GET as listRoute } from '../app/api/requests/route';
 import { GET as statsRoute } from '../app/api/stats/route';
 import { setDbForTests } from '../lib/db';
+import { SAMPLE_ID_MIN } from '../lib/sample-market';
 import { parseViewMode, viewModeFromRequest, VIEW_COOKIE } from '../lib/view-mode';
 
 let db: Db;
@@ -48,9 +49,9 @@ describe('view mode', () => {
   }, 120_000);
 
   it('answers a sample id with 404 in the commercial view', async () => {
-    const ctx = { params: Promise.resolve({ id: '9001' }) };
-    expect((await detailRoute(req('/api/requests/9001'), ctx)).status).toBe(404);
-    const test = await detailRoute(req('/api/requests/9001', 'test'), ctx);
+    const ctx = { params: Promise.resolve({ id: SAMPLE_ID_MIN.toString() }) };
+    expect((await detailRoute(req(`/api/requests/${SAMPLE_ID_MIN}`), ctx)).status).toBe(404);
+    const test = await detailRoute(req(`/api/requests/${SAMPLE_ID_MIN}`, 'test'), ctx);
     expect(test.status).toBe(200);
     expect((await test.json()).sample).toBe(true);
   }, 120_000);
