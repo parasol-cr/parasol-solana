@@ -146,6 +146,8 @@ export default async function VacationRentalScenario() {
         )}
       </section>
 
+      {/* The replay section appears only on a deployment that has one; a missing replay is not news to a visitor. */}
+      {replay.available ? (
       <section data-reveal className="scn__section" aria-labelledby="scn-replay">
         <span className="ps-eyebrow">
           {auctionCleared ? 'See a completed auction' : 'Separate auction'} · Tarrazú rainfall replay
@@ -216,12 +218,9 @@ export default async function VacationRentalScenario() {
               </li>
             </ul>
           </div>
-        ) : (
-          <Callout tone="warn" title="The historical replay is not available here.">
-            {replay.reason}
-          </Callout>
-        )}
+        ) : null}
       </section>
+      ) : null}
 
       <section className="scn__section scn__cta" aria-labelledby="scn-next">
         <h2 id="scn-next">{test ? 'Try it on the test network' : 'Try it'}</h2>

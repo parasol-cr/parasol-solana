@@ -19,7 +19,7 @@ import { outcomeSummary, settlementStep } from '../../../lib/outcome-summary';
 import { TriggerEvidence } from '../../../components/charts/TriggerEvidence';
 import type { Evidence } from '../../../lib/evidence';
 import './protection.css';
-import { CHAIN_NAME } from '../../../lib/chain';
+import { CHAIN_NAME, isSolana } from '../../../lib/chain';
 
 const STATUS_TEXT: Record<string, string> = {
   active: 'Active',
@@ -451,7 +451,7 @@ export function ProtectionView({
                 </tbody>
               </table>
             </div>
-            <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays.</p>
+            {isSolana() ? null : <p className="pv-small">Amounts are before the Trustless Work fee, which each receiver pays.</p>}
           </Card>
         </div>
 

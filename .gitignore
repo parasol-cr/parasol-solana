@@ -11,3 +11,4 @@ apps/web/public/maplibre/
 .local-data/
 scripts/e2e/*.state.json
 test-wallets.local.txt
+.vercel

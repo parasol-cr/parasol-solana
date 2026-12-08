@@ -49,7 +49,7 @@ export function BackList() {
   if (open.length === 0) {
     return (
       <Callout tone="info" title="No request is open for bids right now.">
-        Switch to the Test view to practise on sample listings.
+        New requests appear here as soon as a buyer lists one and funds its deposit.
       </Callout>
     );
   }

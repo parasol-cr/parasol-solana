@@ -16,8 +16,10 @@ export function SiteFooter({ view }: { view: ViewMode }) {
             <span>Open Risk Market</span> Let the bids price the risk
           </p>
           <p className="ps-footer__promise">
-            Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows
-            on {test ? `the ${TEST_NETWORK}` : CHAIN_NAME}. The operator publishes the result using public data. An
+            {isSolana()
+              ? 'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in escrows of the Parasol escrow program on '
+              : 'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows on '}
+            {test ? `the ${TEST_NETWORK}` : CHAIN_NAME}. The operator publishes the result using public data. An
             arbiter signs the {test ? 'testnet payout.' : 'payout.'}
           </p>
         </div>
