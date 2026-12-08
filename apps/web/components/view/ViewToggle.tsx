@@ -9,8 +9,8 @@ export function ViewToggle({ className = '' }: { className?: string }) {
     <fieldset className={`ps-viewtoggle ${className}`} aria-label="View" aria-busy={pending || undefined}>
       {(
         [
-          ['commercial', 'Commercial'],
           ['test', 'Test'],
+          ['commercial', 'Commercial'],
         ] as const
       ).map(([value, label]) => (
         <label key={value}>

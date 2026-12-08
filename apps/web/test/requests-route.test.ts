@@ -50,6 +50,8 @@ function validBody(over: Record<string, unknown> = {}) {
 
 const post = (body: unknown) =>
   POST(new Request('http://localhost/api/requests', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }));
+// The deployment's own requests: the commercial view, without the test view's sample market (D34).
+const listOwn = () => GET(new Request('http://localhost/api/requests', { headers: { cookie: 'parasol_view=commercial' } }));
 
 describe('POST /api/requests', () => {
   it('stores a valid wildfire request as open and returns it with money as decimal strings', async () => {
@@ -81,7 +83,7 @@ describe('POST /api/requests', () => {
     expect(stored?.limit).toBe(100_000n * USDC);
     expect(stored?.status).toBe('open');
 
-    const list = await (await GET()).json();
+    const list = await (await listOwn()).json();
     expect(list.requests.map((r: { id: string }) => r.id)).toEqual(['1']);
   });
 
@@ -89,7 +91,7 @@ describe('POST /api/requests', () => {
     const res = await post(validBody({ exposure: { kind: 'home', declaredValue: (50_000n * USDC).toString() } }));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/limit cannot be higher than the declared value/);
-    expect(await (await GET()).json()).toEqual({ requests: [] });
+    expect(await (await listOwn()).json()).toEqual({ requests: [] });
   });
 
   it('rejects a wildfire term that starts less than 14 days after the auction ends, in plain words', async () => {
@@ -119,7 +121,7 @@ describe('POST /api/requests', () => {
     const limit = (300_000n * USDC).toString(); // 300k + 300k > 450k declared
     const results = await Promise.all([post(validBody({ limit })), post(validBody({ limit }))]);
     expect(results.map((r) => r.status).sort()).toEqual([201, 400]);
-    expect((await (await GET()).json()).requests).toHaveLength(1);
+    expect((await (await listOwn()).json()).requests).toHaveLength(1);
   });
 
   it('rejects malformed input before touching the rules', async () => {
@@ -188,7 +190,7 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     const res = await post(quakeBody());
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(/template is retired for new requests/);
-    expect(await (await GET()).json()).toEqual({ requests: [] });
+    expect(await (await listOwn()).json()).toEqual({ requests: [] });
   });
 
   it('stores a quake request with its threshold in tenths of magnitude and its radius', async () => {
@@ -211,7 +213,7 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     const res = await (_name.startsWith('quake') ? legacy(body()) : post(body()));
     expect(res.status).toBe(400);
     expect((await res.json()).error).toMatch(message);
-    expect(await (await GET()).json()).toEqual({ requests: [] });
+    expect(await (await listOwn()).json()).toEqual({ requests: [] });
   });
 
   it.each([
@@ -229,7 +231,7 @@ describe('POST /api/requests for rain.rolling_max and quake.magnitude_radius', (
     const json = await res.json();
     expect(json.error).toMatch(message);
     expect(json.issues.length).toBeGreaterThan(0);
-    expect(await (await GET()).json()).toEqual({ requests: [] });
+    expect(await (await listOwn()).json()).toEqual({ requests: [] });
   });
 
   it('rejects a rain term that starts before the auction ends, in plain words', async () => {
@@ -245,7 +247,7 @@ describe('when the database fails', () => {
     const broken = new Proxy({} as Db, { get: () => () => { throw new Error('db down'); } });
     setDbForTests(broken);
     try {
-      const res = await GET();
+      const res = await listOwn();
       expect(res.status).toBe(500);
       expect((await res.json()).error).toMatch(/went wrong/);
     } finally {

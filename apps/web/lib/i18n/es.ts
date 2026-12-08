@@ -71,13 +71,15 @@ export const ES: Readonly<Record<string, string>> = {
   'Solana devnet': 'Devnet de Solana',
   'the Solana test network': 'la red de prueba de Solana',
   'Solana test network · test USDC only': 'Red de prueba de Solana · solo USDC de prueba',
-  'Built on Solana · Parasol escrow program': 'Construido en Solana · programa de escrow de Parasol',
+  'Built on Solana': 'Construido en Solana',
+  'Custody: the collateral is held on chain by an escrow program, never by Parasol.': 'Custodia: la garantía la guarda en cadena un programa de escrow, nunca Parasol.',
+  'See the escrow program on Solana Explorer': 'Ver el programa de escrow en Solana Explorer',
   'Each bid locks its capital in its own Solana escrow': 'Cada oferta bloquea su capital en su propio escrow de Solana',
   'Illustrative scenario · Solana devnet': 'Escenario ilustrativo · devnet de Solana',
   'About two minutes · Solana test network': 'Unos dos minutos · red de prueba de Solana',
   'This is an illustrative example on the Solana test network.': 'Este es un ejemplo ilustrativo en la red de prueba de Solana.',
   'Past events run on the Solana test network under a demo clock, against recorded public data.': 'Eventos pasados ejecutados en la red de prueba de Solana con un reloj de demostración y datos públicos registrados.',
-  'Escrows run on the Parasol escrow program, Solana test network. Links open Solana Explorer.': 'Los escrows funcionan en el programa de escrow de Parasol, red de prueba de Solana. Los enlaces abren Solana Explorer.',
+  'Escrows run on an on-chain escrow program on the Solana test network. Links open Solana Explorer.': 'Los escrows funcionan en un programa de escrow en cadena, en la red de prueba de Solana. Los enlaces abren Solana Explorer.',
   'The request opens in the name of your connected wallet.': 'La solicitud se abre a nombre de tu billetera conectada.',
   '(opens Solana Explorer in a new tab)': '(abre Solana Explorer en una pestaña nueva)',
   'See the transaction on Solana Explorer': 'Ver la transacción en Solana Explorer',
@@ -113,8 +115,8 @@ export const ES: Readonly<Record<string, string>> = {
   '· Stellar testnet. Nothing here is real money.': '· Testnet de Stellar. Nada aquí es dinero real.',
   'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in Trustless Work escrows on':
     'Parasol no es una aseguradora. Nunca tiene tus fondos ni tus llaves: la garantía está en escrows de Trustless Work en',
-  'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in escrows of the Parasol escrow program on':
-    'Parasol no es una aseguradora. Nunca tiene tus fondos ni tus llaves: la garantía está en escrows del programa de escrow de Parasol en',
+  'Parasol is not an insurer. It never holds your funds or your keys: collateral sits in on-chain escrows on':
+    'Parasol no es una aseguradora. Nunca tiene tus fondos ni tus llaves: la garantía está en escrows en cadena en',
   'the Stellar test network': 'la red de prueba de Stellar',
   // Wallet steps on Solana (D35).
   Add: 'Agrega',

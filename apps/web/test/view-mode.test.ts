@@ -12,8 +12,8 @@ import { parseViewMode, viewModeFromRequest, VIEW_COOKIE } from '../lib/view-mod
 
 let db: Db;
 let client: PGlite;
-const req = (path: string, view?: string) =>
-  new Request(`http://localhost${path}`, view ? { headers: { cookie: `theme=dark; ${VIEW_COOKIE}=${view}` } } : undefined);
+// The commercial view unless a test names another; the default (no cookie) is the test view.
+const req = (path: string, view = 'commercial') => new Request(`http://localhost${path}`, { headers: { cookie: `theme=dark; ${VIEW_COOKIE}=${view}` } });
 
 beforeAll(async () => {
   ({ db, client } = await openPgliteDb());
@@ -26,10 +26,12 @@ afterAll(async () => {
 });
 
 describe('view mode', () => {
-  it('defaults to the commercial view', () => {
-    expect(parseViewMode(undefined)).toBe('commercial');
-    expect(parseViewMode('anything')).toBe('commercial');
-    expect(viewModeFromRequest(req('/'))).toBe('commercial');
+  it('defaults to the test view; the commercial view only when chosen', () => {
+    expect(parseViewMode(undefined)).toBe('test');
+    expect(parseViewMode('anything')).toBe('test');
+    expect(parseViewMode('commercial')).toBe('commercial');
+    expect(viewModeFromRequest(new Request('http://localhost/'))).toBe('test');
+    expect(viewModeFromRequest(req('/', 'commercial'))).toBe('commercial');
     expect(viewModeFromRequest(req('/', 'test'))).toBe('test');
   });
 
