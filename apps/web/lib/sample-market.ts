@@ -7,15 +7,20 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { InMemoryEscrow, type UnsignedTx } from '@parasol/core';
 import { listPendingArbiterActions, postOutcome, type Db } from '@parasol/db';
+import { Keypair as SolanaKeypair } from '@solana/web3.js';
 import { Keypair } from '@stellar/stellar-sdk';
+import { isSolana } from './chain';
 import { prepareArbiterAction, submitArbiterAction } from './arbiter';
 import { clearApi, confirmBidApi, confirmDepositApi, placeBidApi, prepareDepositApi } from './auction-api';
 import { marketConfig } from './market-config';
 import { createRequestApi } from './requests-api';
 import { settleProtection } from './settlement';
 
-/** The first sample request id. Real requests on the test network are numbered from 1. */
-export const SAMPLE_ID_MIN = 9001n;
+/**
+ * The first sample request id. Real requests are numbered from 1 (local) or from ID_FLOOR (hosted, 1,000,000), so the
+ * sample range starts far above both: a real id must never be read as a sample one.
+ */
+export const SAMPLE_ID_MIN = 900_000_000_000n;
 export const isSampleId = (id: bigint | string): boolean => {
   try {
     return BigInt(id) >= SAMPLE_ID_MIN;
@@ -81,8 +86,11 @@ const SPECS: SampleSpec[] = [
   { place: 'Big Sur', template: 'wildfire.perimeter', lat: '36.270', lon: '-121.807', kind: 'home', limit: 15_000, declared: 85_000, maxRateBps: 700, daysAgo: 11, auctionDays: 4, bids: [], fate: 'unfilled' },
 ];
 
-/** Deterministic test-network-shaped accounts: the same sample buyers and backers on every rebuild. */
-const account = (n: number) => Keypair.fromRawEd25519Seed(createHash('sha256').update(`parasol-sample-${n}`).digest()).publicKey();
+/** Deterministic accounts in this deployment's chain format: the same sample buyers and backers on every rebuild. */
+const account = (n: number): string => {
+  const seed = createHash('sha256').update(`parasol-sample-${n}`).digest();
+  return isSolana() ? SolanaKeypair.fromSeed(seed).publicKey.toBase58() : Keypair.fromRawEd25519Seed(seed).publicKey();
+};
 const BACKERS = Array.from({ length: 9 }, (_, i) => account(100 + i));
 const signed = (tx: UnsignedTx) => `signed-by:${tx.signer}|${tx.xdr}`;
 const sha = (s: string) => createHash('sha256').update(s).digest('hex');

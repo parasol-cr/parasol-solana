@@ -29,7 +29,10 @@ describe('sample market', () => {
   it('never treats a real request id as a sample', () => {
     expect(isSampleId(1n)).toBe(false);
     expect(isSampleId('3')).toBe(false);
-    expect(isSampleId('9001')).toBe(true);
+    expect(isSampleId(SAMPLE_ID_MIN.toString())).toBe(true);
+    // Hosted real requests start at ID_FLOOR (1,000,000): they must never read as samples.
+    expect(isSampleId('1000000')).toBe(false);
+    expect(isSampleId('9001')).toBe(false);
     expect(isSampleId('abc')).toBe(false);
   });
 });
