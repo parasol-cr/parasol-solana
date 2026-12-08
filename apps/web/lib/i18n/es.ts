@@ -48,6 +48,9 @@ export const ES: Readonly<Record<string, string>> = {
   'The demo buyer listed this farm and funded its deposit': 'El comprador demo publicó esta finca y fondeó su depósito',
   'An automated buyer did this for you, on chain. You play a backer.': 'Un comprador automatizado lo hizo por ti, en la cadena. Tú juegas como respaldador.',
   'Place your bid': 'Haz tu oferta',
+  'Use ': 'Usa ',
+  ' in the Buyer deposit section below. It holds the most you could pay, in its own escrow; the unused part comes back.':
+    ' en la sección Depósito del comprador, más abajo. Bloquea lo máximo que podrías pagar, en su propio escrow; la parte que no se usa vuelve.',
   'Sign your deposit': 'Firma tu depósito',
   'Invite the demo backers': 'Invita a los respaldadores demo',
   'Invite demo backers': 'Invitar respaldadores demo',

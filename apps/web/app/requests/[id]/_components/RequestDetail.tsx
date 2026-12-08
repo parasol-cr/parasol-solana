@@ -591,7 +591,7 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                 <Field label="Act as" hint="Dev signer for the in-memory escrow: paste a G… address.">
                   {(p) => <Input {...p} value={wallet.address} onChange={(e) => wallet.setDevAddress(e.target.value)} placeholder="G…" spellCheck={false} />}
                 </Field>
-              ) : (
+              ) : wallet.ready ? null : (
                 <Button variant="secondary" onClick={() => void wallet.connect()} disabled={busy}>
                   Connect wallet
                 </Button>
