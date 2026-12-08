@@ -59,15 +59,16 @@ export function MarketPulse() {
       </div>
       <div className="home-pulse__body">
         <StatGroup label="Market figures" className="home-pulse__stats">
-          <Stat label="Open requests" value={stats.openRequests} hint={<><Money value={stats.openLimit} maxFraction={0} /> of limit asked for</>} />
-          <Stat label="Capital locked by backers" value={<Money value={stats.fundedCapacity} maxFraction={0} />} hint="in funded bid escrows" />
+          <Stat label="Open requests" href="#open-requests" value={stats.openRequests} hint={<><Money value={stats.openLimit} maxFraction={0} /> of limit asked for</>} />
+          <Stat label="Capital locked by backers" href="/back" value={<Money value={stats.fundedCapacity} maxFraction={0} />} hint="in funded bid escrows" />
           <Stat label="Active protections" value={stats.activeProtections} hint={<><Money value={stats.protectedAmount} maxFraction={0} /> protected</>} />
           <Stat
             label="Average clearing rate"
+            href="#open-requests"
             value={stats.avgClearingRateBps === null ? '—' : <Rate bps={stats.avgClearingRateBps} suffix={null} />}
             hint="a year, weighted by limit"
           />
-          <Stat label="Backers" value={stats.backers} hint="distinct wallets with capital at work" />
+          <Stat label="Backers" href="/back" value={stats.backers} hint="distinct wallets with capital at work" />
           <Stat
             label="Settled"
             value={stats.settledProtections}

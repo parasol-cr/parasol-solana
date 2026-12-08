@@ -3,9 +3,11 @@
 import Link from 'next/link';
 import { binCounts, markerPrice, PRICE_BINS, type MarketPoint } from '../../lib/charts/price-scale';
 import { formatBps } from '../format';
+import { marketItemHref } from '../../lib/market-links';
 import './charts.css';
 
-export type PricedRow = MarketPoint & { label: string; place: string };
+/** `place` is the place name when known, else the coordinates; `coords` are always the coordinates. */
+export type PricedRow = MarketPoint & { label: string; place: string; coords?: string };
 
 export function PriceLegend({ points }: { points: readonly PricedRow[] }) {
   const counts = binCounts(points);
@@ -48,9 +50,9 @@ export function PriceLegend({ points }: { points: readonly PricedRow[] }) {
                   return (
                     <tr key={p.id}>
                       <td>
-                        <Link href={`/requests/${p.id}`}>{p.label}</Link>
+                        <Link href={marketItemHref(p)}>{p.label}</Link>
                       </td>
-                      <td>{p.place}</td>
+                      <td title={p.coords && p.coords !== p.place ? p.coords : undefined}>{p.place}</td>
                       <td className="pc-num">{m.kind === 'no_bids' ? '—' : formatBps(m.rateBps)}</td>
                       <td>{m.kind === 'cleared' ? 'Clearing rate' : m.kind === 'best_bid' ? 'Best funded bid' : 'No funded bids yet'}</td>
                     </tr>
