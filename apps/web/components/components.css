@@ -1487,3 +1487,55 @@ html[data-lang='es']:not([data-lang-ready]) body {
     color: var(--ink-2);
   }
 }
+
+/* Detail page skeleton (loading.tsx): neutral blocks in the layout of a request or protection page. */
+.ps-skeleton {
+  padding-block: var(--s-8);
+}
+.ps-skeleton__bar,
+.ps-skeleton__block {
+  display: block;
+  background: var(--surface-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  animation: ps-skeleton-pulse 1.4s ease-in-out infinite;
+}
+.ps-skeleton__bar {
+  height: 1rem;
+  margin-bottom: var(--s-3);
+}
+.ps-skeleton__bar--eyebrow {
+  width: 8rem;
+  height: 0.75rem;
+}
+.ps-skeleton__bar--title {
+  width: min(28rem, 80%);
+  height: 2.25rem;
+}
+.ps-skeleton__bar--line {
+  width: min(36rem, 95%);
+  margin-bottom: var(--s-6);
+}
+.ps-skeleton__stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: var(--s-4);
+  margin-bottom: var(--s-6);
+}
+.ps-skeleton__block {
+  height: 6rem;
+}
+.ps-skeleton__block--tall {
+  height: 18rem;
+}
+@keyframes ps-skeleton-pulse {
+  50% {
+    opacity: 0.55;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ps-skeleton__bar,
+  .ps-skeleton__block {
+    animation: none;
+  }
+}

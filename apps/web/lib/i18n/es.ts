@@ -669,6 +669,8 @@ export const ES: Readonly<Record<string, string>> = {
   'Cancel request': 'Cancelar solicitud',
   'Possible only before the first bid; the deposit comes back whole.': 'Solo es posible antes de la primera oferta; el depósito vuelve completo.',
   'Loading the risk brief…': 'Cargando el resumen de riesgo…',
+  'Loading the request…': 'Cargando la solicitud…',
+  'Loading the protection…': 'Cargando la protección…',
   'Risk brief': 'Resumen de riesgo',
   'Public facts about this point': 'Datos públicos sobre este punto',
   'A short summary of the stored public data the trigger reads. It is information, not advice: it does not say whether to back this request.':
