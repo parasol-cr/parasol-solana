@@ -6,6 +6,8 @@
 // Layout: market header and key figures, the question with its data source and basis risk above the
 // book, a depth ladder showing which bids would fill if the auction ended now, and a sticky ticket on
 // the right for the one action that fits the current state (deposit, bid or clear).
+import { Place } from '../../../../components/Place';
+import { placeName } from '../../../../lib/places';
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import Link from 'next/link';
 import { clear as clearAuctionPreview, protectionPrice, templateInfo, type UnsignedTx } from '@parasol/core';
@@ -350,7 +352,7 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
           {KIND[r.exposure.kind] ?? r.exposure.kind} protection <span className="rq-head__id">#{r.id}</span>
         </h1>
         <p className="rq-head__sub">
-          {info?.title ?? 'Protection'} · {r.lat}, {r.lon} · buyer <Address value={r.buyer} kind="account" />
+          {info?.title ?? 'Protection'} · <Place lat={r.lat} lon={r.lon} /> · buyer <Address value={r.buyer} kind="account" />
         </p>
       </header>
 
@@ -530,7 +532,15 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
               <div>
                 <dt>Point</dt>
                 <dd>
-                  {r.lat}, {r.lon}
+                  {placeName(r.lat, r.lon) ? (
+                    <>
+                      {placeName(r.lat, r.lon)} <span className="ps-muted">· {r.lat}, {r.lon}</span>
+                    </>
+                  ) : (
+                    <>
+                      {r.lat}, {r.lon}
+                    </>
+                  )}
                 </dd>
               </div>
               <div>

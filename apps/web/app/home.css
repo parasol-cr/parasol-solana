@@ -313,7 +313,9 @@
   color: var(--ink);
   text-decoration: none;
 }
-.home-item__title a:hover {
+.home-item__title a:hover,
+.home-item:hover .home-item__title a,
+.home-replay:hover > a {
   text-decoration: underline;
 }
 .home-item__facts {

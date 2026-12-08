@@ -1,6 +1,6 @@
 'use client';
 // MapLibre map (E7-S1, D16). Free vector tiles from OpenFreeMap, with attribution.
-// Markers are real <button>s, so they are keyboard reachable; every screen that uses the map
+// Markers are real <button>s (or links when they carry an href), so they are keyboard reachable; every screen that uses the map
 // must also list the same items as text (the map is never the only way in).
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
@@ -20,6 +20,8 @@ export type MapMarker = {
   className?: string;
   /** A colour disc before the text (price map); the text stays ink on the surface. */
   swatch?: string;
+  /** Where the marker leads (price map: the request, or its protection once cleared). The marker is then a link. */
+  href?: string;
 };
 
 const STYLE_LIGHT = 'https://tiles.openfreemap.org/styles/positron';
@@ -40,16 +42,18 @@ type Props = {
   className?: string;
   /** A way out shown under the message when the map cannot load, e.g. a link to a replay. */
   fallbackAction?: ReactNode;
+  /** Client-side navigation for markers with `href` (e.g. Next's router.push); defaults to a full page load. */
+  onNavigate?: (href: string) => void;
 };
 
-export function Map({ markers = [], selectedId, onSelect, onPick, picked, center = [-100, 25], zoom = 2, ariaLabel, className, fallbackAction }: Props) {
+export function Map({ markers = [], selectedId, onSelect, onPick, picked, center = [-100, 25], zoom = 2, ariaLabel, className, fallbackAction, onNavigate }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MlMap | null>(null);
   const lib = useRef<typeof import('maplibre-gl') | null>(null);
   const pins = useRef<MlMarker[]>([]);
   const pickPin = useRef<MlMarker | null>(null);
-  const handlers = useRef({ onSelect, onPick });
-  handlers.current = { onSelect, onPick };
+  const handlers = useRef({ onSelect, onPick, onNavigate });
+  handlers.current = { onSelect, onPick, onNavigate };
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   // Create the map once.
@@ -100,11 +104,17 @@ export function Map({ markers = [], selectedId, onSelect, onPick, picked, center
     if (!m || !ml) return;
     for (const p of pins.current) p.remove();
     pins.current = markers.map((mk) => {
-      const el = document.createElement('button');
-      el.type = 'button';
+      // A marker with an href is a real link (focusable, Enter opens it, Ctrl/Cmd-click opens a new tab);
+      // otherwise a toggle button that selects it.
+      const href = mk.href;
+      const el = document.createElement(href ? 'a' : 'button');
+      if (el instanceof HTMLAnchorElement && href) el.href = href;
+      else if (el instanceof HTMLButtonElement) {
+        el.type = 'button';
+        el.setAttribute('aria-pressed', String(mk.id === selectedId));
+      }
       el.className = `ps-marker ps-marker--${mk.tone ?? 'info'}${mk.className ? ` ${mk.className}` : ''}${mk.id === selectedId ? ' is-selected' : ''}`;
       el.setAttribute('aria-label', mk.label);
-      el.setAttribute('aria-pressed', String(mk.id === selectedId));
       if (mk.swatch !== undefined) {
         el.style.setProperty('--m-fill', mk.swatch);
         const sw = document.createElement('span');
@@ -113,8 +123,19 @@ export function Map({ markers = [], selectedId, onSelect, onPick, picked, center
         el.append(sw);
       }
       el.append(document.createTextNode(mk.text));
-      el.addEventListener('click', (ev) => {
+      el.addEventListener('click', (e) => {
+        const ev = e as MouseEvent;
         ev.stopPropagation();
+        if (href) {
+          // Let the browser handle new-tab clicks; route plain clicks client-side when the screen can.
+          if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey || ev.button !== 0) return;
+          const go = handlers.current.onNavigate;
+          if (go) {
+            ev.preventDefault();
+            go(href);
+          }
+          return;
+        }
         handlers.current.onSelect?.(mk.id);
       });
       return new ml.Marker({ element: el, anchor: 'bottom' }).setLngLat([mk.lon, mk.lat]).addTo(m);

@@ -4,6 +4,8 @@ import { describe, expect, it } from 'vitest';
 import { Address } from './Address';
 import { StatusPill } from './Badge';
 import { Money } from './Money';
+import { Stat, StatGroup } from './Stat';
+import { marketItemHref } from '../lib/market-links';
 import { TrustPanel, type TrustPanelProps } from './TrustPanel';
 import { explorerUrl, formatBps, formatDuration, formatUnits, shortAddress } from './format';
 
@@ -99,5 +101,22 @@ describe('TrustPanel (E7-S2)', () => {
     const html = renderToStaticMarkup(createElement(TrustPanel, { ...base, exposure: { verified: true } }));
     expect(html).toContain('Exposure verified');
     expect(html).not.toContain('Exposure declared, not verified');
+  });
+});
+
+describe('clickable market items', () => {
+  it('routes open items to their request and cleared items to their protection', () => {
+    expect(marketItemHref({ id: '900000000000', status: 'open' })).toBe('/requests/900000000000');
+    expect(marketItemHref({ id: '7', status: 'cleared' })).toBe('/protections/7');
+  });
+
+  it('Stat with href stretches one link over the tile; without href it stays plain', () => {
+    const linked = renderToStaticMarkup(createElement(StatGroup, null, createElement(Stat, { label: 'Open requests', value: 3, href: '#open-requests' })));
+    expect(linked).toContain('ps-stat--link');
+    expect(linked).toContain('<a class="ps-stretched" href="#open-requests">Open requests</a>');
+    expect(linked.match(/<a /g)).toHaveLength(1);
+    const plain = renderToStaticMarkup(createElement(StatGroup, null, createElement(Stat, { label: 'Settled', value: 0 })));
+    expect(plain).not.toContain('<a ');
+    expect(plain).not.toContain('ps-stat--link');
   });
 });

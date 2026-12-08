@@ -5,6 +5,7 @@
 // sequential amber scale. The legend's table view lists every marker as text. Requests created under the demo clock
 // (`replay`, D29) are historical replays and are listed apart from the open requests.
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Address } from '../components/Address';
 import { Badge, StatusPill, type Glyph, type Tone } from '../components/Badge';
@@ -17,6 +18,9 @@ import { formatBps, formatDuration } from '../components/format';
 import { PriceLegend, type PricedRow } from '../components/charts/PriceLegend';
 import { markerPrice } from '../lib/charts/price-scale';
 import type { MarketPointJson } from '../lib/market-api';
+import { marketItemHref } from '../lib/market-links';
+import { placeName } from '../lib/places';
+import { Place } from '../components/Place';
 import { useViewMode } from '../components/view/ViewMode';
 import { useRuleNow } from './_demo/useDemoClock';
 import { TEST_NETWORK } from '../lib/chain';
@@ -66,6 +70,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
   const [selected, setSelected] = useState<string | null>(null);
   const now = useRuleNow(30_000); // demo time while the demo clock is on (D29)
   const { mode } = useViewMode(); // the test view adds the sample market (D34); reload when it changes
+  const router = useRouter();
 
   const load = useCallback(async () => {
     setError(null);
@@ -122,7 +127,8 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
         auctionEnd: p.auctionEnd,
         replay: p.replay,
         label: `${templateOf(p.templateId).label}${p.replay ? ' replay' : ''} #${p.id}`,
-        place: `${p.lat}, ${p.lon}`,
+        place: placeName(p.lat, p.lon) ?? `${p.lat}, ${p.lon}`,
+        coords: `${p.lat}, ${p.lon}`,
       }));
   }, [points]);
 
@@ -150,6 +156,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
           label,
           className: `ps-marker--price${m.kind === 'no_bids' ? ' ps-marker--nobids' : ''}`,
           swatch: m.kind === 'no_bids' ? 'transparent' : `var(${m.bin.token})`,
+          href: marketItemHref(p),
         };
       }),
     // `now` only changes the text every 30 s; markers are cheap to rebuild.
@@ -198,7 +205,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
       <div className="home-market__body">
         <div className="home-market__mapcol">
           <div className="home-market__map">
-            <Map markers={markers} selectedId={selected} onSelect={setSelected} ariaLabel="Price map of requests, coloured by rate a year" fallbackAction={replayCta} />
+            <Map markers={markers} selectedId={selected} onSelect={setSelected} onNavigate={router.push} ariaLabel="Price map of requests, coloured by rate a year" fallbackAction={replayCta} />
           </div>
           <PriceLegend points={priced} />
         </div>
@@ -241,7 +248,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
                 const t = templateOf(r.templateId);
                 const isSel = selected === r.id;
                 return (
-                  <li key={r.id} className={['home-item', isSel ? 'is-selected' : ''].join(' ')}>
+                  <li key={r.id} className={['home-item', 'ps-stretch-host', isSel ? 'is-selected' : ''].join(' ')}>
                     <div className="home-item__top">
                       <Badge tone={t.tone} glyph={t.glyph}>
                         {t.label}
@@ -252,7 +259,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
                       </span>
                     </div>
                     <h3 className="home-item__title">
-                      <Link href={`/requests/${r.id}`}>
+                      <Link href={`/requests/${r.id}`} className="ps-stretched">
                         {KIND[r.exposure.kind] ?? r.exposure.kind} protection #{r.id}
                       </Link>
                     </h3>
@@ -278,9 +285,7 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
                       <span>
                         Buyer <Address value={r.buyer} kind="account" />
                       </span>
-                      <span className="ps-muted">
-                        {r.lat}, {r.lon}
-                      </span>
+                      <Place lat={r.lat} lon={r.lon} className="ps-muted" />
                     </div>
                     <div className="home-item__foot">
                       <StatusPill status="exposure_declared" />
@@ -306,8 +311,8 @@ export function OpenRequests({ replayRequestId }: { replayRequestId?: string } =
                   {replays.map((p) => {
                     const t = templateOf(p.templateId);
                     return (
-                      <li key={p.id} className="home-replay">
-                        <Link href={`/requests/${p.id}`}>
+                      <li key={p.id} className="home-replay ps-stretch-host">
+                        <Link href={marketItemHref(p)} className="ps-stretched">
                           {KIND[p.exposureKind] ?? p.exposureKind} protection #{p.id}
                         </Link>
                         <span className="home-replay__facts">
