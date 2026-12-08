@@ -799,6 +799,41 @@ Goal: a visitor reads the site in Spanish or English, as they choose.
 - Given Spanish, When a string has no translation (operator pages, AI-written briefs, raw server errors), Then it stays in English.
 - Given the Spanish text, When read, Then it keeps the meaning and the vocabulary: protección, precio, respaldador, comprador, disparador, pago.
 
+### [E15] Solana hackathon hardening (8 Dec 2026)
+Goal: before submission, the Solana build states its economics and trust model accurately and lets anyone verify an auction independently. Baseline: tag `baseline-2026-12-08` (`34481d2`), branch `hardening/hackathon`. Constraints: no program upgrade, no database migration, no change to the live deployment, and no push, merge, deploy, spending or authority change without founder approval. One ticket at a time.
+
+### [E15] SOL-H02: Economic accuracy and trust disclosure
+`Type: task   ·   Priority: P0   ·   Estimate: S (25 min)`
+`Labels: area/docs`
+**Acceptance criteria (Given / When / Then):**
+- Given the submission, README and deployment docs, When read, Then no sentence equates an annual clearing rate with an event probability or calls it an upper bound on one.
+- Given any claim about who can receive a payout, When read, Then it matches the program: the receiver plus the parties the admin key registers before a dispute opens.
+- Given the submission, When read, Then a trust-model section lists every privileged key and what it can do, off-chain clearing, the data sources, the dispute window in use and the program upgrade authority.
+- Given an approved decision or SPEC text that contradicts the Solana build, When found, Then it is listed as an amendment for founder approval and not edited.
+
+### [E15] SOL-H03: Independent auction verification in the browser
+`Type: story   ·   Priority: P0   ·   Estimate: M (60 min)`
+`Labels: area/web, area/core`
+**Acceptance criteria (Given / When / Then):**
+- Given a cleared request, When a visitor runs the verification, Then their browser recomputes the clearing rate, accepted allocations and partial fills with the existing deterministic engine and compares them, and the published commitments, with what the server published.
+- Given modified inputs, When verified, Then the mismatch is reported.
+- Given the result, When read, Then it separates mathematical consistency from bid-set completeness and from on-chain enforcement. English and Spanish.
+- No change to the Anchor program or the database schema; the demo keeps working. Visual changes go to Stef for approval.
+
+### [E15] SOL-H09: Upgrade authority separation (assessment)
+`Type: spike   ·   Priority: P1   ·   Estimate: S (30 min)`
+`Labels: area/solana, security`
+**Acceptance criteria (Given / When / Then):**
+- Given the current upgrade authority (the server's admin key), When assessed, Then a written plan covers moving it to an offline wallet or multisig: signers, cost, recovery, verification steps and the effect on ordinary operations. No key is exposed, nothing is executed without founder approval, and the authority is never revoked permanently.
+
+### [E15] SOL-H07: Regression validation and GO/NO-GO
+`Type: task   ·   Priority: P0   ·   Estimate: S`
+`Labels: area/qa`
+**Acceptance criteria (Given / When / Then):**
+- Given the sprint's changes, When validated, Then tests (at most three workers), typecheck, lint and production build pass, executed and skipped tests are reported apart, both demo routes pass, and the verifier catches deliberately modified inputs; a GO/NO-GO recommendation is written.
+
+Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 settlement recipient freeze, SOL-H06 permissionless refunds, oracle decentralization, Anchor account layout changes, database migrations.
+
 ---
 
 ## Epic table
@@ -820,6 +855,7 @@ Goal: a visitor reads the site in Spanish or English, as they choose.
 | E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
 | E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 | E14 | Spanish and English | 1 | Review build (22 Nov 2026) | no |
+| E15 | Solana hackathon hardening | 4 (+ 3 deferred) | Solana submission (8 Dec 2026) | yes |
 
 ## Milestones
 

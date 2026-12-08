@@ -706,8 +706,8 @@ export const ES: Readonly<Record<string, string>> = {
   'History says': 'La historia dice',
   'no stored data': 'sin datos guardados',
   History: 'Historia',
-  'The rate is what backers ask a year for each unit of limit; it is an upper bound on the yearly chance the market implies, not a forecast.':
-    'La tasa es lo que los respaldadores piden al año por cada unidad de límite; es una cota superior de la probabilidad anual que implica el mercado, no un pronóstico.',
+  'The rate is what backers ask a year for each unit of limit, including their margin and cost of capital: a price, not a forecast or a probability.':
+    'La tasa es lo que los respaldadores piden al año por cada unidad de límite, incluido su margen y el costo de su capital: un precio, no un pronóstico ni una probabilidad.',
   '), retrieved': '), obtenido el',
   'Event id:': 'Id del evento:',
   'No fire perimeter in the stored data.': 'No hay ningún perímetro de incendio en los datos guardados.',

@@ -113,7 +113,7 @@ function farmRequest(buyer: string, now: number) {
 
 /**
  * Backer route: the demo buyer lists a fresh request for this visitor and funds its deposit; demo backers bid
- * at 4.00 % and 6.50 % a year, so the visitor's own bid competes with theirs.
+ * at 4.00 % and 6.48 % a year (50 % and 81 % of the buyer's 8 % maximum), so the visitor's own bid competes with theirs.
  */
 export async function demoBackerScenario(db: Db, escrow: EscrowPort, visitor: string, now: number): Promise<ApiResult> {
   const refused = await admitScenario(visitor, now);
