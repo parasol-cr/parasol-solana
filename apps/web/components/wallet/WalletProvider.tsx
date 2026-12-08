@@ -10,6 +10,7 @@ import { getNetworkDetails, isConnected, requestAccess, signMessage, signTransac
 import { InMemoryEscrow, type UnsignedTx } from '@parasol/core';
 import { addressHint, isChainAddress, isSolana } from '../../lib/chain';
 import { connectSolana, signSolanaMessage, signSolanaTransaction } from './solana-wallet';
+import { errorText } from '../../lib/error-text';
 
 export const TESTNET_PASSPHRASE = 'Test SDF Network ; September 2015';
 
@@ -151,7 +152,7 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
         setStatus(`Signed in with ${name} on Solana Devnet.`);
       } catch (e) {
         setReady(false);
-        setStatus(`Could not connect: ${(e as Error).message}. Is Phantom or Solflare installed, unlocked and on Devnet?`);
+        setStatus(`Could not connect: ${errorText(e)}. Is Phantom or Solflare installed, unlocked and on Devnet?`);
       } finally {
         setBusy(false);
       }
@@ -179,7 +180,7 @@ export function WalletProvider({ escrowAdapter, children }: { escrowAdapter?: st
       setStatus('Signed in with Varial on Test Net.');
     } catch (e) {
       setReady(false);
-      setStatus(`Could not connect: ${(e as Error).message}. Is Varial installed and unlocked?`);
+      setStatus(`Could not connect: ${errorText(e)}. Is Varial installed and unlocked?`);
     } finally {
       setBusy(false);
     }

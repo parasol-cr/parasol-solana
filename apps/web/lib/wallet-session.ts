@@ -79,10 +79,15 @@ function open<T>(token: string | undefined | null): T | undefined {
 type ChallengePayload = { k: 'challenge'; a: string; n: string; iat: number; exp: number };
 type SessionPayload = { k: 'session'; a: string; exp: number };
 
-/** The exact text the wallet signs. Rebuilt on the server from the sealed challenge, never taken from the client. */
+/**
+ * The exact text the wallet signs. Rebuilt on the server from the sealed challenge, never taken from the client.
+ * The first line must not read "<x> wants you to sign in with your Solana account:": Phantom then parses the
+ * text as a Sign-In With Solana message, and since this one does not follow that format (no domain, URI,
+ * version or chain id, an extra "Network" line) it refuses to show it ("invalid formatting").
+ */
 export function challengeMessage(c: { a: string; n: string; iat: number; exp: number }): string {
   return [
-    `Parasol wants you to sign in with your ${CHAIN === 'solana' ? 'Solana' : 'Stellar'} account:`,
+    `Sign in to Parasol with your ${CHAIN === 'solana' ? 'Solana' : 'Stellar'} account:`,
     c.a,
     '',
     'Signing proves you hold this account. It moves no funds and costs nothing.',

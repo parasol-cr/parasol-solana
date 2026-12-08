@@ -46,6 +46,20 @@ describe('Solana chain (D35)', () => {
     expect(() => verifyChallenge(token, walletSign(Keypair.generate(), message), now())).toThrow(/does not match/);
   }, 30_000); // a fresh import of the session module loads the Stellar SDK
 
+  it('words the sign-in message so Phantom does not parse it as Sign-In With Solana', async () => {
+    const { createChallenge } = await import('../lib/wallet-session');
+    const address = Keypair.generate().publicKey.toBase58();
+    const { message } = createChallenge(address, now());
+    const lines = message.split('\n');
+    // Phantom treats "<domain> wants you to sign in with your Solana account:" as SIWS and refuses a message
+    // that does not then follow that format ("cannot be shown due to invalid formatting").
+    expect(message).not.toMatch(/wants you to sign in with your Solana account:/);
+    expect(lines[0]).toBe('Sign in to Parasol with your Solana account:');
+    expect(lines[1]).toBe(address);
+    expect(message).not.toMatch(/\r/);
+    expect(lines.every((l) => l === l.trimEnd())).toBe(true);
+  }, 30_000);
+
   it('refuses a 44-character string that is not a 32-byte key', async () => {
     const { isAddress } = await import('../lib/wallet-session');
     expect(isAddress('1'.repeat(44))).toBe(false);

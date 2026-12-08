@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { getAddress, getNetworkDetails, requestAccess, signTransaction } from '@stellar/varial-sdk';
 import { prepareResolution, simulateSignature, submitResolution } from './actions';
 import { isSolana, walletLabel } from '../../../lib/chain';
+import { errorText } from '../../../lib/error-text';
 import { connectSolana, signSolanaTransaction } from '../../../components/wallet/solana-wallet';
 import { Badge } from '../../../components/Badge';
 import { Button } from '../../../components/Button';
@@ -32,7 +33,7 @@ export function ArbiterPanel({ arbiter, actionIds, inMemory }: { arbiter: string
         setReady(a === arbiter);
         setStatus(a === arbiter ? `Connected as the arbiter in ${name} on Devnet. Ready to sign.` : `Connected account is not the arbiter. Select the arbiter account in ${name}.`);
       } catch (e) {
-        setStatus(`Could not connect: ${(e as Error).message}.`);
+        setStatus(`Could not connect: ${errorText(e)}.`);
       } finally {
         setBusy(false);
       }
@@ -50,7 +51,7 @@ export function ArbiterPanel({ arbiter, actionIds, inMemory }: { arbiter: string
       else if (a !== arbiter) setStatus('Connected account is not the arbiter. Select the arbiter account in Varial.');
       else setStatus('Connected as the arbiter on Test Net. Ready to sign.');
     } catch (e) {
-      setStatus(`Could not connect: ${(e as Error).message}. Is Varial installed and unlocked?`);
+      setStatus(`Could not connect: ${errorText(e)}. Is Varial installed and unlocked?`);
     } finally {
       setBusy(false);
     }
