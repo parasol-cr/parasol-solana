@@ -282,6 +282,7 @@ Format: **Decision** · **Why** · **Alternatives rejected** · **Trade-off we a
 - **Alternatives rejected:** a separate deployment per view; writing sample rows to the database.
 - **Trade-off:** the commercial view hides that money is test money, except at wallet connection.
 - **Revisit when:** the first jurisdiction allows real money (the test view then stays on testnet only).
+- **Note (7 Dec 2026):** the test view is the default for a first visit; the commercial view shows only once the visitor picks it.
 
 ### D35. A Solana devnet escrow adapter for the Solana hackathon
 - **Decision:** add a second `EscrowPort` adapter, `packages/escrow-solana`, backed by our own minimal Anchor program (`solana/programs/parasol_escrow`) on Solana devnet with test USDC. It is selected by `ESCROW_ADAPTER=solana` together with `NEXT_PUBLIC_CHAIN=solana`, which also switches addresses, sign-in (Ed25519 message signature), wallets (Phantom, Solflare) and explorer links. Parasol's admin key pays every Solana fee and, on its own test USDC mint, funds wallets with one click. D8 (Trustless Work on Stellar) stays the default.
