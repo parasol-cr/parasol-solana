@@ -1,10 +1,10 @@
 # Parasol on Solana: Perps & Prediction Markets hackathon submission
 
-**Let the bids price the risk.** Parasol is an open market for parametric protection. A homeowner, farmer or shop owner exposed to a weather risk lists it, anyone bids to back it, a uniform-price auction sets the price, and public data decides the payout. Each protection is a prediction market on an objective fact: *did 72 h rainfall at this farm reach 400 mm?* The clearing rate is the market's price for that event and reads as a probability.
+**Let the bids price the risk.** Parasol is an open market for parametric protection. A homeowner, farmer or shop owner exposed to a weather risk lists it, anyone bids to back it, a uniform-price auction sets the price, and public data decides the payout. Each protection is a prediction market on an objective fact: *did 72 h rainfall at this farm reach 400 mm?* The clearing rate is the yearly price backers accept to lock capital against that event: a market price that includes their margin and cost of capital, not a probability.
 
 - **Track:** main track (prediction markets, consumer app).
 - **Network:** Solana devnet, test USDC only. Parasol never holds user keys or user funds.
-- **Live demo:** https://parasol-solana.vercel.app (switch to **Test**, then **Try the demo**) · **Video:** _URL here_ · **Program:** [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (Solana devnet) · **Code:** https://github.com/parasol-cr/parasol-solana
+- **Live demo:** https://parasol-solana.vercel.app (opens in the **Test** view; press **Try the demo**) · **Video:** _URL here_ · **Program:** [`Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k`](https://explorer.solana.com/address/Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k?cluster=devnet) (Solana devnet) · **Code:** https://github.com/parasol-cr/parasol-solana
 
 ## The problem
 
@@ -19,11 +19,13 @@ Insurers are leaving high-risk areas. In Costa Rica only 705 agricultural polici
 
 ## Why Solana
 
-- **Collateral rules enforced by the chain, not by our server.** We wrote our own escrow program (`solana/programs/parasol_escrow`). On the Stellar version, the escrow service let a resolution pay any address, so our backend had to check every recipient. On Solana the program itself guarantees:
+- **Collateral rules enforced by our own program.** We wrote our own escrow program (`solana/programs/parasol_escrow`). On the Stellar version, the escrow service let a resolution pay any address, so our backend had to check every recipient. On Solana the program itself guarantees:
   - only the receiver (the backer of a bid, the buyer of a deposit) can fund an escrow, and only with the full amount;
   - a release pays only the receiver;
-  - a resolution pays only the receiver and the parties registered on that escrow, never a Parasol key, and must add up to the whole balance;
-  - the party list freezes as soon as a dispute opens, so the arbiter cannot route funds to a new address.
+  - a resolution pays only the receiver and the parties registered on that escrow, and must add up to the whole balance; the admin, resolver and arbiter keys can never be parties;
+  - the party list freezes as soon as a dispute opens, so nobody can add a recipient after that.
+
+  Before the dispute, Parasol's admin key registers the parties (for a deposit: the accepted backers and Parasol's platform fee address). Which backers were accepted, and whether the trigger fired, are decided off chain; see the [trust model](#trust-model).
 - **Gasless for users.** Parasol's admin key is the fee payer of every transaction. Buyers, backers and the arbiter sign in Phantom or Solflare and need only test USDC, never SOL. One click on **Get test funds** mints test USDC to the wallet, with nothing to sign.
 - **Cheap and fast enough for one escrow per bid.** Each backer's share has its own escrow account (a PDA), so funds are never pooled and every position is visible on Solana Explorer.
 
@@ -71,7 +73,7 @@ cd solana && cargo build-sbf --arch v3   # Solana CLI >= 4.3; devnet deploys onl
 solana program deploy target/deploy/parasol_escrow.so -u devnet
 node scripts/solana-setup.ts --program <PROGRAM_ID> --write-env   # keys, test USDC mint, apps/web/.env.local
                                          # optional: --arbiter, --platform, --demo <addr,...> for Phantom wallets
-corepack pnpm dev                        # http://localhost:3000, switch the view to Test
+corepack pnpm dev                        # http://localhost:3000, opens in the Test view
 ```
 
 End-to-end against a cluster (passes on devnet against the deployed program): `SOLANA_E2E=1 SOLANA_RPC_URL=… SOLANA_PROGRAM_ID=… SOLANA_E2E_ADMIN=~/.parasol-solana/admin.json corepack pnpm vitest run packages/escrow-solana`.
@@ -86,8 +88,27 @@ Recorded on the live app in the **Test** view with **Try the demo**; every trans
 4. **As a backer (50 s).** **Try as a backer**: the demo buyer lists a farm request. Bid 50 USDC at 5 %, sign. **Close**: your bid displaced the 6.48 % one and filled 40 at 5 %. **Simulate: calm season** → capital back plus the price.
 5. **Why Solana (20 s).** Show the program refusing a payout to a stranger (end-to-end test), and that users never needed SOL. Switch to **Commercial**: the product as it runs, with no demo scaffolding.
 
+## Trust model
+
+What the program enforces is listed under [Why Solana](#why-solana). Everything else rests on the keys and services below. All of them are devnet test keys.
+
+| Key or service | Held by | What it can do | What it cannot do |
+|---|---|---|---|
+| **Admin** (`GfRXqeEWEAoYcJhGwMfSK961Na42xaCvfndKLVwxGpiZ`) | Parasol's server (a hot key in the hosting environment) | Pays every fee; creates escrows; registers parties while an escrow is created or funded (for a deposit: the accepted backers and the platform fee address); mints test USDC; **holds the program's upgrade authority** | Fund, release or resolve an escrow; be a party to one |
+| **Resolver** (`a1tBc9VRq9MTvGQ64vrRt75XRSh6PesrF5c62ZhznZp`) | Parasol's server | Releases a funded escrow to its receiver, or opens a dispute; it decides which of the two from the outcome our server computes | Pay anyone but the receiver; resolve a dispute |
+| **Arbiter** (`9n9PKtJQnVS1oH8nsmRGnmCevQfqAESfDJGTr3GxLvRX`) | A person, in their own wallet (D22) | Resolves a disputed escrow on a real request: chooses the split among the receiver and registered parties | Pay an address that is not registered; pay less or more than the balance |
+| **Demo arbiter** (`353yGsqU8vCv6hvpAkhkGygWPTzuZUP4aZdHiCGUNp8d`) | Parasol's server | The same, only on escrows of demo requests in the test view (D36) | Act on any other escrow |
+| **Platform** (`4xhbvnqMguZB5bqJA7tahkF2GAYpaWc6YqDL9rKNXusV`) | Parasol | Receives the protocol fee; it is a registered party of every deposit escrow, so a resolution may pay it | Sign anything on an escrow |
+| **Clearing** | Parasol's server (D10) | Chooses the accepted bids and the rate. Anyone can recompute it from its published inputs and SHA-256 (`corepack pnpm recompute <request URL>`), but the chain does not check it, and nothing proves that the published bid set is complete | |
+| **Outcome data** | Parasol's server reads ERA5 (via Open-Meteo) and NIFC perimeters | Decides whether the trigger fired; the evidence and its SHA-256 are published. Demo weather is simulated and labelled | |
+
+- **Upgrade authority.** The admin key can redeploy the program, which could change every rule above. Moving it to an offline wallet or a multisig is assessed, not done (BACKLOG SOL-H09).
+- **Dispute window.** On this deployment a dispute is open for 120 seconds, so the demo settles in minutes; SPEC's default is 72 hours.
+- **Unaudited.** The program has its own end-to-end suite on devnet but no external audit.
+
 ## Limits we are honest about
 
 - Devnet and test USDC only (D18); the program is unaudited.
-- In v1 a person holds the arbiter key for real requests (D22); only demo requests of the test view use the server-held demo arbiter (D36). Deposit escrows learn their accepted backers from the admin key after clearing; that list freezes when the dispute opens.
-- Clearing runs off chain as a published, recomputable function (D10).
+- In v1 a person holds the arbiter key for real requests (D22); only demo requests of the test view use the server-held demo arbiter (D36).
+- Clearing and outcomes run off chain as published, recomputable functions (D10); the chain enforces the collateral rules, not the auction.
+- The clearing rate is a price, not a forecast: it includes the backers' margin and cost of capital, is quoted per year whatever the term, and a few bidders can set it.

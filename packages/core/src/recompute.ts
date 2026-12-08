@@ -2,119 +2,30 @@
 // runs `clear()` and the D21 deposit split themselves, and checks the SHA-256 Parasol published. No trust
 // in Parasol's server is needed beyond the inputs, and those are covered by the same hash.
 import { createHash } from 'node:crypto';
-import { clear, type Bid, type ClearingResult, type Share } from './auction';
-import type { Distribution } from './escrow';
-import { distributePrice } from './settlement';
+import {
+  canonicalJson,
+  computeClearing,
+  normalizeJson,
+  parseClearingInputs,
+  type PublishedClearing,
+} from './verify';
 
-/** Canonical JSON: object keys sorted, bigint as a decimal string, undefined fields dropped (same as @parasol/db). */
-export function canonicalJson(value: unknown): string {
-  return JSON.stringify(normalizeJson(value));
-}
-
-export function normalizeJson(value: unknown): unknown {
-  if (typeof value === 'bigint') return value.toString();
-  if (Array.isArray(value)) return value.map((v) => (v === undefined ? null : normalizeJson(v)));
-  if (value !== null && typeof value === 'object') {
-    const out: Record<string, unknown> = {};
-    for (const k of Object.keys(value).sort()) {
-      const v = (value as Record<string, unknown>)[k];
-      if (v !== undefined) out[k] = normalizeJson(v);
-    }
-    return out;
-  }
-  return value;
-}
+// The pure parts live in ./verify (browser-safe) and are re-exported here for existing callers.
+export {
+  canonicalJson,
+  computeClearing,
+  depositSplit,
+  normalizeJson,
+  parseClearingInputs,
+  type ClearingInputs,
+  type PublishedClearing,
+  type StoredClearingResult,
+} from './verify';
 
 export const sha256Hex = (s: string): string => createHash('sha256').update(s, 'utf8').digest('hex');
 
 /** The published hash of a clearing: SHA-256 of `canonicalJson({ inputs, result })`. */
 export const clearingSha256 = (inputs: unknown, result: unknown): string => sha256Hex(canonicalJson({ inputs, result }));
-
-/**
- * The deposit split at clearing (D21): fee to the platform, the rest of the price to the backers pro rata
- * (`distributePrice`), the excess back to the buyer. One entry per address; zero amounts dropped.
- */
-export function depositSplit(price: bigint, deposit: bigint, shares: Share[], feeBps: number, platform: string, buyer: string): Distribution[] {
-  const raw: Distribution[] = distributePrice(price, shares, feeBps, platform).map((t) => ({ to: t.to, amount: t.amount }));
-  if (deposit > price) raw.push({ to: buyer, amount: deposit - price });
-  const merged = new Map<string, bigint>();
-  for (const d of raw) merged.set(d.to, (merged.get(d.to) ?? 0n) + d.amount);
-  return [...merged].filter(([, amount]) => amount > 0n).map(([to, amount]) => ({ to, amount }));
-}
-
-/** The clearing inputs Parasol publishes (`GET /api/requests/:id/clearing`), with money as bigint. */
-export type ClearingInputs = {
-  requestId: bigint;
-  buyer: string;
-  templateId: string;
-  limit: bigint;
-  minFill: bigint;
-  maxRateBps: number;
-  termStart: number;
-  termEnd: number;
-  auctionEnd: number;
-  deposit: bigint;
-  feeBps: number;
-  platform: string;
-  bids: Bid[];
-};
-
-export type StoredClearingResult = ClearingResult & { depositSplit?: Distribution[] };
-
-export type PublishedClearing = { requestId?: string; inputs: unknown; result: unknown; sha256: string };
-
-const big = (v: unknown, field: string): bigint => {
-  if (typeof v === 'string' && /^-?\d+$/.test(v)) return BigInt(v);
-  if (typeof v === 'number' && Number.isSafeInteger(v)) return BigInt(v);
-  throw new Error(`inputs.${field} must be an integer amount`);
-};
-const int = (v: unknown, field: string): number => {
-  if (typeof v === 'number' && Number.isSafeInteger(v)) return v;
-  throw new Error(`inputs.${field} must be an integer`);
-};
-const str = (v: unknown, field: string): string => {
-  if (typeof v === 'string') return v;
-  throw new Error(`inputs.${field} must be a string`);
-};
-
-/** Reads published (JSON) clearing inputs back into typed values. Throws on anything malformed. */
-export function parseClearingInputs(json: unknown): ClearingInputs {
-  if (json === null || typeof json !== 'object') throw new Error('inputs must be an object');
-  const o = json as Record<string, unknown>;
-  if (!Array.isArray(o.bids)) throw new Error('inputs.bids must be an array');
-  return {
-    requestId: big(o.requestId, 'requestId'),
-    buyer: str(o.buyer, 'buyer'),
-    templateId: str(o.templateId, 'templateId'),
-    limit: big(o.limit, 'limit'),
-    minFill: big(o.minFill, 'minFill'),
-    maxRateBps: int(o.maxRateBps, 'maxRateBps'),
-    termStart: int(o.termStart, 'termStart'),
-    termEnd: int(o.termEnd, 'termEnd'),
-    auctionEnd: int(o.auctionEnd, 'auctionEnd'),
-    deposit: big(o.deposit, 'deposit'),
-    feeBps: int(o.feeBps, 'feeBps'),
-    platform: str(o.platform, 'platform'),
-    bids: o.bids.map((b, i) => {
-      if (b === null || typeof b !== 'object') throw new Error(`inputs.bids[${i}] must be an object`);
-      const x = b as Record<string, unknown>;
-      return {
-        id: big(x.id, `bids[${i}].id`),
-        backer: str(x.backer, `bids[${i}].backer`),
-        capacity: big(x.capacity, `bids[${i}].capacity`),
-        rateBps: int(x.rateBps, `bids[${i}].rateBps`),
-        placedAt: int(x.placedAt, `bids[${i}].placedAt`),
-      };
-    }),
-  };
-}
-
-/** Runs the market rules over the inputs: `clear()`, then the D21 deposit split when cleared. */
-export function computeClearing(inputs: ClearingInputs): StoredClearingResult {
-  const cleared = clear(inputs, inputs.buyer, inputs.bids);
-  if (cleared.status !== 'cleared') return cleared;
-  return { ...cleared, depositSplit: depositSplit(cleared.price, inputs.deposit, cleared.shares, inputs.feeBps, inputs.platform, inputs.buyer) };
-}
 
 export type RecomputeReport = {
   /** The published hash equals SHA-256 of the published inputs and result (nothing was edited after hashing). */

@@ -2,7 +2,7 @@
 
 **An open risk market: list a measurable risk, let strangers bid to back it, and let the bids set its price.**
 
-Parasol is not an insurer. A buyer asks for protection against an event that public data can measure (*did 72-hour rainfall at this coffee farm reach 400 mm?*); backers bid and lock their capital in escrow; the cheapest bids win and set one public price. Each protection is a prediction market on an objective fact, and its clearing rate reads as the market's price of that event.
+Parasol is not an insurer. A buyer asks for protection against an event that public data can measure (*did 72-hour rainfall at this coffee farm reach 400 mm?*); backers bid and lock their capital in escrow; the cheapest bids win and set one public price. Each protection is a market on an objective fact. Its clearing rate is the yearly price backers accept for locking their capital against that event: a market price that includes their margin and cost of capital, not a probability.
 
 This repository is Parasol's build for the **Solana Perps & Prediction Markets hackathon**: our own Anchor escrow program on **Solana devnet**, with test USDC only. Nothing here is real money.
 
@@ -28,7 +28,7 @@ Parasol never asks for your recovery phrase or private key; you approve each ste
 
 ### 2. Open the demo
 
-1. Open the live app and switch the header toggle from **Commercial** to **Test** (below 1440 px it is in the ☰ menu).
+1. Open the live app. It opens in the **Test** view, where the demo lives (the header toggle switches to **Commercial**; below 1440 px it is in the ☰ menu).
 2. Press **Connect wallet** and approve the sign-in message (it moves no funds).
 3. Press **Get test funds**: 1,000 test USDC arrive in one click, with nothing to sign.
 4. In **Try the demo**, choose your side:
@@ -60,12 +60,14 @@ flowchart LR
   D -->|Triggered| E[open_dispute, then the arbiter<br/>signs resolve: payout to the buyer]
 ```
 
-**Our escrow program** ([`solana/programs/parasol_escrow`](solana/programs/parasol_escrow/src/lib.rs), Anchor, SBPF v3) holds every bid and every deposit in its own PDA, `["escrow", admin, sha256(engagementId)]`, with a token vault PDA `["vault", escrow]`. The chain, not our server, enforces the collateral rules:
+**Our escrow program** ([`solana/programs/parasol_escrow`](solana/programs/parasol_escrow/src/lib.rs), Anchor, SBPF v3) holds every bid and every deposit in its own PDA, `["escrow", admin, sha256(engagementId)]`, with a token vault PDA `["vault", escrow]`. The program enforces these collateral rules on chain:
 
 - only the receiver (the backer of a bid, the buyer of a deposit) can fund an escrow, and only with the full amount;
 - a release pays only the receiver;
-- a resolution pays only the receiver and the parties registered on that escrow, never a Parasol key, and must add up to the whole balance;
-- the party list freezes as soon as a dispute opens, so the arbiter cannot route funds to a new address.
+- a resolution pays only the receiver and the parties registered on that escrow, and must add up to the whole balance; the admin, resolver and arbiter keys can never be parties;
+- Parasol's admin key registers the parties while the escrow is created or funded (for a deposit: the accepted backers and Parasol's platform fee address); the list freezes when a dispute opens, so nobody can add a recipient after that.
+
+The chain does **not** decide who the accepted backers are (clearing runs on our server), whether the trigger fired (our resolver reads public data), or how the arbiter splits a balance among the registered parties. The [trust model](docs/SOLANA-HACKATHON.md#trust-model) lists every key and what it can do.
 
 **Gasless for users.** Parasol's admin key is the fee payer of every transaction: buyers, backers and the arbiter sign in their wallet and need only test USDC. The server checks that each wallet-signed transaction is byte for byte the one it prepared.
 
@@ -98,7 +100,7 @@ Checked on 7 December 2026.
 | Backer | The visitor bid 50 at 5 %, displacing the 6.48 % demo bid; cleared at **5 %** with 40 filled; calm season → capital back plus the price | bid [ecE6E8Hy…](https://explorer.solana.com/tx/ecE6E8HykhhLMpxfra6aRiEtz2iknoUhsuQndFtLoEACDSnPaRnzeRg2k7W4kvq6c2kJxFs7cJY94SJ8hVeSgLE?cluster=devnet) · releases [3ZNc7WSa…](https://explorer.solana.com/tx/3ZNc7WSaujuTGL58egdMwLT3tV3jKJQUnhYR72XUpBzRJ3EZUv8UdDnSCVM1crKEkKigqdSEci6gF1PoXJLknGmT?cluster=devnet) [2XTjPmz4…](https://explorer.solana.com/tx/2XTjPmz48BPF9hkrKzarSkJwHsSZFE5dh1eLsE56HGwsDPUAe9XMz1qEyyiZXMWygUmWn1fHb6NEVv6J69G9MoY4?cluster=devnet) |
 
 - **Unit tests:** `corepack pnpm test` (420+ tests, including the Solana adapter with a fake RPC).
-- **Every clearing is recomputable** from its published inputs and SHA-256: `corepack pnpm recompute <request URL>`.
+- **Every clearing is recomputable** from its published inputs and SHA-256, in the browser at `/verify?request=<id>` or with `corepack pnpm recompute <request URL>`. The check proves the result follows from the published bids; it cannot prove no bid was left out, and the fingerprint is not stored on chain.
 
 ## Problem
 
@@ -118,7 +120,7 @@ Once the question is objective, anyone can price it, and three things follow:
 
 1. **Bids can replace a price list.** The people with money at stake set the price, request by request.
 2. **The money can be locked first.** Every bid is funded in its own escrow when it is placed, so every protection is fully collateralised before it starts.
-3. **The price becomes information.** Each auction publishes a local price of risk. For a full payout, a 4 % yearly rate is an upper bound on the chance the market implies, including the backers' margin.
+3. **The price becomes information.** Each auction publishes a local price of risk: the yearly rate its backers accepted. It is a price, not a probability. It includes the backers' margin and cost of capital, it is quoted per year whatever the term, and a few bidders can set it, so it neither estimates the chance of the event nor is guaranteed to bound it.
 
 The honest cost is **basis risk**: the trigger measures the event, not the loss. It can fire without a lost booking, or miss a real one. Each template says so before the buyer signs.
 
@@ -178,8 +180,8 @@ Without any configuration `corepack pnpm dev` runs the app with an in-memory esc
    `cd solana && cargo build-sbf --arch v3 && solana program deploy target/deploy/parasol_escrow.so -u devnet`
 2. Create the keys, the test USDC mint and `apps/web/.env.local` (keys stay in `~/.parasol-solana`, outside the repo):
    `node scripts/solana-setup.ts --program <PROGRAM_ID> --write-env` (add `--arbiter`, `--platform`, `--demo <addr,…>` to use Phantom wallets).
-3. `corepack pnpm dev`, open http://localhost:3000 and switch to **Test**.
-4. Check both demo routes against it: `node scripts/demo-e2e.ts http://localhost:3000`.
+3. `corepack pnpm dev` and open http://localhost:3000 (it opens in the **Test** view).
+4. Check both demo routes against it: `SOLANA_USDC_MINT=D6XCqppxUqbKYNPiSo9ppoYRRFDqYwyiSiG28S7Xb2FB node scripts/demo-e2e.ts http://localhost:3000`.
 
 End-to-end against the program: `SOLANA_E2E=1 SOLANA_RPC_URL=https://api.devnet.solana.com SOLANA_PROGRAM_ID=<id> SOLANA_E2E_ADMIN=~/.parasol-solana/admin.json corepack pnpm exec vitest run packages/escrow-solana`.
 
@@ -190,7 +192,7 @@ End-to-end against the program: `SOLANA_E2E=1 SOLANA_RPC_URL=https://api.devnet.
 | `corepack pnpm typecheck` | TypeScript in every package |
 | `corepack pnpm --filter web build` | Production build |
 | `corepack pnpm recompute <request URL>` | Recompute a published clearing and match its hash |
-| `node scripts/demo-e2e.ts <app URL>` | Play both demo routes as a fresh judge wallet |
+| `SOLANA_USDC_MINT=D6XCqppxUqbKYNPiSo9ppoYRRFDqYwyiSiG28S7Xb2FB node scripts/demo-e2e.ts <app URL>` | Play both demo routes as a fresh judge wallet |
 
 ## Repository map
 
@@ -209,7 +211,9 @@ End-to-end against the program: `SOLANA_E2E=1 SOLANA_RPC_URL=https://api.devnet.
 ## Known limitations
 
 - **Solana devnet and test USDC only.** The program is unaudited.
-- **A person holds the arbiter key** for real requests (D22). Deposit escrows learn their accepted backers from the admin key after clearing; that list freezes on chain when the dispute opens.
+- **Parasol's admin key is a hot server key.** It pays every fee, registers escrow parties, is the mint authority of the test USDC and holds the program's upgrade authority, so whoever holds it could redeploy the program. See the [trust model](docs/SOLANA-HACKATHON.md#trust-model).
+- **A person holds the arbiter key** for real requests (D22); demo requests use a server-held demo arbiter (D36). Deposit escrows learn their accepted backers from the admin key after clearing; that list freezes on chain when the dispute opens.
+- **The dispute window on this deployment is 120 seconds**, so a demo settles in minutes; SPEC's default is 72 hours.
 - **Clearing and outcomes run in the backend** as published, recomputable functions with hashed evidence; decentralised resolution is on the roadmap.
 - **Demo mode is simulated where it says so:** demo counterparties are automated and the weather is simulated, both labelled; the escrows and transfers are real devnet transactions.
 - **Two open templates**, rainfall and wildfire, reading stored public data.

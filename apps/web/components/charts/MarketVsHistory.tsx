@@ -89,7 +89,7 @@ export function MarketVsHistory({ market, history }: { market: MarketRate; histo
       {history ? <p className="pc-note">{history.basis}</p> : null}
       {note ? <p className="pc-note">{note}</p> : null}
       <p className="pc-note">
-        The rate is what backers ask a year for each unit of limit; it is an upper bound on the yearly chance the market implies, not a forecast.
+        The rate is what backers ask a year for each unit of limit, including their margin and cost of capital: a price, not a forecast or a probability.
       </p>
     </figure>
   );

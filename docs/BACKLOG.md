@@ -799,6 +799,70 @@ Goal: a visitor reads the site in Spanish or English, as they choose.
 - Given Spanish, When a string has no translation (operator pages, AI-written briefs, raw server errors), Then it stays in English.
 - Given the Spanish text, When read, Then it keeps the meaning and the vocabulary: protección, precio, respaldador, comprador, disparador, pago.
 
+### [E15] Solana hackathon hardening (8 Dec 2026)
+Goal: before submission, the Solana build states its economics and trust model accurately and lets anyone verify an auction independently. Baseline: tag `baseline-2026-12-08` (`34481d2`), branch `hardening/hackathon`. Constraints: no program upgrade, no database migration, no change to the live deployment, and no push, merge, deploy, spending or authority change without founder approval. One ticket at a time.
+
+### [E15] SOL-H02: Economic accuracy and trust disclosure
+`Type: task   ·   Priority: P0   ·   Estimate: S (25 min)`
+`Labels: area/docs`
+**Acceptance criteria (Given / When / Then):**
+- Given the submission, README and deployment docs, When read, Then no sentence equates an annual clearing rate with an event probability or calls it an upper bound on one.
+- Given any claim about who can receive a payout, When read, Then it matches the program: the receiver plus the parties the admin key registers before a dispute opens.
+- Given the submission, When read, Then a trust-model section lists every privileged key and what it can do, off-chain clearing, the data sources, the dispute window in use and the program upgrade authority.
+- Given an approved decision or SPEC text that contradicts the Solana build, When found, Then it is listed as an amendment for founder approval and not edited.
+
+### [E15] SOL-H03: Independent auction verification in the browser
+`Type: story   ·   Priority: P0   ·   Estimate: M (60 min)`
+`Labels: area/web, area/core`
+**Acceptance criteria (Given / When / Then):**
+- Given a cleared request, When a visitor runs the verification, Then their browser recomputes the clearing rate, accepted allocations and partial fills with the existing deterministic engine and compares them, and the published commitments, with what the server published.
+- Given modified inputs, When verified, Then the mismatch is reported.
+- Given the result, When read, Then it separates mathematical consistency from bid-set completeness and from on-chain enforcement. English and Spanish.
+- No change to the Anchor program or the database schema; the demo keeps working. Visual changes go to Stef for approval.
+
+### [E15] SOL-H09: Upgrade authority separation (assessment)
+`Type: spike   ·   Priority: P1   ·   Estimate: S (30 min)`
+`Labels: area/solana, security`
+**Acceptance criteria (Given / When / Then):**
+- Given the current upgrade authority (the server's admin key), When assessed, Then a written plan covers moving it to an offline wallet or multisig: signers, cost, recovery, verification steps and the effect on ordinary operations. No key is exposed, nothing is executed without founder approval, and the authority is never revoked permanently.
+
+### [E15] SOL-H07: Regression validation and GO/NO-GO
+`Type: task   ·   Priority: P0   ·   Estimate: S`
+`Labels: area/qa`
+**Acceptance criteria (Given / When / Then):**
+- Given the sprint's changes, When validated, Then tests (at most three workers), typecheck, lint and production build pass, executed and skipped tests are reported apart, both demo routes pass, and the verifier catches deliberately modified inputs; a GO/NO-GO recommendation is written.
+
+### [E15] SOL-H10: Governance amendments (pending joint founder approval)
+
+Recorded 8 Dec 2026 during SOL-H02. **Status: PRELIMINARILY APPROVED by both founders on 8 Dec 2026 (unauthenticated channel); awaiting independent confirmation from each; not applied.** Full approval package with exact wording and approval fields: [docs/proposals/SOL-H10-founder-amendments.md](proposals/SOL-H10-founder-amendments.md) (AM-01…AM-06 there correspond to A1…A6 here). Each needs both founders' approval (CLAUDE.md); SOL-H03 does not wait for them. Historical decisions stay as written: each amendment is a new dated note or a new decision that says what it supersedes, never a silent rewrite.
+
+| # | Where | Current text (summary) | Proposed | Why |
+|---|---|---|---|---|
+| A1 | VISION, table "What Parasol delivers" and "How it works" step 4 | The clearing rate is "readable as a probability"; a 4 % rate means the market prices the chance "at no more than about 4%", like a Polymarket price | "The clearing rate is the yearly price backers accept to lock capital against the event. It includes their margin and cost of capital and is quoted per year whatever the term, so it is a market price of the risk, not a probability or a bound on one." | A reverse-auction rate is not a binary-contract price: margin, cost of capital, term length and thin bidding all move it, and backers can underprice; it neither estimates nor bounds the event's probability |
+| A2 | SPEC §6, "Implied probability shown in the UI" | Label "market price of this risk (upper bound on the implied annual probability; includes the backers' margin)" | Rename to "Market price shown in the UI"; label "market price of this risk, % a year (includes the backers' margin; not a probability)" | Same as A1; the in-app chart note was already corrected in SOL-H02 |
+| A3 | `packages/core/src/auction.ts` comment on the UI label value | "(upper bound on implied probability)" | "(a price, not a probability)" | Follows A2; changed with A2, not before |
+| A4 | SPEC §2 Architecture, §11 Acceptance tests, §13 Security; DECISIONS D35 | Trustless Work on Stellar is the escrow layer, with its 0.30 % fee; D35 says D8 stays the default | Add a Solana section or a dated D35 note: on the Solana build the escrow is Parasol's own Anchor program (no Trustless Work fee); the admin key is fee payer, party registrar, test-USDC mint authority and program upgrade authority; recipients are limited to the receiver and parties registered before a dispute; the deployment sets `NEXT_PUBLIC_CHAIN=solana` | The submission runs on an architecture SPEC does not describe |
+| A5 | DECISIONS D34 | Refers to the "Stellar test network" | Dated note: on the Solana build the two views run on Solana devnet; the test view is the first-visit default (note of 7 Dec 2026) | Keeps D34 accurate without rewriting it |
+| A6 | SPEC (dispute window, D11) | 72 hours, shortenable on the test network | Dated note: the hackathon deployment sets `DISPUTE_WINDOW_SECONDS=120` so a demo settles in minutes; revisit with D35 after judging | The deployed value differs from the spec default |
+
+Deferred until after the hackathon: SOL-H04 on-chain market commitment, SOL-H05 settlement recipient freeze, SOL-H06 permissionless refunds, oracle decentralization, Anchor account layout changes, database migrations.
+
+### [E15] SOL-P02: Upgrade authority to a Squads 2-of-3 multisig (after judging; real-money prerequisite)
+
+Proposed in the SOL-H09 assessment (`docs/assessments/SOL-H09-upgrade-authority.md`), accepted 8 Dec 2026. **Subject to formal joint founder approval; no authority transfer is authorised.** For the hackathon the upgrade authority stays with the admin key, as disclosed in the trust model.
+
+- **Given** any real-money deployment, **then** this ticket is done first: the program's upgrade authority is a Squads v4 vault, threshold 2 of 3 (both founders + an offline recovery key), and no server key can upgrade the program.
+- **Given** the transfer, **then** `solana program show` and Solana Explorer show the vault as authority, program ID and data are unchanged, and `scripts/demo-e2e.ts` passes.
+- Before SOL-H04/H05/H06 program upgrades. Rehearse a proposal on a throwaway program first. Never `--final`.
+
+### [E15] SOL-P01: Explicit Solana chain configuration (after judging)
+
+Approved in SOL-H10 AM-04 (preliminary, 8 Dec 2026). **Do not start before hackathon judging ends.**
+
+- **Given** the Solana repository, **when** `NEXT_PUBLIC_CHAIN`, `ESCROW_ADAPTER` or a required `SOLANA_*` variable is missing, **then** the app refuses to start (build or first request) with a message naming the missing variable, instead of falling back to Stellar.
+- **Given** a complete Solana configuration, **then** behaviour is unchanged and the Stellar fallback is removed from this repository's defaults.
+- Agent notes: `apps/web/lib/chain.ts` and the escrow selection in `apps/web/lib/escrow.ts`; local development without any chain settings keeps the in-memory escrow only if that is stated explicitly. Tests for each missing variable.
+
 ---
 
 ## Epic table
@@ -820,6 +884,7 @@ Goal: a visitor reads the site in Spanish or English, as they choose.
 | E12 | Commercial and test views | 3 | Review build (22 Nov 2026) | no |
 | E13 | Review-ready repository | 3 | Review build (22 Nov 2026) | no |
 | E14 | Spanish and English | 1 | Review build (22 Nov 2026) | no |
+| E15 | Solana hackathon hardening | 5 (+ 5 deferred) | Solana submission (8 Dec 2026) | yes |
 
 ## Milestones
 

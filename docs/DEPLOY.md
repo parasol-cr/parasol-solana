@@ -2,6 +2,8 @@
 
 Parasol runs as one Next.js app (`apps/web`) with hosted Postgres (D26). Test network and test USDC only (D18). Everyone signs in with their Stellar wallet (Varial): connecting the wallet is the login.
 
+> **Solana build (D35).** Sections 0–5 describe the Stellar deployment. The hackathon deployment at https://parasol-solana.vercel.app runs on Solana devnet; its settings are in [Solana devnet deployment](#solana-devnet-deployment) below, and everything else (Vercel project, Neon, migrations in `vercel-build`, CI) works the same way.
+
 ## 0. Before you start
 
 - Every change to deploy is merged into `main` (Vercel deploys it automatically).
@@ -82,6 +84,28 @@ Each flag is off while its variable is unset, so only the L0 exposure rules (D24
 
 - Every state change (request, deposit, bid, clearing, outcome, settlement step, arbiter resolution) writes one JSON line with `event: "parasol.settlement"`, `step`, `protectionId` and `txHash` (`apps/web/lib/log.ts`). No addresses or personal data. `PARASOL_LOG=off` silences it; it is quiet under tests unless `PARASOL_LOG=on`.
 - `.github/workflows/ci.yml` runs install (frozen lockfile), typecheck, tests and the web build on Node 22 for every pull request and every push to `main`. It needs no secrets.
+
+## Solana devnet deployment
+
+The Vercel project `parasol-solana` builds `apps/web` from `main` of `parasol-cr/parasol-solana`; every merge to `main` deploys to production. `node scripts/solana-setup.ts --program <PROGRAM_ID> --write-env` creates the keys (in `~/.parasol-solana`, outside the repo), the test USDC mint and an env file with the values below. Copy them into Vercel; never commit them.
+
+| Variable | Value | Secret |
+|---|---|---|
+| `ESCROW_ADAPTER` | `solana` | no |
+| `NEXT_PUBLIC_CHAIN` | `solana` (without it the app falls back to Stellar) | no |
+| `SOLANA_CLUSTER` | `devnet` | no |
+| `SOLANA_RPC_URL` | a devnet RPC URL | no (yes if it carries a provider key) |
+| `SOLANA_PROGRAM_ID` | `Av9h53bHjond4z9MqcSjZBcu5nSq4A2z6MQuVmi3Qg4k` | no |
+| `SOLANA_USDC_MINT` | Parasol's test USDC mint | no |
+| `SOLANA_ADMIN_SECRET` | admin key: fee payer, escrow creator, test USDC mint authority and, today, the program's upgrade authority | **yes** |
+| `SOLANA_RESOLVER_SECRET` | resolver key | **yes** |
+| `RESOLVER_ADDRESS`, `ARBITER_ADDRESS`, `PLATFORM_ADDRESS` | public keys; the arbiter is a person's wallet (D22) | no |
+| `SESSION_SECRET`, `RESOLVER_TOKEN` | random strings | **yes** |
+| `ID_FLOOR` | `1000000`: request and bid ids start above it, so escrow addresses never collide with ids used on the same program from a local database | no |
+| `DISPUTE_WINDOW_SECONDS` | `120` on the hackathon deployment, so the demo settles in minutes; omit it for SPEC's 72 hours | no |
+| `DEMO_MODE`, `DEMO_ARBITER_SECRET`, `DEMO_BUYER_SECRET`, `DEMO_BACKER_SECRETS` | `1` and the demo keys; the demo runs only in the test view (D36) | **yes** (the secrets) |
+
+Checks after a deploy: open the site (it starts in the Test view), then run `SOLANA_USDC_MINT=D6XCqppxUqbKYNPiSo9ppoYRRFDqYwyiSiG28S7Xb2FB node scripts/demo-e2e.ts https://parasol-solana.vercel.app`, which plays both demo routes with a fresh wallet. Keep the admin key funded with devnet SOL; the demo refuses to start when it runs low.
 
 ## Notes
 

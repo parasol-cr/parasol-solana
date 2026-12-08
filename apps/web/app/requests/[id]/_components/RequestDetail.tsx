@@ -718,7 +718,8 @@ export function RequestDetail({ initial, history = null, brief = null, realOpenI
                 </h2>
                 {data.clearing ? (
                   <p className="rq-small">
-                    Result <strong>{data.clearing.status}</strong> · <a href={`${base}/clearing`}>check the calculation</a>
+                    Result <strong>{data.clearing.status}</strong> · <a href={`/verify?request=${data.request.id}`}>verify it in your browser</a> ·{' '}
+                    <a href={`${base}/clearing`}>published data</a>
                   </p>
                 ) : (
                   <p>The auction is over. Anyone can clear it; the last accepted bid sets one rate for all accepted amounts.</p>
